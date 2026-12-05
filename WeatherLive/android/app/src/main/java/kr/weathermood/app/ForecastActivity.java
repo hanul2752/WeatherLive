@@ -924,6 +924,9 @@ public class ForecastActivity extends Activity {
         f.setBackground(disc);
         f.setElevation(dp(2));
         View icon = f.getChildAt(0);
+        // A slightly larger arrow than the other round buttons (20dp) so it reads at a glance.
+        icon.getLayoutParams().width = dp(24);
+        icon.getLayoutParams().height = dp(24);
         long spun = System.currentTimeMillis() - refreshSpinAt;
         if (spun < 700) {
             icon.setRotation(360f * spun / 700f);
