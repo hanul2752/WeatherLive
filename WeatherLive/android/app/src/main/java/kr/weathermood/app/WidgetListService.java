@@ -1,7 +1,13 @@
 package kr.weathermood.app;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Paint;
+import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 import java.time.LocalDate;
@@ -12,23 +18,52 @@ import org.json.JSONObject;
 /** Supplies the rows (six hours or six days each) of the scrolling widgets. */
 public final class WidgetListService extends RemoteViewsService {
     static final String EXTRA_MODE = "mode";
+    /** Set for the one-cell-high widgets, whose rows are sized to fill the list. */
+    static final String EXTRA_PAGED = "paged";
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        return new Factory(getApplicationContext(), "days".equals(intent.getStringExtra(EXTRA_MODE)));
+        return new Factory(getApplicationContext(), "days".equals(intent.getStringExtra(EXTRA_MODE)),
+                intent.getBooleanExtra(EXTRA_PAGED, false), intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
     }
 
     private static final class Factory implements RemoteViewsFactory {
         private final Context context;
         private final boolean days;
+        private final boolean paged;
+        private final int widgetId;
+        private float pageDp;
         private List<JSONObject[]> hourRows = new ArrayList<>();
         private List<WeeklyDays.Day[]> dayRows = new ArrayList<>();
         private String nowStamp = "";
         private LocalDate today = LocalDate.now(KmaLogic.KST);
 
-        Factory(Context context, boolean days) {
+        Factory(Context context, boolean days, boolean paged, int widgetId) {
             this.context = context;
             this.days = days;
+            this.paged = paged;
+            this.widgetId = widgetId;
+        }
+
+        /**
+         * Height of the list in dp: the widget's height less the footer line, so that one row is
+         * one page and neither end of the scroll leaves a row cut off.
+         */
+        private float pageHeight() {
+            Bundle o = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId);
+            boolean land = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            int hDp = o == null ? 0 : o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (hDp <= 0) {
+                return 0;
+            }
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            Paint p = new Paint();
+            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10, dm));
+            Paint.FontMetricsInt fm = p.getFontMetricsInt();
+            // Text line plus its 5dp bottom padding, and a little slack: the rows centre their content, so a
+            // page a dp short only shows background at the ends, never a cut-off row.
+            float footerDp = (fm.bottom - fm.top) / dm.density + 6.5f;
+            return Math.max(40, hDp - footerDp);
         }
 
         @Override
@@ -37,6 +72,7 @@ public final class WidgetListService extends RemoteViewsService {
 
         @Override
         public void onDataSetChanged() {
+            pageDp = paged ? pageHeight() : 0;
             nowStamp = WidgetRows.nowStamp();
             today = LocalDate.now(KmaLogic.KST);
             JSONObject forecast = ForecastRepository.load(context);
@@ -63,9 +99,9 @@ public final class WidgetListService extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int position) {
             if (days) {
-                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today) : null;
+                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today, pageDp) : null;
             }
-            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp) : null;
+            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp, pageDp) : null;
         }
 
         @Override

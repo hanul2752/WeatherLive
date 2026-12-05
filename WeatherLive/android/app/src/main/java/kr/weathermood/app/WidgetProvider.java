@@ -228,7 +228,7 @@ public abstract class WidgetProvider extends AppWidgetProvider {
         }
         if (kind != CLOCK_NOW) {
             boolean days = kind == DAYS || kind == CLOCK_DAYS;
-            list(app, views, R.id.widget_list, days, id, open);
+            list(app, views, R.id.widget_list, days, kind == HOURS || kind == DAYS, id, open);
         }
         if (kind == HOURS || kind == DAYS) {
             String at = x.at > 0 ? Instant.ofEpochMilli(x.at).atZone(KmaLogic.KST).format(DateTimeFormatter.ofPattern("HH:mm")) + " 갱신" : "";
@@ -237,9 +237,10 @@ public abstract class WidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static void list(Context app, RemoteViews views, int viewId, boolean days, int id, Intent open) {
+    private static void list(Context app, RemoteViews views, int viewId, boolean days, boolean paged, int id, Intent open) {
         Intent svc = new Intent(app, WidgetListService.class)
                 .putExtra(WidgetListService.EXTRA_MODE, days ? "days" : "hours")
+                .putExtra(WidgetListService.EXTRA_PAGED, paged)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
         views.setRemoteAdapter(viewId, svc);

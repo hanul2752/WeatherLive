@@ -106,6 +106,17 @@ final class WidgetRows {
         return b;
     }
 
+    private static RemoteViews rowViews(Context context, float pageDp) {
+        if (pageDp <= 0) {
+            return new RemoteViews(context.getPackageName(), R.layout.widget_row6);
+        }
+        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_row6_short);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            v.setViewLayoutHeight(R.id.row, pageDp, android.util.TypedValue.COMPLEX_UNIT_DIP);
+        }
+        return v;
+    }
+
     private static void clearCell(RemoteViews v, int i) {
         v.setTextViewText(LABEL[i], "");
         v.setTextViewText(TEMP[i], "");
@@ -114,7 +125,12 @@ final class WidgetRows {
     }
 
     static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp) {
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_row6);
+        return hourRow(context, row, nowStamp, 0);
+    }
+
+    /** pageDp > 0: a one-cell-high widget, where each row fills the list exactly (no rain-chance line). */
+    static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp) {
+        RemoteViews v = rowViews(context, pageDp);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
                 clearCell(v, i);
@@ -136,7 +152,12 @@ final class WidgetRows {
     }
 
     static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today) {
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_row6);
+        return dayRow(context, row, today, 0);
+    }
+
+    /** pageDp > 0: a one-cell-high widget, where each row fills the list exactly (no rain-chance line). */
+    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp) {
+        RemoteViews v = rowViews(context, pageDp);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
                 clearCell(v, i);

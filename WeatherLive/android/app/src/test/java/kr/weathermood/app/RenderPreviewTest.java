@@ -507,14 +507,16 @@ public class RenderPreviewTest {
             rows.setOrientation(android.widget.LinearLayout.VERTICAL);
             JSONObject forecast = ForecastRepository.load(app);
             boolean days = kind == WidgetProvider.DAYS || kind == WidgetProvider.CLOCK_DAYS || li == 1;
+            boolean paged = kind == WidgetProvider.HOURS || kind == WidgetProvider.DAYS;
+            float pageDp = paged ? list.getHeight() / app.getResources().getDisplayMetrics().density : 0;
             if (days) {
                 for (WeeklyDays.Day[] row : WidgetRows.dayRows(WeeklyDays.build(forecast, WeeklyRepository.load(app), today))) {
-                    rows.addView(WidgetRows.dayRow(app, row, today).apply(app, rows));
+                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp).apply(app, rows));
                 }
             } else {
                 String now = WidgetRows.nowStamp();
                 for (JSONObject[] row : WidgetRows.hourRows(forecast, now)) {
-                    rows.addView(WidgetRows.hourRow(app, row, now).apply(app, rows));
+                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp).apply(app, rows));
                 }
             }
             int lw = list.getWidth();
