@@ -1,7 +1,7 @@
 {
-  "versionCode": 162,
-  "versionName": "1.6.1",
-  "apk": "WeatherLive-1.6.1.apk",
-  "sha256": "e5f3055a72e24283738c61c18afba092fccd58986b3bf908d410b7ed536ad515",
-  "notes": "날씨라이브 설정 순서를 정리했어요(켜기/끄기가 맨 위, 효과 고르기가 미리보기 바로 아래). 미세먼지 오류 안내가 화면 폭 전체로 보여요."
+  "versionCode": 163,
+  "versionName": "1.6.2",
+  "apk": "WeatherLive-1.6.2.apk",
+  "sha256": "a56f141dfb6a7e7810e00792f829fabbe421fd7abfadba75c9b0b5bdb0ba6e92",
+  "notes": "유리창 물방울을 새로 만들었어요. 투명한 눈물방울 모양으로 흐르고, 뒤 배경이 거꾸로 비치며, 지나간 자리에 물길이 남아요."
 }
