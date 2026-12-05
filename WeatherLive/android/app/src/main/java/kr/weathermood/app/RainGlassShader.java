@@ -11,8 +11,8 @@ import android.graphics.Shader;
 /* loaded from: classes.dex */
 @TargetApi(33)
 final class RainGlassShader {
-    // Rain on glass: teardrops act as small lenses (the scene shows through, upside down),
-    // leave a thin wet streak and a few beads behind.
+    // Rain on glass, seen from the wet side: teardrops act as small lenses (the photo shows through,
+    // upside down), leave a thin wet streak and a few beads behind.
     private static final String SRC = "uniform float2 R;uniform float T;uniform float A;uniform float hasBg;uniform float2 bgScale;uniform shader bg;\n"
             + "float S(float a,float b,float t){float d=b-a;if(abs(d)<1e-4)d=d<0.?-1e-4:1e-4;float x=clamp((t-a)/d,0.,1.);return x*x*(3.-2.*x);}\n"
             + "float3 N13(float p){float3 p3=fract(float3(p)*float3(.1031,.11369,.13787));p3+=dot(p3,p3.yzx+19.19);return fract(float3((p3.x+p3.y)*p3.z,(p3.x+p3.z)*p3.y,(p3.y+p3.z)*p3.x));}\n"
@@ -57,6 +57,9 @@ final class RainGlassShader {
             + " float v=Static(uv,t)*l0+m1.x+m2.x;\n"
             + " return float2(sqrt(max(v-.3,0.)/.7),max(m1.y*l0,m2.y*l1));\n"
             + "}\n"
+            // Drops sit on the viewer's side of the glass: each is a small convex lens that shows the photo
+            // behind it clearly and upside down, shaded darker at the top and lit along the bottom, with a
+            // sky-coloured rim reflection, a dark edge and a sharp highlight.
             + "half4 main(float2 fc){\n"
             + " float2 fr=float2(fc.x,R.y-fc.y);\n"
             + " float2 uv=(fr-.5*R)/R.y*.8;\n"
@@ -68,27 +71,26 @@ final class RainGlassShader {
             + " float mask=S(0.,.04,h);\n"
             + " float3 N3=normalize(float3(n*2.5,1.));\n"
             + " float soft=.4+.6*S(0.,.35,h);\n"
-            + " float2 off=float2(N3.x,-N3.y)*40.*soft;\n"
-            + " float spec=pow(clamp(dot(N3,normalize(float3(-.45,.6,.65))),0.,1.),40.)*mask;\n"
-            + " float edge=S(.45,0.,h)*mask;\n"
-            + " float lower=S(0.,-.02,n.y);\n"
-            + " float upr=S(0.,.02,n.y)*S(.25,0.,h)*mask;\n"
+            + " float2 off=float2(N3.x,-N3.y)*-60.*soft;\n"
+            + " float fres=pow(1.-N3.z,1.5)*mask;\n"
+            + " float spec=pow(clamp(dot(N3,normalize(float3(-.35,.55,.75))),0.,1.),30.)*mask;\n"
+            + " float glow=S(0.,-.025,n.y)*S(.02,.3,h)*mask;\n"
+            + " float rim=S(.3,0.,h)*mask;\n"
             + " float ta=S(.15,.9,d.y)*(1.-mask);\n"
-            + " // The photo sits under the cloud and light layers, so a drop must not paint it as a solid colour:\n"
-            + " // the body stays see-through with only a faint, mostly grey hint of the refracted photo; the rim,\n"
-            + " // the bright lower crescent and the highlight make it read as water over whatever is on screen.\n"
-            + " float3 body=float3(.80,.86,.90);\n"
+            + " float shade=.72+.38*S(.02,-.02,n.y);\n"
+            + " float3 body=float3(.62,.67,.72)*shade;\n"
             + " if(hasBg>.5){\n"
-            + "  float3 sh=bg.eval((fc+off*.5)*bgScale).rgb;\n"
+            + "  float3 sh=bg.eval((fc+off)*bgScale).rgb;\n"
             + "  float l=dot(sh,float3(.3,.59,.11));\n"
-            + "  body=mix(float3(l),sh,.25)*.9+.1;\n"
+            + "  body=mix(float3(l),sh,.8)*shade;\n"
             + " }\n"
+            + " body=mix(body,float3(.82,.86,.9),clamp(fres*.9,0.,.6));\n"
             + " float3 col=float3(0.);float al=0.;\n"
-            + " float a=ta*.08;col=float3(.92,.95,1.)*a;al=a;\n"
-            + " a=mask*.22;col=body*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=edge*(.22+.38*lower);col=float3(.04,.05,.06)*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=upr*.55;col=float3(1.)*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=clamp(spec*1.2,0.,1.);col=float3(1.)*a+col*(1.-a);al=a+al*(1.-a);\n"
+            + " float a=ta*.16;col=float3(.85,.9,.95)*a;al=a;\n"
+            + " a=mask*.85;col=body*a+col*(1.-a);al=a+al*(1.-a);\n"
+            + " a=rim*.45;col=float3(.03,.04,.05)*a+col*(1.-a);al=a+al*(1.-a);\n"
+            + " a=clamp(glow*.35,0.,1.);col=float3(1.,.98,.92)*a+col*(1.-a);al=a+al*(1.-a);\n"
+            + " a=clamp(spec*1.6,0.,1.);col=float3(1.)*a+col*(1.-a);al=a+al*(1.-a);\n"
             + " return half4(half3(col),half(al));\n"
             + "}\n"
             + "";
