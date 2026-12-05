@@ -1,7 +1,7 @@
 {
-  "versionCode": 164,
-  "versionName": "1.6.3",
-  "apk": "WeatherLive-1.6.3.apk",
-  "sha256": "821110e37ddc2053dd6f8763e892dee94458a1f6b23b7dc45fd64b10f3d190cc",
-  "notes": "유리창 물방울이 색 덩어리처럼 보이던 문제를 고쳤어요. 새로고침 버튼을 더 잘 보이게 바꿨어요."
+  "versionCode": 165,
+  "versionName": "1.6.4",
+  "apk": "WeatherLive-1.6.4.apk",
+  "sha256": "39a3288cd81d07ab17ab62bd6d08f4cacf3e4734f34b8575843b32309ca3745a",
+  "notes": "유리창 물방울을 바깥쪽에서 보는 느낌으로 바꿨어요: 물방울 안에 사진이 선명하게 거꾸로 비치고 입체감이 살아났어요"
 }
