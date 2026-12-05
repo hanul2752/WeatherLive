@@ -224,7 +224,7 @@ final class WidgetRenderer {
     }
 
     private void icon(Canvas c, String name, float cx, float cy, float size) {
-        EffectIcon e = new EffectIcon(name, TEXT, Math.round(size));
+        WeatherIcon e = new WeatherIcon(name, Math.round(size));
         e.setBounds(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(cx + size / 2), Math.round(cy + size / 2));
         e.draw(c);
     }

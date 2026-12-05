@@ -27,7 +27,7 @@ final class WeeklyChartView extends View {
     private final Paint divider = new Paint();
     private final Path path = new Path();
     private final List<WeeklyDays.Day> days = new ArrayList<>();
-    private final List<EffectIcon[]> icons = new ArrayList<>();
+    private final List<WeatherIcon[]> icons = new ArrayList<>();
     private LocalDate today = LocalDate.now(KmaLogic.KST);
     private double top;
     private double bottom;
@@ -51,7 +51,7 @@ final class WeeklyChartView extends View {
         bottom = Double.MAX_VALUE;
         int s = Math.round(32 * d);
         for (WeeklyDays.Day day : days) {
-            icons.add(new EffectIcon[]{new EffectIcon(day.amIcon, TEXT, s), new EffectIcon(day.pmIcon, TEXT, s)});
+            icons.add(new WeatherIcon[]{new WeatherIcon(day.amIcon, s), new WeatherIcon(day.pmIcon, s)});
             if (!Double.isNaN(day.max)) {
                 top = Math.max(top, day.max);
                 bottom = Math.min(bottom, day.max);
@@ -92,7 +92,7 @@ final class WeeklyChartView extends View {
             for (int half = 0; half < 2; half++) {
                 float hx = x0 + cw * (half == 0 ? 0.27f : 0.73f);
                 draw(canvas, half == 0 ? "오전" : "오후", hx, (HALF + 16) * d, 12, MUTED);
-                EffectIcon icon = icons.get(i)[half];
+                WeatherIcon icon = icons.get(i)[half];
                 int s = Math.round(32 * d);
                 icon.setBounds(Math.round(hx - s / 2f), Math.round(ICON * d), Math.round(hx + s / 2f), Math.round(ICON * d) + s);
                 icon.draw(canvas);

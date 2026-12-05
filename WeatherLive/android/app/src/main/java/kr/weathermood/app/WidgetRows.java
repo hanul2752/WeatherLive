@@ -98,7 +98,7 @@ final class WidgetRows {
         if (b == null) {
             int px = Math.round(28 * context.getResources().getDisplayMetrics().density);
             b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
-            EffectIcon icon = new EffectIcon(name, 0xFFEEF2F6, px);
+            WeatherIcon icon = new WeatherIcon(name, px);
             icon.setBounds(0, 0, px, px);
             icon.draw(new Canvas(b));
             ICONS.put(name, b);

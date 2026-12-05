@@ -1101,7 +1101,7 @@ public class ForecastActivity extends Activity {
             } else {
                 if (now != null) {
                     android.widget.ImageView icon = new android.widget.ImageView(this);
-                    icon.setImageDrawable(new EffectIcon((String) now[1], TEXT, dp(30)));
+                    icon.setImageDrawable(new WeatherIcon((String) now[1], dp(30)));
                     card.addView(icon, new LinearLayout.LayoutParams(dp(30), dp(30)));
                 }
                 TextView temp = text(now == null ? "--°" : Math.round((Double) now[0]) + "°", 26, TEXT);
@@ -1546,7 +1546,7 @@ public class ForecastActivity extends Activity {
                 String label = first ? "지금" : t.substring(8, 10).equals("00") ? t.substring(4, 6).replaceFirst("^0", "") + "/" + t.substring(6, 8).replaceFirst("^0", "") : Integer.parseInt(t.substring(8, 10)) + "시";
                 col.addView(ctext(label, 12, first ? GOLD : SOFT));
                 android.widget.ImageView icon = new android.widget.ImageView(this);
-                icon.setImageDrawable(new EffectIcon(ForecastRepository.icon(h), TEXT, dp(26)));
+                icon.setImageDrawable(new WeatherIcon(ForecastRepository.icon(h), dp(26)));
                 LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
                 ilp.setMargins(0, dp(6), 0, dp(6));
                 col.addView(icon, ilp);

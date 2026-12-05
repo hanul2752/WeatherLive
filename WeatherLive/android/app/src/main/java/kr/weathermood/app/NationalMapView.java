@@ -22,7 +22,7 @@ final class NationalMapView extends View {
     private final Path path = new Path();
     private final RectF rect = new RectF();
     private final List<JSONObject> cities = new ArrayList<>();
-    private final List<EffectIcon> icons = new ArrayList<>();
+    private final List<WeatherIcon> icons = new ArrayList<>();
 
     NationalMapView(Context context) {
         super(context);
@@ -41,7 +41,7 @@ final class NationalMapView extends View {
             JSONObject c = list.optJSONObject(i);
             if (c != null) {
                 cities.add(c);
-                icons.add(new EffectIcon(NationalRepository.icon(c), HourlyChartView.TEXT, s));
+                icons.add(new WeatherIcon(NationalRepository.icon(c), s));
             }
         }
         invalidate();
@@ -66,7 +66,7 @@ final class NationalMapView extends View {
             text.setTextSize(13 * sp);
             text.setColor(HourlyChartView.TEXT);
             canvas.drawText(c.optString("name"), cx, top + 15 * d * k, text);
-            EffectIcon icon = icons.get(i);
+            WeatherIcon icon = icons.get(i);
             int s = Math.round(24 * d * k);
             int iconTop = Math.round(top + 19 * d * k);
             icon.setBounds(Math.round(cx - s / 2f), iconTop, Math.round(cx + s / 2f), iconTop + s);

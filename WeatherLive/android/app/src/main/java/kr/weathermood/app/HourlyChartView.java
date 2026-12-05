@@ -37,7 +37,7 @@ final class HourlyChartView extends View {
     private final Paint band = new Paint();
     private final Path path = new Path();
     private final List<JSONObject> hours = new ArrayList<>();
-    private final List<EffectIcon> icons = new ArrayList<>();
+    private final List<WeatherIcon> icons = new ArrayList<>();
     private String today = "";
     private float min;
     private float max;
@@ -77,7 +77,7 @@ final class HourlyChartView extends View {
             float t = (float) h.optDouble("TMP");
             min = Math.min(min, t);
             max = Math.max(max, t);
-            icons.add(new EffectIcon(ForecastRepository.icon(h), TEXT, Math.round(30 * d)));
+            icons.add(new WeatherIcon(ForecastRepository.icon(h), Math.round(30 * d)));
         }
         requestLayout();
         invalidate();
@@ -109,7 +109,7 @@ final class HourlyChartView extends View {
                 drawDate(canvas, cx, date);
             }
             draw(canvas, stamp.substring(8, 10), cx, (TIME + 24) * d, 22, TEXT, false);
-            EffectIcon icon = icons.get(i);
+            WeatherIcon icon = icons.get(i);
             int s = Math.round(30 * d);
             icon.setBounds(Math.round(cx - s / 2f), Math.round((ICON + 4) * d), Math.round(cx + s / 2f), Math.round((ICON + 4) * d) + s);
             icon.draw(canvas);
