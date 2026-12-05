@@ -917,7 +917,12 @@ public class ForecastActivity extends Activity {
 
     /** Round refresh button; the spin carries over when the screen is rebuilt mid-turn. */
     private FrameLayout refreshButton() {
-        FrameLayout f = iconButton(NavIconView.REFRESH, TEXT, 0x1FFFFFFF, "새로고침");
+        // Dark glass disc with a light ring: readable over bright clouds and dark photos alike.
+        FrameLayout f = iconButton(NavIconView.REFRESH, 0xFFFFFFFF, 0x8C0E1622, "새로고침");
+        GradientDrawable disc = round(0x8C0E1622, 22);
+        disc.setStroke(dp(1), 0x59FFFFFF);
+        f.setBackground(disc);
+        f.setElevation(dp(2));
         View icon = f.getChildAt(0);
         long spun = System.currentTimeMillis() - refreshSpinAt;
         if (spun < 700) {
@@ -1442,11 +1447,11 @@ public class ForecastActivity extends Activity {
         // Temperature stays centred: an empty slot on the left balances the refresh button on the right.
         LinearLayout tempRow = new LinearLayout(this);
         tempRow.setGravity(Gravity.CENTER_HORIZONTAL);
-        tempRow.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        tempRow.addView(new View(this), new LinearLayout.LayoutParams(dp(60), dp(44)));
         tempRow.addView(big, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(44), dp(44));
         rlp.gravity = Gravity.BOTTOM;
-        rlp.setMargins(0, 0, 0, dp(18));
+        rlp.setMargins(dp(16), 0, 0, dp(18));
         tempRow.addView(refreshButton(), rlp);
         hero.addView(tempRow, new LinearLayout.LayoutParams(-2, -2));
         JSONObject range = todayRange(forecast);
