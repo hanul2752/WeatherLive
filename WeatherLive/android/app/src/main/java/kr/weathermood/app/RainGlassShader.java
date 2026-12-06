@@ -187,7 +187,7 @@ final class RainGlassShader {
             + "   float edge=S(.45,.8,e)*S(1.1,.85,e);\n"
             + "   float wet=S(1.,.8,e);\n"
             + "   float3 inside=blur(fc+float2((fc.x-pxp)*.6,0.));\n"
-            + "   float aw=wet*life*.35; float ae=edge*life*.45;\n"
+            + "   float aw=wet*life*.245; float ae=edge*life*.315;\n"
             + "   o=half4(inside*aw+o.rgb*(1.-aw),aw+o.a*(1.-aw));\n"
             + "   float3 ec=blur(fc)*.35;\n"
             + "   o=half4(ec*ae+o.rgb*(1.-ae),ae+o.a*(1.-ae));\n"
