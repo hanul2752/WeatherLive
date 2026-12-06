@@ -878,11 +878,18 @@ final class MoodRenderer {
                 float dy = fall * (0.55f * (float) Math.sin(this.t * wy1 + phase) / wy1
                         + 0.4f * (float) Math.sin(this.t * wy2 + phase * 2.3f) / wy2);
                 float dx = fall * (0.35f * (float) Math.sin(this.t * wx1 + phase * 1.7f) / wx1)
-                        + this.motion.size * 0.18f * (float) Math.sin(this.t * wx2 + phase * 3.1f);
+                        + (equals2 ? 9.0f : 5.5f) * (float) Math.sin(this.t * wx2 + phase * 3.1f);
                 float rnd = (this.t * fall) + (rnd(i6, 25) * this.sceneHeight) + dy;
                 // Wrap well outside the screen so nothing pops from one edge to the other.
                 this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (this.t * across) + dx, this.sceneWidth + 120.0f) - 60.0f;
                 this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
+                // A new leaf (kind and colour) only when it wraps back to the top, off screen;
+                // the old fall cycle of sample() no longer matches and changed it mid-flight.
+                this.motion.generation = (int) Math.floor(rnd / (this.sceneHeight + 120.0f));
+                // Its size too is fixed for the whole flight.
+                double h = Math.sin(this.motion.generation * 12.9898d + i6 * 78.233d) * 43758.5453d;
+                float hash = (float) (h - Math.floor(h));
+                this.motion.size = (equals2 ? rnd(i6, 28) * 18.0f + 32.0f : rnd(i6, 28) * 12.0f + 18.0f) * (0.88f + 0.16f * hash);
                 this.motion.fade = 1.0f;
                 float rest = (rnd(i6, 3) - 0.5f) * 60.0f;
                 this.motion.angle = rest + 28.0f * (float) Math.sin(this.t * (0.3f + 0.4f * rnd(i6, 5)) + phase)
