@@ -453,6 +453,7 @@ final class MoodRenderer {
     private static final float[][] LEAF_TINTS = {
             {1.25f, 0.72f, 0.75f}, {1.3f, 0.98f, 0.74f}, {1.15f, 1.22f, 0.6f}, {1.28f, 0.85f, 0.7f}, {1.18f, 1.14f, 0.7f}};
     private static final float LEAF_SATURATION = 1.25f;
+    private static final int[] RED_TINTS = {0, 1, 3};
 
     /** A tint, then a saturation boost (away from grey), then the alpha gain. */
     private static ColorMatrixColorFilter leafTint(float[] t, float alphaGain) {
@@ -945,7 +946,10 @@ final class MoodRenderer {
                             float f4 = f2 / 2.0f;
                             this.spriteTarget.set(f3, f3, f4, f4);
                             this.spritePaint.setAlpha(Math.round(Math.min(1.0f, (equals2 ? 1.28f : 1.0f) * f) * 255.0f * this.motion.fade));
-                            this.spritePaint.setColorFilter(equals2 ? this.leafTints[Math.floorMod(i6 + this.motion.generation, 5)] : this.sourceVisibility);
+                            // The red maple only takes the red tints: the yellow ones mottle it with orange blotches.
+                            int tint = Math.floorMod(i6 + this.motion.generation, 5);
+                            if (variant == 0) tint = RED_TINTS[tint % RED_TINTS.length];
+                            this.spritePaint.setColorFilter(equals2 ? this.leafTints[tint] : this.sourceVisibility);
                             canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
                         } else {
                             i3 = 1;
