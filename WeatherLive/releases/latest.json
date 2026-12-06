@@ -1,7 +1,7 @@
 {
-  "versionCode": 170,
-  "versionName": "1.6.8",
-  "apk": "WeatherLive-1.6.8.apk",
-  "sha256": "2e8fa900589ea860beb5d1221e525c2f17f09f8cf1d2cdab2bdf25eadb25226a",
-  "notes": "물방울이 여기저기서 제각각 다른 속도와 방향으로 흘러내리고, 중간에 멈추기도 해요. 지나간 자국은 더 연해졌어요"
+  "versionCode": 171,
+  "versionName": "1.6.9",
+  "apk": "WeatherLive-1.6.9.apk",
+  "sha256": "46e6435a2689ba652ea5a1df913df943b37de693652159d4a116ba85c71546df",
+  "notes": "빗방울이 날아와 붙어 무거워진 물방울이 흘러내리고, 내려가며 다른 물방울과 합쳐져 커져요"
 }
