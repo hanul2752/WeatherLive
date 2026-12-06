@@ -11,91 +11,140 @@ import android.graphics.Shader;
 /* loaded from: classes.dex */
 @TargetApi(33)
 final class RainGlassShader {
-    // Rain on glass, seen from the wet side: teardrops act as small lenses (the photo shows through,
-    // upside down), leave a thin wet streak and a few beads behind.
-    private static final String SRC = "uniform float2 R;uniform float T;uniform float A;uniform float hasBg;uniform float2 bgScale;uniform shader bg;\n"
-            + "float S(float a,float b,float t){float d=b-a;if(abs(d)<1e-4)d=d<0.?-1e-4:1e-4;float x=clamp((t-a)/d,0.,1.);return x*x*(3.-2.*x);}\n"
+    // Rain on a window, seen from the wet side. Each drop is a small lens: it shows the scene around
+    // it upside down and shrunk, its top and sides darken (more when the scene behind is dark), and
+    // light from the sky above gathers in its lower part. Small drops are round; bigger ones sag
+    // under gravity. Now and then one runs down in jerks, takes up the drops in its path and leaves
+    // a thin wet line. blurTex is the wallpaper photo shrunk to 1/8; skyCol its bright sky colour.
+    private static final String SRC =             "uniform float2 R;uniform float T;uniform float A;\n"
+            + "uniform shader blurTex;uniform float2 blurScale;\n"
+            + "uniform float3 skyCol;\n"
+            + "float S(float a,float b,float t){float d=b-a;d=(step(0.,d)*2.-1.)*max(abs(d),1e-4);float x=clamp((t-a)/d,0.,1.);return x*x*(3.-2.*x);}\n"
             + "float3 N13(float p){float3 p3=fract(float3(p)*float3(.1031,.11369,.13787));p3+=dot(p3,p3.yzx+19.19);return fract(float3((p3.x+p3.y)*p3.z,(p3.x+p3.z)*p3.y,(p3.y+p3.z)*p3.x));}\n"
-            + "float N(float t){return fract(sin(t*12345.564)*7658.76);}\n"
-            + "float Hh(float2 p){return fract(sin(dot(p,float2(127.1,311.7)))*43758.5453);}\n"
-            + "float Saw(float b,float t){return S(0.,b,t)*S(1.,b,t);}\n"
-            + "float2 Layer(float2 uv,float t){\n"
-            + " float2 UV=uv;uv.y+=t*.75;\n"
-            + " float2 g=float2(12.,2.);\n"
-            + " float2 id=floor(uv*g);\n"
-            + " uv.y+=N(id.x);\n"
-            + " id=floor(uv*g);\n"
-            + " if(mod(id.y+floor(Hh(float2(id.x,13.))*2.),4.)>=1.)return float2(0.);\n"
-            + " float3 n=N13(id.x*35.2+id.y*2376.1);\n"
-            + " float2 st=fract(uv*g)-float2(.5,0.);\n"
-            + " float x=n.x-.5;\n"
-            + " float y=UV.y*20.;\n"
-            + " x+=sin(y+sin(y))*(.5-abs(x))*(n.z-.5);\n"
-            + " x*=.7;\n"
-            + " float ti=fract(t+n.z);\n"
-            + " y=(Saw(.85,ti)-.5)*.72+.48;\n"
-            + " float px=st.x-x;float py=(st.y-y)*6.;\n"
-            + " float up=max(py,0.)*S(0.,.25,py);\n"
-            + " float d=length(float2(px*(1.+up*1.3),py*(1.-.28*S(0.,.3,py))));\n"
-            + " float drop=S(.4,0.,d);\n"
-            + " float r=sqrt(S(1.,y,st.y));\n"
-            + " float front=S(-.02,.02,st.y-y);\n"
-            + " float trail=S(.09*r+.012,.025*r,abs(px))*front*r;\n"
-            + " float y2=fract(UV.y*10.)+(st.y-.5);\n"
-            + " float bead=S(.13,0.,length(float2(px,st.y-y2)))*r*front*S(.17,.27,st.y-y);\n"
-            + " return float2(drop+bead,trail);\n"
+            + "float3 blur(float2 p){return blurTex.eval(p*blurScale).rgb;}\n"
+            + "// Normalised distance from point p to the edge of this layer's drop in p's cell (1 = on the edge); 9 if no drop.\n"
+            + "float rAt(float2 p,float cell,float rmin,float rmax,float pres,float salt){\n"
+            + " float2 id=floor(p/cell);\n"
+            + " float3 n=N13(id.x*127.1+id.y*311.7+salt);\n"
+            + " float3 m=N13(id.x*269.5+id.y*183.3+salt*1.7);\n"
+            + " float Rf=mix(rmin,rmax,n.x);\n"
+            + " float2 c=(id+.5)*cell+(m.xy-.5)*(1.-2.6*Rf)*cell;\n"
+            + " float on=step(1.-pres,fract(n.z*53.1));\n"
+            + " return mix(9.,length(p-c)/(Rf*cell),on);\n"
             + "}\n"
-            + "float Static(float2 uv,float t){\n"
-            + " uv*=40.;float2 id=floor(uv);if(mod(id.y+floor(Hh(float2(id.x,31.))*2.),4.)>=1.)return 0.;uv=fract(uv)-.5;\n"
-            + " float3 n=N13(id.x*107.45+id.y*3543.654);\n"
-            + " float d=length(uv-(n.xy-.5)*.7);\n"
-            + " return S(.3,0.,d)*fract(n.z*10.)*Saw(.025,fract(t+n.z));\n"
+            + "// ---- Sliding drops: now and then one lets go, runs down in jerks, wipes up the drops in its path\n"
+            + "// (they join it, so it grows a little) and leaves a thin wet line that dries away.\n"
+            + "const float CW=45.;\n"
+            + "float H1(float x){return fract(sin(x*127.1)*43758.5453);}\n"
+            + "float vn(float x){float i=floor(x);return mix(H1(i),H1(i+1.),S(0.,1.,fract(x)))-.5;}\n"
+            + "float wig(float y,float h){return 9.*vn(y*.03+h*31.)+3.*vn(y*.12+h*7.)+.8*vn(y*.5+h*3.);}\n"
+            + "// Column state at time T: x0 = path centre, y0 = start, head = current head y, fade = trail strength.\n"
+            + "float4 col(float cid,float tt){\n"
+            + " float h=fract(sin(cid*91.7)*4375.85);\n"
+            + " float P=14.+14.*h;\n"
+            + " float u=tt/P+h*7.;\n"
+            + " float cyc=floor(u); u=fract(u);\n"
+            + " float3 q=N13(cid*13.1+cyc*7.7);\n"
+            + " float on=step(.55,q.x);\n"
+            + " float y0=-20.+q.y*R.y*.45;\n"
+            + " float s=clamp(u/.22,0.,1.);\n"
+            + " float prog=s-sin(s*6.2832*3.)/(6.2832*3.)*.85;\n"
+            + " float head=y0+prog*(R.y+40.-y0);\n"
+            + " float fade=on*(1.-S(.22,.4,u));\n"
+            + " return float4((cid+.5)*CW+(q.z-.5)*.3*CW,y0,head,fade);\n"
             + "}\n"
-            + "float2 Drops(float2 uv,float t){\n"
-            + " float l0=S(-.5,1.,A)*2.;float l1=S(.25,.75,A);float l2=S(.0,.5,A);\n"
-            + " float2 m1=Layer(uv,t)*l1;float2 m2=Layer(uv*1.85,t)*l2;\n"
-            + " float v=Static(uv,t)*l0+m1.x+m2.x;\n"
-            + " return float2(sqrt(max(v-.3,0.)/.7),max(m1.y*l0,m2.y*l1));\n"
+            + "float wiped(float2 p){\n"
+            + " float cid=floor(p.x/CW); float4 c=col(cid,T);\n"
+            + " float dx=abs(p.x-c.x-wig(p.y,c.x));\n"
+            + " return step(.01,c.w)*step(c.y,p.y)*step(p.y,c.z)*step(dx,7.5);\n"
             + "}\n"
-            // Drops sit on the viewer's side of the glass: each is a small convex lens that shows the photo
-            // behind it clearly and upside down, shaded darker at the top and lit along the bottom, with a
-            // sky-coloured rim reflection, a dark edge and a sharp highlight.
+            + "half4 dropAt(float2 fc,float2 c,float Rr,float g,float3 n,float3 m,float el){\n"
+            + " float px=clamp((fc.x-c.x)/Rr,-3.,3.); float py=clamp(-(fc.y-c.y)/(Rr*1.06),-3.,3.);\n"
+            + " // A sliding drop is drawn out upward into a short tail.\n"
+            + " py=mix(py*(1.-.1*el),py/(1.+el),step(0.,py));\n"
+            + " // Shape: gravity makes bigger drops heavier at the bottom, narrower on top, leaning, uneven.\n"
+            + " float sk=m.z*2.-1.; float st=.6+.8*fract(n.z*7.3);\n"
+            + " py*=1.+.14*g*(st-.75);\n"
+            + " px*=1.+g*(.14*max(py,0.)-.06*max(-py,0.));\n"
+            + " py*=1.+.18*g*max(-py,0.);\n"
+            + " px+=.18*g*sk*py*py;\n"
+            + " float ang=atan(py,px+1e-5);\n"
+            + " float wob=1.+g*(.05*sin(2.*ang+n.z*40.)+.035*sin(3.*ang+m.x*30.)+.02*sin(5.*ang+m.y*50.));\n"
+            + " float r=length(float2(px,py))*wob;\n"
+            + " // Light from the upper left (same for every drop).\n"
+            + " float qx=px*.906+py*.423; float qy=-px*.423+py*.906;\n"
+            + " // Lens: the surroundings, upside down and shrunk.\n"
+            + " float3 inv=blur(c+float2(-px,py)*Rr*4.);\n"
+            + " float3 body=inv;\n"
+            + " // Dark behind -> the dark part spreads wide; bright behind -> only a thin rim.\n"
+            + " float Lb=clamp((dot(blur(c),float3(.333))-.15)/.7,0.,1.);\n"
+            + " float cap=S(-.3-.35*(1.-Lb),.2,qy+.3*qx*qx);\n"
+            + " float lift=exp(-((qy-.38)/.12)*((qy-.38)/.12))*.25;\n"
+            + " body*=1.-(.75-.55*Lb)*cap*(1.-lift);\n"
+            + " float band=S(.25+.55*Lb,.95,r)*(.15+.85*S(-.8,.1,qy));\n"
+            + " body=mix(body,.04+.15*inv,clamp(band*.95,0.,1.));\n"
+            + " // Light gathered in the lower part, in the colour of the bright sky.\n"
+            + " float br=length(float2(qx/.76,(qy+.22)/.68));\n"
+            + " float bowl=S(1.,.5,br)*S(.3,-.2,qy);\n"
+            + " body=mix(body,clamp(skyCol*1.1+.05,0.,1.),clamp(bowl*.88,0.,1.));\n"
+            + " float sx=(qx+.4)/.12, sy=(qy-.6)/.07;\n"
+            + " body=mix(body,float3(1.),exp(-(sx*sx+sy*sy))*.35);\n"
+            + " // Crisp top and sides, soft bottom edge.\n"
+            + " float w=.03+.22*S(-.1,-.8,qy);\n"
+            + " float a=S(0.,1.,clamp((1.-r)/w,0.,1.));\n"
+            + " return half4(half3(body),half(a));\n"
+            + "}\n"
+            + "// One drop per cell. Returns colour (rgb) and coverage (a).\n"
+            + "half4 drop(float2 fc,float cell,float rmin,float rmax,float gmin,float gmax,float pres,float salt,float2 sh,float k){\n"
+            + " float2 id=floor(fc/cell);\n"
+            + " float3 n=N13(id.x*127.1+id.y*311.7+salt);\n"
+            + " float3 m=N13(id.x*269.5+id.y*183.3+salt*1.7);\n"
+            + " float Rf=mix(rmin,rmax,n.x);\n"
+            + " float Rr=Rf*cell;\n"
+            + " float2 c=(id+.5)*cell+(m.xy-.5)*(1.-2.6*Rf)*cell;\n"
+            + " // Drops touching a bigger drop have run into it and joined it: they are gone.\n"
+            + " float2 cw=c-sh;\n"
+            + " float near=step(1.-pres,fract(n.z*53.1));\n"
+            + " if(cell<20.){near*=step(1.25+Rr/(40.*.27),rAt(cw+float2(11.3,7.1),40.,.22,.32,.41*k,3.));}\n"
+            + " if(cell<10.){near*=step(1.3+Rr/(17.*.24),rAt(cw+float2(3.7,1.9),17.,.18,.3,.3*k,2.));}\n"
+            + " near*=1.-wiped(cw);\n"
+            + " half4 d=dropAt(fc,c,Rr,mix(gmin,gmax,n.y),n,m,0.);\n"
+            + " return half4(d.rgb,d.a*near);\n"
+            + "}\n"
             + "half4 main(float2 fc){\n"
-            + " float2 fr=float2(fc.x,R.y-fc.y);\n"
-            + " float2 uv=(fr-.5*R)/R.y*.8;\n"
-            + " float t=T*.2;\n"
-            + " float2 e=float2(.0012,0.);\n"
-            + " float2 d=Drops(uv,t);\n"
-            + " float h=d.x;\n"
-            + " float2 n=float2(Drops(uv+e,t).x-h,Drops(uv+e.yx,t).x-h);\n"
-            + " float mask=S(0.,.04,h);\n"
-            + " float3 N3=normalize(float3(n*2.5,1.));\n"
-            + " float soft=.4+.6*S(0.,.35,h);\n"
-            + " float2 off=float2(N3.x,-N3.y)*-60.*soft;\n"
-            + " float fres=pow(1.-N3.z,1.5)*mask;\n"
-            + " float spec=pow(clamp(dot(N3,normalize(float3(-.35,.55,.75))),0.,1.),30.)*mask;\n"
-            + " float glow=S(0.,-.025,n.y)*S(.02,.3,h)*mask;\n"
-            + " float rim=S(.3,0.,h)*mask;\n"
-            + " float ta=S(.15,.9,d.y)*(1.-mask);\n"
-            + " float shade=.72+.38*S(.02,-.02,n.y);\n"
-            + " float3 body=float3(.62,.67,.72)*shade;\n"
-            + " if(hasBg>.5){\n"
-            + "  float3 sh=bg.eval((fc+off)*bgScale).rgb;\n"
-            + "  float l=dot(sh,float3(.3,.59,.11));\n"
-            + "  body=mix(float3(l),sh,.8)*shade;\n"
+            + " float k=max(.05,.1+1.18*(A-.15));\n"
+            + " half4 o=half4(0.);\n"
+            + " half4 d=drop(fc,9.,.13,.2,0.,0.,.22*k,1.,float2(0.),k);\n"
+            + " o=half4(d.rgb*d.a,d.a);\n"
+            + " d=drop(fc+float2(3.7,1.9),17.,.18,.3,.2,.6,.3*k,2.,float2(3.7,1.9),k);\n"
+            + " o=half4(d.rgb*d.a+o.rgb*(1.-d.a),d.a+o.a*(1.-d.a));\n"
+            + " d=drop(fc+float2(11.3,7.1),40.,.22,.32,.75,1.,.41*k,3.,float2(11.3,7.1),k);\n"
+            + " o=half4(d.rgb*d.a+o.rgb*(1.-d.a),d.a+o.a*(1.-d.a));\n"
+            + " // Sliding drop and its trail.\n"
+            + " float cid=floor(fc.x/CW); float4 c=col(cid,T);\n"
+            + " {\n"
+            + "  float pxp=c.x+wig(fc.y,c.x);\n"
+            + "  float dx=abs(fc.x-pxp);\n"
+            + "  float along=step(c.y,fc.y)*S(c.z+2.,c.z-6.,fc.y)*S(c.y-2.,c.y+25.,fc.y);\n"
+            + "  float tr=S(.95,.3,dx)*along*c.w;\n"
+            + "  float3 tc=blur(fc)*.45;\n"
+            + "  o=half4(tc*tr*.75+o.rgb*(1.-tr*.75),tr*.75+o.a*(1.-tr*.75));\n"
+            + "  {\n"
+            + "   float hh=fract(sin(cid*91.7)*4375.85);\n"
+            + "   float moving=step(fract(T/(14.+14.*hh)+hh*7.),.22)*step(.01,c.w);\n"
+            + "   float grow=1.+.18*clamp((c.z-c.y)/R.y,0.,1.);\n"
+            + "   float3 n=N13(cid*3.3+11.); float3 m=N13(cid*5.9+2.);\n"
+            + "   half4 d=dropAt(fc,float2(c.x+wig(c.z,c.x),c.z),5.2*grow,1.,n,m,.9);\n"
+            + "   d.a*=half(moving);\n"
+            + "   o=half4(d.rgb*d.a+o.rgb*(1.-d.a),d.a+o.a*(1.-d.a));\n"
+            + "  }\n"
             + " }\n"
-            + " body=mix(body,float3(.82,.86,.9),clamp(fres*.9,0.,.6));\n"
-            + " float3 col=float3(0.);float al=0.;\n"
-            + " float a=ta*.16;col=float3(.85,.9,.95)*a;al=a;\n"
-            + " a=mask*.85;col=body*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=rim*.45;col=float3(.03,.04,.05)*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=clamp(glow*.35,0.,1.);col=float3(1.,.98,.92)*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " a=clamp(spec*1.6,0.,1.);col=float3(1.)*a+col*(1.-a);al=a+al*(1.-a);\n"
-            + " return half4(half3(col),half(al));\n"
+            + " return o;\n"
             + "}\n"
-            + "";
-    private BitmapShader bgShader;
-    private Bitmap source;
+            + "\n";
+    private BitmapShader blurShader;
+    private Bitmap blur;
+    private final float[] sky = {0.8f, 0.82f, 0.85f};
     private final RuntimeShader shader = new RuntimeShader(SRC);
     private final Paint paint = new Paint(2);
     private final Bitmap blank = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
@@ -105,25 +154,68 @@ final class RainGlassShader {
     }
 
     void setBackground(Bitmap bitmap) {
-        this.source = bitmap;
-        this.bgShader = bitmap == null ? null : new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        if (bitmap == null) {
+            this.blur = null;
+            this.blurShader = null;
+            return;
+        }
+        // Shrink in halves with filtering: a cheap, smooth blur.
+        Bitmap b = bitmap;
+        for (int i = 0; i < 3; i++) {
+            b = Bitmap.createScaledBitmap(b, Math.max(4, b.getWidth() / 2), Math.max(4, b.getHeight() / 2), true);
+        }
+        this.blur = b;
+        this.blurShader = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        skyColour(b);
+    }
+
+    /** Mean colour of the brightest tenth of the top 40% of the photo: the light the drops gather. */
+    private void skyColour(Bitmap b) {
+        int w = b.getWidth();
+        int h = Math.max(2, b.getHeight() * 2 / 5);
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        int[] lum = new int[px.length];
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            lum[i] = ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
+        }
+        int[] sorted = lum.clone();
+        java.util.Arrays.sort(sorted);
+        int cut = sorted[(int) (sorted.length * 0.9f)];
+        float r = 0, g = 0, bl = 0;
+        int n = 0;
+        for (int i = 0; i < px.length; i++) {
+            if (lum[i] >= cut) {
+                int c = px[i];
+                r += (c >> 16) & 255;
+                g += (c >> 8) & 255;
+                bl += c & 255;
+                n++;
+            }
+        }
+        if (n > 0) {
+            sky[0] = r / n / 255f;
+            sky[1] = g / n / 255f;
+            sky[2] = bl / n / 255f;
+        }
     }
 
     void draw(Canvas canvas, float height, float time, float opacity, float amount) {
-        boolean z = this.bgShader != null;
+        boolean z = this.blurShader != null;
         this.shader.setFloatUniform("R", 400.0f, height);
         this.shader.setFloatUniform("T", (float) ((time * ((0.8f * amount) + 0.6f)) % 5000.0d));
         this.shader.setFloatUniform("A", amount);
-        this.shader.setFloatUniform("hasBg", z ? 1.0f : 0.0f);
-        this.shader.setFloatUniform("bgScale", z ? this.source.getWidth() / 400.0f : 1.0f, z ? this.source.getHeight() / height : 1.0f);
-        this.shader.setInputShader("bg", z ? this.bgShader : this.blankShader);
+        this.shader.setFloatUniform("blurScale", z ? this.blur.getWidth() / 400.0f : 1.0f, z ? this.blur.getHeight() / height : 1.0f);
+        this.shader.setInputShader("blurTex", z ? this.blurShader : this.blankShader);
+        this.shader.setFloatUniform("skyCol", sky[0], sky[1], sky[2]);
         this.paint.setShader(this.shader);
         this.paint.setAlpha(Math.min(255, Math.round(Math.abs(opacity * 255.0f))));
         canvas.drawRect(0.0f, 0.0f, 400.0f, height, this.paint);
     }
 
     void release() {
-        this.bgShader = null;
-        this.source = null;
+        this.blurShader = null;
+        this.blur = null;
     }
 }
