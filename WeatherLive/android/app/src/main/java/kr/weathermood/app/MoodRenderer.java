@@ -846,14 +846,26 @@ final class MoodRenderer {
                 // A falling petal or leaf swings like a pendulum: it drifts side to
                 // side, tilts with the swing and drops fastest mid-swing. Now and
                 // then a gust pushes everything sideways together.
+                // Like a real leaf: it rocks along an arc under a pivot, lifting a
+                // little at each end and gliding fastest through the middle, tilted
+                // along the arc. It does not spin; now and then it turns over.
                 float phase = rnd(i6, 27) * 6.2831855f;
-                float freq = 0.75f + rnd(i6, 29) * 0.6f;
-                float amp = (equals2 ? 20.0f : 14.0f) + rnd(i6, 30) * 16.0f;
-                float swing = (float) Math.sin(this.t * freq + phase);
+                float freq = (equals2 ? 2.0f : 2.5f) + rnd(i6, 29) * 0.9f;
+                // The swing grows and fades, so no two swings look alike.
+                float breathe = 0.6f + 0.4f * (float) Math.sin(this.t * (0.21f + 0.12f * rnd(i6, 2)) + phase * 1.3f);
+                float amp = ((equals2 ? 22.0f : 15.0f) + rnd(i6, 30) * 14.0f) * breathe;
+                float th = this.t * freq + phase;
+                float s = (float) Math.sin(th);
                 float gust = (float) Math.pow(Math.max(0.0f, Math.sin(this.t * 0.21f + 0.7f)), 4.0d) * 46.0f;
-                this.motion.x += swing * amp + gust * (0.6f + 0.4f * rnd(i6, 31));
-                this.motion.y -= Math.abs(swing) * amp * 0.3f;
-                this.motion.angle += swing * 28.0f;
+                this.motion.x += s * amp + gust * (0.6f + 0.4f * rnd(i6, 31));
+                this.motion.y -= s * s * amp * 0.32f;
+                float rest = (rnd(i6, 3) - 0.5f) * 50.0f;
+                this.motion.angle = rest - s * (equals2 ? 40.0f : 32.0f) * breathe + gust * 0.3f;
+                // Tilted towards the ends of the swing, the leaf is seen more edge-on.
+                this.motion.scaleY = 1.0f - 0.5f * s * s;
+                float turn = this.t * (0.05f + 0.05f * rnd(i6, 4)) + rnd(i6, 5);
+                turn -= (float) Math.floor(turn);
+                this.motion.scaleX = turn < 0.12f ? (float) Math.cos(turn / 0.12f * 6.2831855f) : 1.0f;
             }
             if (this.motion.born > this.retireCutoff) {
                 i2 = i5;
