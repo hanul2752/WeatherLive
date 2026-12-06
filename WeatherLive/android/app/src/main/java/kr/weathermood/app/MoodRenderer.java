@@ -453,9 +453,6 @@ final class MoodRenderer {
     private static final float[][] LEAF_TINTS = {
             {1.25f, 0.72f, 0.75f}, {1.3f, 0.98f, 0.74f}, {1.15f, 1.22f, 0.6f}, {1.28f, 0.85f, 0.7f}, {1.18f, 1.14f, 0.7f}};
     private static final float LEAF_SATURATION = 1.25f;
-    /** Botanicals: a stronger gust about every 30 s; its peak sideways speed in scene units/s. */
-    private static final float GUST_W = (float) (2.0d * Math.PI / 30.0d);
-    private static final float GUST_SPEED = 60.0f;
 
     /** A tint, then a saturation boost (away from grey), then the alpha gain. */
     private static ColorMatrixColorFilter leafTint(float[] t, float alphaGain) {
@@ -867,16 +864,7 @@ final class MoodRenderer {
             if (!equals && Float.isInfinite(this.retireCutoff)) {
                 float rnd = (this.t * ((rnd(i6, 26) * 20.0f) + 55.0f)) + (rnd(i6, 25) * this.sceneHeight);
                 // Wrap well outside the screen so nothing pops from one edge to the other.
-                // A soft breeze most of the time; every half minute or so a stronger gust
-                // carries everything sideways for a few seconds, then it calms again.
-                // Speed follows sin^8 (calm, a swell, calm), and the drift is its exact
-                // integral so the leaves never jump.
-                float gx = this.t * GUST_W * 0.5f;
-                float gust = (float) Math.pow(Math.sin(gx), 8.0d);
-                float drift = (GUST_SPEED * 2.0f / GUST_W) * (0.2734375f * gx - (float) Math.sin(2.0f * gx) / 4.0f
-                        + 7.0f * (float) Math.sin(4.0f * gx) / 128.0f - (float) Math.sin(6.0f * gx) / 96.0f
-                        + (float) Math.sin(8.0f * gx) / 1024.0f) * (0.75f + 0.25f * rnd(i6, 31));
-                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))) + drift, this.sceneWidth + 120.0f) - 60.0f;
+                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))), this.sceneWidth + 120.0f) - 60.0f;
                 this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
                 this.motion.fade = 1.0f;
                 // A falling petal or leaf swings like a pendulum: it drifts side to
@@ -884,25 +872,24 @@ final class MoodRenderer {
                 // then a gust pushes everything sideways together.
                 // Like a real leaf: it rocks along an arc under a pivot, lifting a
                 // little at each end and gliding fastest through the middle, tilted
-                // along the arc. It does not spin.
+                // along the arc. It does not spin; now and then it turns over.
                 float phase = rnd(i6, 27) * 6.2831855f;
-                float freq = (equals2 ? 1.5f : 1.8f) + rnd(i6, 29) * 0.6f;
+                float freq = (equals2 ? 2.0f : 2.5f) + rnd(i6, 29) * 0.9f;
                 // The swing grows and fades, so no two swings look alike.
                 float breathe = 0.6f + 0.4f * (float) Math.sin(this.t * (0.21f + 0.12f * rnd(i6, 2)) + phase * 1.3f);
-                float amp = ((equals2 ? 15.0f : 11.0f) + rnd(i6, 30) * 9.0f) * breathe;
+                float amp = ((equals2 ? 22.0f : 15.0f) + rnd(i6, 30) * 14.0f) * breathe;
                 float th = this.t * freq + phase;
                 float s = (float) Math.sin(th);
-                this.motion.x += s * amp;
+                float gust = (float) Math.pow(Math.max(0.0f, Math.sin(this.t * 0.21f + 0.7f)), 4.0d) * 46.0f;
+                this.motion.x += s * amp + gust * (0.6f + 0.4f * rnd(i6, 31));
                 this.motion.y -= s * s * amp * 0.32f;
-                float rest = (rnd(i6, 3) - 0.5f) * 40.0f;
-                // 살랑살랑: a light, quick flutter on top of the slow sway, as a breeze plays with it.
-                float flutter = (float) Math.sin(this.t * (5.5f + 2.0f * rnd(i6, 6)) + phase * 2.0f) * (equals2 ? 5.0f : 6.0f) * (1.0f + 1.5f * gust);
-                // In the gust it leans with the wind and flutters harder.
-                this.motion.angle = rest - s * (equals2 ? 22.0f : 18.0f) * breathe + flutter + gust * 28.0f;
-                // Always seen face-on: only a slight foreshortening at the ends of the swing,
-                // no turning over (an edge-on leaf is a thin line, hard to see).
-                this.motion.scaleY = 1.0f - 0.12f * s * s;
-                this.motion.scaleX = 1.0f;
+                float rest = (rnd(i6, 3) - 0.5f) * 50.0f;
+                this.motion.angle = rest - s * (equals2 ? 40.0f : 32.0f) * breathe + gust * 0.3f;
+                // Tilted towards the ends of the swing, the leaf is seen more edge-on.
+                this.motion.scaleY = 1.0f - 0.5f * s * s;
+                float turn = this.t * (0.05f + 0.05f * rnd(i6, 4)) + rnd(i6, 5);
+                turn -= (float) Math.floor(turn);
+                this.motion.scaleX = turn < 0.12f ? (float) Math.cos(turn / 0.12f * 6.2831855f) : 1.0f;
             }
             // Petals and leaves: half as large again as before.
             if (!equals) {
