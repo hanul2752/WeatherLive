@@ -20,7 +20,7 @@ public class LeafFlightTraceTest {
         ParticleMotion.Sample s = new ParticleMotion.Sample();
         try (PrintWriter out = new PrintWriter(path)) {
             out.println("t,i,x,y,angle,scaleY,gen");
-            for (int k = 0; k <= 3600; k++) {
+            for (int k = 0; k <= 7200; k++) {
                 float t = k / 30.0f;
                 f.advance(t, 12, 400.0f, 867.0f, leaves, 1.0f, seeds);
                 for (int i = 0; i < 12; i++) {

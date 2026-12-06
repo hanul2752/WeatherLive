@@ -29,10 +29,10 @@ final class LeafFlight {
     private static final float ADDED_MASS = 0.785f;
     /**
      * Plate time unit for a half-chord of 18 scene units, in seconds (like setting
-     * gravity): chosen so a leaf or petal crosses the screen in about 5 s.
+     * gravity): chosen so a leaf or petal takes about 15 to 20 s to cross the screen.
      */
-    private static final float TAU0_LEAVES = 0.060f;
-    private static final float TAU0_PETALS = 0.046f;
+    private static final float TAU0_LEAVES = 0.26f;
+    private static final float TAU0_PETALS = 0.21f;
     private static final float STEP = 0.02f;
 
     // Picture plane: position in scene units, velocity and turning in plate units.
@@ -104,7 +104,7 @@ final class LeafFlight {
             float[] s = seeds[i & 255];
             // Petals are light and rock gently; leaves are heavier, rock wider and
             // now and then turn over and over.
-            this.beta[i] = isLeaves ? 0.55f + 0.3f * s[2] : 0.6f + 0.16f * s[2];
+            this.beta[i] = isLeaves ? 0.55f + 0.3f * s[2] : 0.48f + 0.14f * s[2];
             this.mu[i] = isLeaves ? 0.12f + 0.03f * s[4] : 0.13f;
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
@@ -192,19 +192,19 @@ final class LeafFlight {
     private void mix(int i, float t) {
         float r = this.moodRate[i];
         float p = this.moodPhase[i];
-        // Round the three, about every 20 to 35 s, unevenly: one or two changes in a fall.
-        float phase = p + t * 0.24f * r + 0.9f * (float) Math.sin(t * 0.15f * r + p * 1.7f);
+        // Round the three, about every 70 to 130 s, unevenly: one or two changes in a fall.
+        float phase = p + t * 0.065f * r + 0.9f * (float) Math.sin(t * 0.04f * r + p * 1.7f);
         float calm = Math.max(0.0f, (float) Math.cos(phase));
         float whoosh = Math.max(0.0f, (float) Math.cos(phase - 2.0943952f));
         float spin = Math.max(0.0f, (float) Math.cos(phase - 4.1887903f));
         calm = calm * calm * calm;
         whoosh = whoosh * whoosh * whoosh;
         spin = spin * spin * spin;
-        if (this.leaves) {
-            // Leaves: more 살랑살랑, less 빙글빙글.
-            calm *= 1.5f;
-            spin *= 0.55f;
-        }
+        // Once it turns over it tends to keep turning, so 빙글빙글 is given a smaller
+        // share to end up about a third of the time; leaves turn over less than petals.
+        // A little calm is always mixed in, so a smaller share really shortens it.
+        calm = calm * (this.leaves ? 1.5f : 1.2f) + 0.06f;
+        spin *= this.leaves ? 0.15f : 0.3f;
         float sum = calm + whoosh + spin + 1.0e-6f;
         calm /= sum;
         whoosh /= sum;
