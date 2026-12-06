@@ -67,6 +67,9 @@ final class MoodRenderer {
     private final Shader[] lensGhosts;
     private final Shader lensHalo;
     private final ParticleMotion.Sample motion;
+    private final LeafFlight flight = new LeafFlight();
+    /** A wide screen (unfolded, or a phone turned sideways): its petals and leaves are drawn 30% smaller. */
+    private boolean botanicalsUnfolded;
     private final StormLight stormLight = new StormLight();
     private final Paint paint;
     private float particleVisibilityScale;
@@ -454,6 +457,11 @@ final class MoodRenderer {
             {1.25f, 0.72f, 0.75f}, {1.3f, 0.98f, 0.74f}, {1.15f, 1.22f, 0.6f}, {1.28f, 0.85f, 0.7f}, {1.18f, 1.14f, 0.7f}};
     private static final float LEAF_SATURATION = 1.25f;
     private static final int[] RED_TINTS = {0, 1, 3};
+    /** Petals: the flat petal drawn (atlas cell 0 or 3, -1 when not set), its side view (1 or 2) and how much of the side view shows. */
+    private int petalView = -1;
+    private int petalSide = 1;
+    private float petalSideMix = 0.0f;
+    private float petalSideFlip = 1.0f;
 
     /** A tint, then a saturation boost (away from grey), then the alpha gain. */
     private static ColorMatrixColorFilter leafTint(float[] t, float alphaGain) {
@@ -764,6 +772,7 @@ final class MoodRenderer {
                 float k = this.sceneWidth / 400.0f;
                 float sw = this.sceneWidth;
                 float sh = this.sceneHeight;
+                this.botanicalsUnfolded = k > 1.35f;
                 canvas.save();
                 canvas.scale(k, k);
                 this.sceneWidth = 400.0f;
@@ -856,48 +865,32 @@ final class MoodRenderer {
         Shader shader = null;
         int i4 = 1;
         int[] depthOrder = equals ? depthOrder(true, min) : null;
+        if (!equals && Float.isInfinite(this.retireCutoff)) {
+            // On a wide screen (unfolded, or turned sideways) the leaves are 30% smaller;
+            // a phone held upright keeps its size.
+            this.flight.advance(this.t, min, this.sceneWidth, this.sceneHeight, equals2, this.botanicalsUnfolded ? 0.7f : 1.0f, this.seeds);
+        }
         int i5 = 0;
         while (i5 < min) {
             int i6 = equals ? depthOrder[i5] : i5;
             ParticleMotion.sample(this.t, this.sceneHeight, i6, this.seeds[i6], equals ? 2 : equals2 ? i4 : 0, z, this.motion);
             // Spread across a wider scene (sample() works in 400 units).
             this.motion.x *= this.sceneWidth / 400.0f;
+            this.petalView = -1;
             if (!equals && Float.isInfinite(this.retireCutoff)) {
-                // Floating on the air, like petals in a breeze: they drift sideways more
-                // than they fall, slowly and each at its own pace, the speed rising and
-                // easing as the air moves, with only a small, uneven sway, and they turn
-                // over slowly (never fully edge-on, so they stay easy to see).
-                float phase = rnd(i6, 27) * 6.2831855f;
-                float fall = 25.0f + 40.0f * rnd(i6, 26);
-                float across = fall * (0.8f + 1.6f * rnd(i6, 24));
-                // The air: two slow swells in each direction, different for every leaf.
-                float wy1 = 0.9f + 0.8f * rnd(i6, 29);
-                float wy2 = 0.35f + 0.3f * rnd(i6, 30);
-                float wx1 = 0.4f + 0.5f * rnd(i6, 2);
-                float wx2 = 1.6f + 1.4f * rnd(i6, 4);
-                float dy = fall * (0.55f * (float) Math.sin(this.t * wy1 + phase) / wy1
-                        + 0.4f * (float) Math.sin(this.t * wy2 + phase * 2.3f) / wy2);
-                float dx = fall * (0.35f * (float) Math.sin(this.t * wx1 + phase * 1.7f) / wx1)
-                        + (equals2 ? 9.0f : 5.5f) * (float) Math.sin(this.t * wx2 + phase * 3.1f);
-                float rnd = (this.t * fall) + (rnd(i6, 25) * this.sceneHeight) + dy;
-                // Wrap well outside the screen so nothing pops from one edge to the other.
-                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (this.t * across) + dx, this.sceneWidth + 120.0f) - 60.0f;
-                this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
-                // A new leaf (kind and colour) only when it wraps back to the top, off screen;
-                // the old fall cycle of sample() no longer matches and changed it mid-flight.
-                this.motion.generation = (int) Math.floor(rnd / (this.sceneHeight + 120.0f));
-                // Its size too is fixed for the whole flight.
-                double h = Math.sin(this.motion.generation * 12.9898d + i6 * 78.233d) * 43758.5453d;
-                float hash = (float) (h - Math.floor(h));
-                this.motion.size = (equals2 ? rnd(i6, 28) * 18.0f + 32.0f : rnd(i6, 28) * 12.0f + 18.0f) * (0.88f + 0.16f * hash);
-                this.motion.fade = 1.0f;
-                float rest = (rnd(i6, 3) - 0.5f) * 60.0f;
-                this.motion.angle = rest + 28.0f * (float) Math.sin(this.t * (0.3f + 0.4f * rnd(i6, 5)) + phase)
-                        + 8.0f * (float) Math.sin(this.t * wx2 + phase * 3.1f + 1.2f);
-                // Turning over slowly about two axes.
-                float tumble = this.t * (0.6f + 1.2f * rnd(i6, 6)) + phase * 0.7f;
-                this.motion.scaleY = 0.4f + 0.6f * Math.abs((float) Math.cos(tumble));
-                this.motion.scaleX = 0.8f + 0.2f * Math.abs((float) Math.cos(this.t * (0.3f + 0.3f * rnd(i6, 31)) + phase));
+                // Gravity and the wind move it (see LeafFlight).
+                this.flight.place(i6, this.motion);
+                float turn = this.motion.scaleY;
+                // A leaf has no side picture: it never quite vanishes into a line.
+                this.motion.scaleY = Math.abs(turn) < 0.12f ? (turn < 0.0f ? -0.12f : 0.12f) : turn;
+                this.petalSideFlip = Math.sin(this.flight.turn(i6)) < 0.0d ? -1.0f : 1.0f;
+                // A petal is always one of the two flat petals (1 and 4). As it turns
+                // edge-on, it briefly shows how it looks from the side (2 or 3), fading
+                // in around the thinnest moment and out again.
+                this.petalView = Math.floorMod(i6 + this.motion.generation, 2) == 0 ? 0 : 3;
+                this.petalSide = Math.floorMod(i6, 2) == 0 ? 1 : 2;
+                float edge = Math.max(0.0f, Math.min(1.0f, (0.45f - Math.abs(turn)) / 0.33f));
+                this.petalSideMix = edge * edge * (3.0f - 2.0f * edge);
             }
             // Petals and leaves: half as large again as before.
             if (!equals) {
@@ -916,15 +909,25 @@ final class MoodRenderer {
                 canvas.scale(this.particleVisibilityScale, this.particleVisibilityScale);
                 if (!equals) {
                     if (!equals2 && this.petalAtlas != null) {
-                        canvas.scale(this.motion.scaleX, this.motion.scaleY);
-                        int floorMod = Math.floorMod((this.motion.generation * 3) + i6, 4);
+                        int floorMod = this.petalView >= 0 ? this.petalView : Math.floorMod((this.motion.generation * 3) + i6, 4);
                         float rnd2 = this.motion.size * ((rnd(i6, 28) * 0.28f) + 1.03f);
                         i2 = i5;
-                        drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, Math.min(1.0f, 1.2f * f) * this.motion.fade);
+                        float alpha = Math.min(1.0f, 1.2f * f) * this.motion.fade;
+                        float side = this.petalView >= 0 ? this.petalSideMix : 0.0f;
+                        canvas.save();
+                        canvas.scale(this.motion.scaleX, this.motion.scaleY);
+                        if (side < 1.0f) drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, alpha * (1.0f - side));
+                        canvas.restore();
+                        if (side > 0.0f) {
+                            // The side view is already a turned petal: drawn without squashing.
+                            canvas.scale(this.motion.scaleX, 0.9f * this.petalSideFlip);
+                            drawSprite(canvas, this.petalAtlas, this.petalSide, rnd2, rnd2, alpha * side);
+                        }
                         i3 = 1;
                     } else {
                         i2 = i5;
-                        boolean ginkgo = equals2 && Math.floorMod(i6 * 7 + this.motion.generation * 3, 5) < 2;
+                        // Two in five leaves, fixed per leaf, so the mix stays even on screen.
+                        boolean ginkgo = equals2 && Math.floorMod(i6, 5) < 2;
                         if (ginkgo && this.ginkgoAtlas != null) {
                             // 가을: about two in five leaves are golden ginkgo leaves.
                             canvas.scale(this.motion.scaleX, this.motion.scaleY);

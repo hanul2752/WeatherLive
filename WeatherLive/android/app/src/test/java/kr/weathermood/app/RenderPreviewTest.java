@@ -35,6 +35,10 @@ public class RenderPreviewTest {
     }
 
     private static Application seed(String effect) throws Exception {
+        // QUALIFIERS: render as another device, e.g. "+w933dp-h704dp-land" (merged into the test's own).
+        if (System.getenv("QUALIFIERS") != null) {
+            org.robolectric.RuntimeEnvironment.setQualifiers(System.getenv("QUALIFIERS"));
+        }
         if (System.getenv("FONT_SCALE") != null) {
             org.robolectric.RuntimeEnvironment.setFontScale(Float.parseFloat(System.getenv("FONT_SCALE")));
         }
