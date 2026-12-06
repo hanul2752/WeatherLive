@@ -21,8 +21,8 @@ android {
         applicationId "kr.weathermood.live"
         minSdk 26
         targetSdk 36
-        versionCode 178
-        versionName "1.7.6"
+        versionCode 179
+        versionName "1.7.7"
     }
 
     // direct: the APK shared outside the store, which updates itself from latest.json.
