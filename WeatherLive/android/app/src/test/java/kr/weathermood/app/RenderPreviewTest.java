@@ -35,6 +35,9 @@ public class RenderPreviewTest {
     }
 
     private static Application seed(String effect) throws Exception {
+        if (System.getenv("FONT_SCALE") != null) {
+            org.robolectric.RuntimeEnvironment.setFontScale(Float.parseFloat(System.getenv("FONT_SCALE")));
+        }
         Application app = RuntimeEnvironment.getApplication();
         String live = System.getenv("LIVE_DIR");
         JSONObject body = new JSONObject(new String(Files.readAllBytes(Paths.get(live, "vilage.json")), StandardCharsets.UTF_8));
