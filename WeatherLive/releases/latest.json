@@ -1,7 +1,7 @@
 {
-  "versionCode": 168,
-  "versionName": "1.6.6",
-  "apk": "WeatherLive-1.6.6.apk",
-  "sha256": "eb6e3cd46f7567647241f9e03cfb06b03777d09d24606650bb77c355959b62ce",
-  "notes": "물방울이 더 자주 흘러내리고, 지나간 자국이 실제처럼 넓어졌다가 빨리 마르도록 바꿨어요"
+  "versionCode": 169,
+  "versionName": "1.6.7",
+  "apk": "WeatherLive-1.6.7.apk",
+  "sha256": "255c5816098cef3c237382285b5c9b50c3656e7cd61a26211361b6b11a319831",
+  "notes": "큰 물방울만 흘러내리고, 다른 물방울과 만나면 잠깐 땅콩 모양으로 붙었다가 하나로 합쳐져요"
 }
