@@ -1,7 +1,7 @@
 {
-  "versionCode": 171,
-  "versionName": "1.6.9",
-  "apk": "WeatherLive-1.6.9.apk",
-  "sha256": "46e6435a2689ba652ea5a1df913df943b37de693652159d4a116ba85c71546df",
-  "notes": "빗방울이 날아와 붙어 무거워진 물방울이 흘러내리고, 내려가며 다른 물방울과 합쳐져 커져요"
+  "versionCode": 172,
+  "versionName": "1.7.0",
+  "apk": "WeatherLive-1.7.0.apk",
+  "sha256": "786b1ede1a129ae04628a1d337e0472fc3e9729584cd86269bfb4dab1442e485",
+  "notes": "시계 위젯의 시간·요일 목록이 위아래로 잘리지 않게 고쳤어요. 비 올 확률이 0%인 시간은 바람 세기를 보여줘요"
 }
