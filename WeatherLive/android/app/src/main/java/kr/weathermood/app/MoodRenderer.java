@@ -443,16 +443,35 @@ final class MoodRenderer {
         } catch (IOException e) {
             // Leaves fall back to drawn shapes.
         }
-        float[][] fArr = {new float[]{1.2f, 1.08f, 0.9f}, new float[]{1.3f, 0.98f, 0.74f}, new float[]{1.18f, 1.19f, 0.8f}, new float[]{1.32f, 1.03f, 0.76f}, new float[]{1.23f, 1.13f, 0.83f}};
         for (int i6 = 0; i6 < 5; i6++) {
-            float[] fArr2 = fArr[i6];
-            this.leafTints[i6] = new ColorMatrixColorFilter(new float[]{
-                    fArr2[0], 0.0f, 0.0f, 0.0f, 24.0f,
-                    0.0f, fArr2[1], 0.0f, 0.0f, 16.0f,
-                    0.0f, 0.0f, fArr2[2], 0.0f, 2.0f,
-                    0.0f, 0.0f, 0.0f, 1.0f, 0.0f});
+            this.leafTints[i6] = leafTint(LEAF_TINTS[i6], 1.0f);
         }
         this.prefs.registerOnSharedPreferenceChangeListener(this.changes);
+    }
+
+    /** Maple colours: crimson, orange, gold, red-orange, amber (red, green, blue gains). */
+    private static final float[][] LEAF_TINTS = {
+            {1.25f, 0.72f, 0.75f}, {1.3f, 0.98f, 0.74f}, {1.15f, 1.22f, 0.6f}, {1.28f, 0.85f, 0.7f}, {1.18f, 1.14f, 0.7f}};
+    private static final float LEAF_SATURATION = 1.25f;
+
+    /** A tint, then a saturation boost (away from grey), then the alpha gain. */
+    private static ColorMatrixColorFilter leafTint(float[] t, float alphaGain) {
+        float s = LEAF_SATURATION;
+        float o = (1.0f - s) / 3.0f;
+        float[] gain = {t[0], t[1], t[2]};
+        float[] off = {24.0f, 16.0f, 2.0f};
+        float[] m = new float[20];
+        for (int r = 0; r < 3; r++) {
+            float sum = 0.0f;
+            for (int c = 0; c < 3; c++) {
+                float k = o + (r == c ? s : 0.0f);
+                m[r * 5 + c] = k * gain[c];
+                sum += k * off[c];
+            }
+            m[r * 5 + 4] = sum;
+        }
+        m[18] = alphaGain;
+        return new ColorMatrixColorFilter(m);
     }
 
     void close() {
@@ -663,10 +682,8 @@ final class MoodRenderer {
             this.particleVisibilityScale = ((1.0f - (transparencyLevel / 100.0f)) * 0.18f) + 1.0f;
             float textureGain = Settings.textureGain(this.prefs);
             this.sourceVisibility = transparencyLevel == 100 ? null : new ColorMatrixColorFilter(new float[]{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, textureGain, 0.0f});
-            float[][] fArr = {new float[]{1.2f, 1.08f, 0.9f}, new float[]{1.3f, 0.98f, 0.74f}, new float[]{1.18f, 1.19f, 0.8f}, new float[]{1.32f, 1.03f, 0.76f}, new float[]{1.23f, 1.13f, 0.83f}};
             for (int i = 0; i < 5; i++) {
-                float[] fArr2 = fArr[i];
-                this.leafTints[i] = new ColorMatrixColorFilter(new float[]{fArr2[0], 0.0f, 0.0f, 0.0f, 24.0f, 0.0f, fArr2[1], 0.0f, 0.0f, 16.0f, 0.0f, 0.0f, fArr2[2], 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, textureGain, 0.0f});
+                this.leafTints[i] = leafTint(LEAF_TINTS[i], textureGain);
             }
         }
     }
