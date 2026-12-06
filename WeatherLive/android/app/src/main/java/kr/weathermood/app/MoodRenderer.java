@@ -881,8 +881,10 @@ final class MoodRenderer {
                 // Gravity and the wind move it (see LeafFlight).
                 this.flight.place(i6, this.motion);
                 float turn = this.motion.scaleY;
-                // A leaf has no side picture: it never quite vanishes into a line.
-                this.motion.scaleY = Math.abs(turn) < 0.12f ? (turn < 0.0f ? -0.12f : 0.12f) : turn;
+                // A leaf has no side picture: it never gets thinner than 40% (no paper strips).
+                // A petal may, as its side view takes over (below).
+                float thinnest = equals2 ? 0.4f : 0.12f;
+                this.motion.scaleY = Math.abs(turn) < thinnest ? (turn < 0.0f ? -thinnest : thinnest) : turn;
                 this.petalSideFlip = Math.sin(this.flight.turn(i6)) < 0.0d ? -1.0f : 1.0f;
                 // A petal is always one of the two flat petals (1 and 4). As it turns
                 // edge-on, it briefly shows how it looks from the side (2 or 3), fading

@@ -27,8 +27,12 @@ final class LeafFlight {
     private static final float LIFT_T = 1.2f;
     private static final float LIFT_R = (float) Math.PI;
     private static final float ADDED_MASS = 0.785f;
-    /** Plate time unit for a half-chord of 18 scene units, in seconds. */
-    private static final float TAU0 = 0.13f;
+    /**
+     * Plate time unit for a half-chord of 18 scene units, in seconds (like setting
+     * gravity): chosen so a leaf or petal crosses the screen in about 5 s.
+     */
+    private static final float TAU0_LEAVES = 0.060f;
+    private static final float TAU0_PETALS = 0.046f;
     private static final float STEP = 0.02f;
 
     // Picture plane: position in scene units, velocity and turning in plate units.
@@ -100,12 +104,12 @@ final class LeafFlight {
             float[] s = seeds[i & 255];
             // Petals are light and rock gently; leaves are heavier, rock wider and
             // now and then turn over and over.
-            this.beta[i] = isLeaves ? 0.55f + 0.3f * s[2] : 0.38f + 0.14f * s[2];
+            this.beta[i] = isLeaves ? 0.55f + 0.3f * s[2] : 0.6f + 0.16f * s[2];
             this.mu[i] = isLeaves ? 0.12f + 0.03f * s[4] : 0.13f;
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
-            this.tau[i] = TAU0 * (float) Math.sqrt(this.half[i] / 18.0f);
+            this.tau[i] = (isLeaves ? TAU0_LEAVES : TAU0_PETALS) * (float) Math.sqrt(this.half[i] / 18.0f);
             this.rest[i] = (s[3] - 0.5f) * 50.0f;
             this.moodRate[i] = 0.7f + 0.6f * s[7];
             this.moodPhase[i] = s[8] * 6.2831855f;
@@ -188,14 +192,19 @@ final class LeafFlight {
     private void mix(int i, float t) {
         float r = this.moodRate[i];
         float p = this.moodPhase[i];
-        // Round the three, about every 12 to 22 s, unevenly.
-        float phase = p + t * 0.37f * r + 0.9f * (float) Math.sin(t * 0.23f * r + p * 1.7f);
+        // Round the three, about every 20 to 35 s, unevenly: one or two changes in a fall.
+        float phase = p + t * 0.24f * r + 0.9f * (float) Math.sin(t * 0.15f * r + p * 1.7f);
         float calm = Math.max(0.0f, (float) Math.cos(phase));
         float whoosh = Math.max(0.0f, (float) Math.cos(phase - 2.0943952f));
         float spin = Math.max(0.0f, (float) Math.cos(phase - 4.1887903f));
         calm = calm * calm * calm;
         whoosh = whoosh * whoosh * whoosh;
         spin = spin * spin * spin;
+        if (this.leaves) {
+            // Leaves: more 살랑살랑, less 빙글빙글.
+            calm *= 1.5f;
+            spin *= 0.55f;
+        }
         float sum = calm + whoosh + spin + 1.0e-6f;
         calm /= sum;
         whoosh /= sum;
@@ -204,7 +213,8 @@ final class LeafFlight {
         float lnBeta = calm * LN_CALM_BETA + spin * LN_SPIN_BETA;
         float lnMu = calm * LN_CALM_MU + spin * LN_SPIN_MU;
         this.mixBeta = this.beta[i] * (float) Math.exp(lnBeta);
-        this.mixDepthBeta = this.beta[i] * 0.7f * (float) Math.exp(calm * LN_CALM_BETA + spin * 0.8f * LN_SPIN_BETA);
+        // A leaf turns towards us and away but seldom right over (it has no side picture).
+        this.mixDepthBeta = this.beta[i] * 0.7f * (float) Math.exp(calm * LN_CALM_BETA + spin * (this.leaves ? 0.0f : 0.8f) * LN_SPIN_BETA);
         this.mixMu = this.mu[i] * (float) Math.exp(lnMu);
         this.whoosh = whoosh * (this.leaves ? 55.0f : 70.0f);
     }
@@ -271,7 +281,7 @@ final class LeafFlight {
         double b = 0.5d + 0.5d * Math.sin(0.071d * (t - lag) + 2.3d);
         float strength = (float) (0.4d + 1.2d * (0.6d * a * a + 0.4d * b));
         this.strength = strength;
-        float breeze = strength * (11.0f + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f));
+        float breeze = strength * (15.0f + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f));
         float g1 = gust(t - lag, 23.0f, 4.0f);
         float g2 = gust(t - lag, 37.0f, 17.0f);
         // Small eddies in the flow, quicker and stronger when the wind is up.
