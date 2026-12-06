@@ -1569,7 +1569,7 @@ public class ForecastActivity extends Activity {
                 int maxSp = Math.max(9, Math.round(amountText.getTextSize() / getResources().getDisplayMetrics().scaledDensity));
                 amountText.setAutoSizeTextTypeUniformWithConfiguration(8, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
                 col.addView(amountText, new LinearLayout.LayoutParams(-1, -2));
-                strip.addView(col, new LinearLayout.LayoutParams(dp(60), -2));
+                strip.addView(col, new LinearLayout.LayoutParams(dp(50), -2));
                 count++;
             }
             hs.addView(strip);
