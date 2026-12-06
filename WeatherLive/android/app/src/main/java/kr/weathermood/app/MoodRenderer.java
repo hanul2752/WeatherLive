@@ -529,6 +529,12 @@ final class MoodRenderer {
      * they look the same as the phone.
      */
     void drawWallpaper(Canvas canvas, int w, int h, boolean z) {
+        String effect = effectNow();
+        // Petals and leaves are solid things: see-through, the sky showed through and dulled their colours.
+        if ("petals".equals(effect) || "leaves".equals(effect)) {
+            render(canvas, w, h, z);
+            return;
+        }
         int save = canvas.saveLayerAlpha(0.0f, 0.0f, w, h, 179);
         try {
             render(canvas, w, h, z);
