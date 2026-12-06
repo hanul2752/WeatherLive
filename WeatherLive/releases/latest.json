@@ -1,7 +1,7 @@
 {
-  "versionCode": 172,
-  "versionName": "1.7.0",
-  "apk": "WeatherLive-1.7.0.apk",
-  "sha256": "786b1ede1a129ae04628a1d337e0472fc3e9729584cd86269bfb4dab1442e485",
-  "notes": "시계 위젯의 시간·요일 목록이 위아래로 잘리지 않게 고쳤어요. 비 올 확률이 0%인 시간은 바람 세기를 보여줘요"
+  "versionCode": 173,
+  "versionName": "1.7.1",
+  "apk": "WeatherLive-1.7.1.apk",
+  "sha256": "619437d70db59075035b3807f97a842a567702744f4eca129aeee0f1948a8592",
+  "notes": "폰을 펼쳐도 유리창 물방울이 커지지 않고 같은 크기로 보여요"
 }
