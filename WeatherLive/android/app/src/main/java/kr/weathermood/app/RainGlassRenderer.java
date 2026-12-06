@@ -15,6 +15,7 @@ final class RainGlassRenderer {
     private boolean gpuBad;
     private Bitmap gpuBg;
     private int gpuH;
+    private int gpuW;
     private int[] output;
     private Bitmap photo;
     RainSimulation sim;
@@ -55,30 +56,34 @@ final class RainGlassRenderer {
         }
     }
 
-    private boolean drawGpu(Canvas canvas, float f, float f2, float f3, int i) {
+    private boolean drawGpu(Canvas canvas, float width, float f, float f2, float f3, int i) {
         if (this.gpuBad || Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) {
             return false;
         }
         try {
-            int max = Math.max(180, Math.min(1200, Math.round(0.9f * f)));
+            // The photo behind, at the same detail per unit however wide the screen is.
+            float k = width / 400.0f;
+            int max = Math.max(180, Math.min(Math.round(1200 * k), Math.round(0.9f * f)));
+            int bw = Math.round(RainSimulation.W * k);
             if (this.gpu == null) {
                 this.gpu = new RainGlassShader();
             }
-            if (this.backgroundDirty || this.gpuH != max) {
+            if (this.backgroundDirty || this.gpuH != max || this.gpuW != bw) {
                 this.backgroundDirty = false;
                 this.gpuH = max;
+                this.gpuW = bw;
                 this.gpu.setBackground(null);
                 if (this.gpuBg != null) {
                     this.gpuBg.recycle();
                     this.gpuBg = null;
                 }
                 if (this.photo != null && !this.photo.isRecycled()) {
-                    this.gpuBg = Bitmap.createBitmap(RainSimulation.W, max, Bitmap.Config.ARGB_8888);
+                    this.gpuBg = Bitmap.createBitmap(bw, max, Bitmap.Config.ARGB_8888);
                     MoodWallpaperService.paintBackground(new Canvas(this.gpuBg), this.photo, this.anchorX, this.anchorY, this.zoom);
                     this.gpu.setBackground(this.gpuBg);
                 }
             }
-            this.gpu.draw(canvas, f, f2, Math.min(1.0f, f3), (Math.max(0.0f, Math.min(1.0f, (i - 6) / 14.0f)) * 0.85f) + 0.15f);
+            this.gpu.draw(canvas, width, f, f2, Math.min(1.0f, f3), (Math.max(0.0f, Math.min(1.0f, (i - 6) / 14.0f)) * 0.85f) + 0.15f);
             return true;
         } catch (RuntimeException e) {
             this.gpuBad = true;
@@ -87,8 +92,9 @@ final class RainGlassRenderer {
         }
     }
 
-    void draw(Canvas canvas, float f, float f2, float f3, int i) {
-        if (drawGpu(canvas, f, f2, f3, i)) {
+    /** width x f: the area in scene units (width 400 on a phone, more on a wide screen so drops keep their size). */
+    void draw(Canvas canvas, float width, float f, float f2, float f3, int i) {
+        if (drawGpu(canvas, width, f, f2, f3, i)) {
             return;
         }
         ensure(f);
@@ -119,7 +125,7 @@ final class RainGlassRenderer {
         RainOptics.shade(this.sim.field, this.background == null ? null : this.bg, this.output, RainSimulation.W, i2);
         this.water.setPixels(this.output, 0, RainSimulation.W, 0, 0, RainSimulation.W, i2);
         this.paint.setAlpha(channel(Math.abs(f3) * 255.0f));
-        this.target.set(0.0f, 0.0f, 400.0f, f);
+        this.target.set(0.0f, 0.0f, width, f);
         canvas.drawBitmap(this.water, (Rect) null, this.target, this.paint);
     }
 

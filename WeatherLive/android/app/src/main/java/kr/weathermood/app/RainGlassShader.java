@@ -289,17 +289,18 @@ final class RainGlassShader {
         }
     }
 
-    void draw(Canvas canvas, float height, float time, float opacity, float amount) {
+    /** Draws the glass over 0..width x 0..height scene units (width is 400 on a phone, more on a wide screen). */
+    void draw(Canvas canvas, float width, float height, float time, float opacity, float amount) {
         boolean z = this.blurShader != null;
-        this.shader.setFloatUniform("R", 400.0f, height);
+        this.shader.setFloatUniform("R", width, height);
         this.shader.setFloatUniform("T", (float) ((time * ((0.8f * amount) + 0.6f)) % 5000.0d));
         this.shader.setFloatUniform("A", amount);
-        this.shader.setFloatUniform("blurScale", z ? this.blur.getWidth() / 400.0f : 1.0f, z ? this.blur.getHeight() / height : 1.0f);
+        this.shader.setFloatUniform("blurScale", z ? this.blur.getWidth() / width : 1.0f, z ? this.blur.getHeight() / height : 1.0f);
         this.shader.setInputShader("blurTex", z ? this.blurShader : this.blankShader);
         this.shader.setFloatUniform("skyCol", sky[0], sky[1], sky[2]);
         this.paint.setShader(this.shader);
         this.paint.setAlpha(Math.min(255, Math.round(Math.abs(opacity * 255.0f))));
-        canvas.drawRect(0.0f, 0.0f, 400.0f, height, this.paint);
+        canvas.drawRect(0.0f, 0.0f, width, height, this.paint);
     }
 
     void release() {

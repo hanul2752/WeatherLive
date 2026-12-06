@@ -119,6 +119,8 @@ final class MoodRenderer {
 
     /** How long the previous effect takes to fade out after a switch. */
     private static final long RETIRE_FADE_MS = 2500L;
+    /** Pixels per scene unit in the frame being drawn. */
+    private float unitPx = 1.0f;
 
     private void frost(Canvas canvas, float f) {
         long asLong = this.wallClock.getAsLong();
@@ -571,6 +573,7 @@ final class MoodRenderer {
         this.t += min * (Settings.speed(this.prefs) / 45.0f);
         canvas.save();
         float f = i / 400.0f;
+        this.unitPx = f;
         this.sceneHeight = i2 / f;
         canvas.scale(f, f);
         if (!z) {
@@ -1026,7 +1029,15 @@ final class MoodRenderer {
     }
 
     private void glassRain(Canvas canvas, float f, int i) {
-        this.rainGlass.draw(canvas, this.sceneHeight, this.t, f, i);
+        // The scene is 400 units across whatever the screen width, so on a wide screen (an unfolded
+        // phone) everything grows. Drops on the glass keep their real size instead: the glass covers
+        // more units there, so the same-sized drops are more in number.
+        float widthDp = 400.0f * this.unitPx / android.content.res.Resources.getSystem().getDisplayMetrics().density;
+        float k = Math.max(1.0f, widthDp / 411.0f);
+        canvas.save();
+        canvas.scale(1.0f / k, 1.0f / k);
+        this.rainGlass.draw(canvas, 400.0f * k, this.sceneHeight * k, this.t, f, i);
+        canvas.restore();
     }
 
     private void initPaths() {
