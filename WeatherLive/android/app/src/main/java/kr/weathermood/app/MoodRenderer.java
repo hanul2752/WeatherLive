@@ -863,34 +863,34 @@ final class MoodRenderer {
             // Spread across a wider scene (sample() works in 400 units).
             this.motion.x *= this.sceneWidth / 400.0f;
             if (!equals && Float.isInfinite(this.retireCutoff)) {
-                float rnd = (this.t * ((rnd(i6, 26) * 20.0f) + 55.0f)) + (rnd(i6, 25) * this.sceneHeight);
+                // Floating on the air, like petals in a breeze: they drift sideways more
+                // than they fall, slowly and each at its own pace, the speed rising and
+                // easing as the air moves, with only a small, uneven sway, and they turn
+                // over slowly (never fully edge-on, so they stay easy to see).
+                float phase = rnd(i6, 27) * 6.2831855f;
+                float fall = 25.0f + 40.0f * rnd(i6, 26);
+                float across = fall * (0.8f + 1.6f * rnd(i6, 24));
+                // The air: two slow swells in each direction, different for every leaf.
+                float wy1 = 0.9f + 0.8f * rnd(i6, 29);
+                float wy2 = 0.35f + 0.3f * rnd(i6, 30);
+                float wx1 = 0.4f + 0.5f * rnd(i6, 2);
+                float wx2 = 1.6f + 1.4f * rnd(i6, 4);
+                float dy = fall * (0.55f * (float) Math.sin(this.t * wy1 + phase) / wy1
+                        + 0.4f * (float) Math.sin(this.t * wy2 + phase * 2.3f) / wy2);
+                float dx = fall * (0.35f * (float) Math.sin(this.t * wx1 + phase * 1.7f) / wx1)
+                        + this.motion.size * 0.18f * (float) Math.sin(this.t * wx2 + phase * 3.1f);
+                float rnd = (this.t * fall) + (rnd(i6, 25) * this.sceneHeight) + dy;
                 // Wrap well outside the screen so nothing pops from one edge to the other.
-                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))), this.sceneWidth + 120.0f) - 60.0f;
+                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (this.t * across) + dx, this.sceneWidth + 120.0f) - 60.0f;
                 this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
                 this.motion.fade = 1.0f;
-                // A falling petal or leaf swings like a pendulum: it drifts side to
-                // side, tilts with the swing and drops fastest mid-swing. Now and
-                // then a gust pushes everything sideways together.
-                // Like a real leaf: it rocks along an arc under a pivot, lifting a
-                // little at each end and gliding fastest through the middle, tilted
-                // along the arc. It does not spin; now and then it turns over.
-                float phase = rnd(i6, 27) * 6.2831855f;
-                float freq = (equals2 ? 2.0f : 2.5f) + rnd(i6, 29) * 0.9f;
-                // The swing grows and fades, so no two swings look alike.
-                float breathe = 0.6f + 0.4f * (float) Math.sin(this.t * (0.21f + 0.12f * rnd(i6, 2)) + phase * 1.3f);
-                float amp = ((equals2 ? 22.0f : 15.0f) + rnd(i6, 30) * 14.0f) * breathe;
-                float th = this.t * freq + phase;
-                float s = (float) Math.sin(th);
-                float gust = (float) Math.pow(Math.max(0.0f, Math.sin(this.t * 0.21f + 0.7f)), 4.0d) * 46.0f;
-                this.motion.x += s * amp + gust * (0.6f + 0.4f * rnd(i6, 31));
-                this.motion.y -= s * s * amp * 0.32f;
-                float rest = (rnd(i6, 3) - 0.5f) * 50.0f;
-                this.motion.angle = rest - s * (equals2 ? 40.0f : 32.0f) * breathe + gust * 0.3f;
-                // Tilted towards the ends of the swing, the leaf is seen more edge-on.
-                this.motion.scaleY = 1.0f - 0.5f * s * s;
-                float turn = this.t * (0.05f + 0.05f * rnd(i6, 4)) + rnd(i6, 5);
-                turn -= (float) Math.floor(turn);
-                this.motion.scaleX = turn < 0.12f ? (float) Math.cos(turn / 0.12f * 6.2831855f) : 1.0f;
+                float rest = (rnd(i6, 3) - 0.5f) * 60.0f;
+                this.motion.angle = rest + 28.0f * (float) Math.sin(this.t * (0.3f + 0.4f * rnd(i6, 5)) + phase)
+                        + 8.0f * (float) Math.sin(this.t * wx2 + phase * 3.1f + 1.2f);
+                // Turning over slowly about two axes.
+                float tumble = this.t * (0.6f + 1.2f * rnd(i6, 6)) + phase * 0.7f;
+                this.motion.scaleY = 0.4f + 0.6f * Math.abs((float) Math.cos(tumble));
+                this.motion.scaleX = 0.8f + 0.2f * Math.abs((float) Math.cos(this.t * (0.3f + 0.3f * rnd(i6, 31)) + phase));
             }
             // Petals and leaves: half as large again as before.
             if (!equals) {
