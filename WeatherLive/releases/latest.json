@@ -1,7 +1,7 @@
 {
-  "versionCode": 174,
-  "versionName": "1.7.2",
-  "apk": "WeatherLive-1.7.2.apk",
-  "sha256": "f40ff872166d7b611cca7f0241cfaba0cd40cb110c09e1791c5355da94dd928b",
-  "notes": "폰을 펼쳐도 눈·비·천둥·햇살 효과가 커지지 않아요. 설정 미리보기가 커지고, 알림창 아이콘이 잘 보이게 바꿨어요"
+  "versionCode": 175,
+  "versionName": "1.7.3",
+  "apk": "WeatherLive-1.7.3.apk",
+  "sha256": "1f9c6f7f03b717e84b2e401b93e50750ac0e039c17392b2e584b5644188b622f",
+  "notes": "유리창 물방울 자국을 더 연하게, 오늘 화면을 한 화면에 꽉 차게 정리, 위젯 시간별에 강수확률 대신 강수량(비 없으면 바람 세기)"
 }
