@@ -32,6 +32,8 @@ final class WidgetRows {
     private static final int[] POP = {R.id.c0_pop, R.id.c1_pop, R.id.c2_pop, R.id.c3_pop, R.id.c4_pop, R.id.c5_pop, R.id.c6_pop};
     /** Marks the percentage as the chance of rain (text-style umbrella, not the colour emoji). */
     static final String UMBRELLA = "\u2602\uFE0E";
+    /** Wind mark shown instead of the rain chance when no rain is expected. */
+    static final String WIND = "\u224B";
     private static final int RAIN = 0xFF8EC3F5;
     private static final int SOFT = 0xFFB9C6D3;
     private static final int GOLD = 0xFFE8D29A;
@@ -151,8 +153,14 @@ final class WidgetRows {
             v.setImageViewBitmap(ICON[i], icon(context, ForecastRepository.icon(h)));
             v.setTextViewText(TEMP[i], Math.round(h.optDouble("TMP")) + "°");
             int pop = h.optInt("POP", 0);
-            v.setTextViewText(POP[i], UMBRELLA + pop + "%");
-            v.setTextColor(POP[i], pop >= 30 ? RAIN : SOFT);
+            if (pop <= 0 && h.has("WSD")) {
+                // No rain expected: the wind speed instead.
+                v.setTextViewText(POP[i], WIND + Math.round(h.optDouble("WSD")) + "m/s");
+                v.setTextColor(POP[i], SOFT);
+            } else {
+                v.setTextViewText(POP[i], UMBRELLA + pop + "%");
+                v.setTextColor(POP[i], pop >= 30 ? RAIN : SOFT);
+            }
         }
         v.setOnClickFillInIntent(R.id.row, new Intent());
         return v;
