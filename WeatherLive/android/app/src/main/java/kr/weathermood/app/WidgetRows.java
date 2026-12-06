@@ -152,14 +152,17 @@ final class WidgetRows {
             v.setViewVisibility(ICON[i], View.VISIBLE);
             v.setImageViewBitmap(ICON[i], icon(context, ForecastRepository.icon(h)));
             v.setTextViewText(TEMP[i], Math.round(h.optDouble("TMP")) + "°");
-            int pop = h.optInt("POP", 0);
-            if (pop <= 0 && h.has("WSD")) {
-                // No rain expected: the wind speed instead.
+            String amount = TodayLogic.amount(h);
+            if (!"-".equals(amount)) {
+                // Rain or snow amount for this hour.
+                v.setTextViewText(POP[i], UMBRELLA + amount);
+                v.setTextColor(POP[i], RAIN);
+            } else if (h.has("WSD")) {
+                // No rain: the wind speed instead.
                 v.setTextViewText(POP[i], WIND + Math.round(h.optDouble("WSD")) + "m/s");
                 v.setTextColor(POP[i], SOFT);
             } else {
-                v.setTextViewText(POP[i], UMBRELLA + pop + "%");
-                v.setTextColor(POP[i], pop >= 30 ? RAIN : SOFT);
+                v.setTextViewText(POP[i], "");
             }
         }
         v.setOnClickFillInIntent(R.id.row, new Intent());
