@@ -64,6 +64,9 @@ public class RenderPreviewTest {
                 .putBoolean("auto", false).putString("effect", effect)
                 .putLong("updateCheckedAt", System.currentTimeMillis())
                 .apply();
+        if (System.getenv("TEXT_STEP") != null) {
+            Settings.get(app).edit().putInt("textStep", Integer.parseInt(System.getenv("TEXT_STEP"))).apply();
+        }
         return app;
     }
 
@@ -428,6 +431,7 @@ public class RenderPreviewTest {
     }
 
     @Test
+    @Config(sdk = 34, qualifiers = "ko-rKR-w411dp-h891dp-xxhdpi")
     public void renderWidgetKinds() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");
@@ -517,12 +521,12 @@ public class RenderPreviewTest {
             float pageDp = paged || half ? list.getHeight() / app.getResources().getDisplayMetrics().density : 0;
             if (days) {
                 for (WeeklyDays.Day[] row : WidgetRows.dayRows(WeeklyDays.build(forecast, WeeklyRepository.load(app), today))) {
-                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp, half).apply(app, rows));
+                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp, half, (wDp - 24) / 7f).apply(app, rows));
                 }
             } else {
                 String now = WidgetRows.nowStamp();
                 for (JSONObject[] row : WidgetRows.hourRows(forecast, now)) {
-                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp, half).apply(app, rows));
+                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp, half, (wDp - 24) / 7f).apply(app, rows));
                 }
             }
             int lw = list.getWidth();
@@ -652,6 +656,7 @@ public class RenderPreviewTest {
     }
 
     @Test
+    @Config(sdk = 34, qualifiers = "ko-rKR-w411dp-h891dp-xxhdpi")
     public void renderToday() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");
@@ -673,6 +678,7 @@ public class RenderPreviewTest {
     }
 
     @Test
+    @Config(sdk = 34, qualifiers = "ko-rKR-w411dp-h891dp-xxhdpi")
     public void renderTabs() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");

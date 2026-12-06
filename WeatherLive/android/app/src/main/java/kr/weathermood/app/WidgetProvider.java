@@ -207,6 +207,7 @@ public abstract class WidgetProvider extends AppWidgetProvider {
         int layout = kind == CLOCK_NOW ? R.layout.widget_clock_now : kind == HOURS || kind == DAYS ? R.layout.widget_rows
                 : R.layout.widget_clock_rows;
         RemoteViews views = new RemoteViews(app.getPackageName(), layout);
+        WidgetText.cap(app, views, layout);
         views.setImageViewBitmap(R.id.widget_bg, renderer.renderBackground(w, h));
         views.setOnClickPendingIntent(R.id.widget_root, openPi);
         WidgetRenderer.Data x = renderer.data();

@@ -53,8 +53,9 @@
 
         <TextView
             android:id="@+id/c0_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -110,8 +111,9 @@
 
         <TextView
             android:id="@+id/c1_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -167,8 +169,9 @@
 
         <TextView
             android:id="@+id/c2_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -224,8 +227,9 @@
 
         <TextView
             android:id="@+id/c3_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -281,8 +285,9 @@
 
         <TextView
             android:id="@+id/c4_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -338,8 +343,9 @@
 
         <TextView
             android:id="@+id/c5_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -395,8 +401,9 @@
 
         <TextView
             android:id="@+id/c6_pop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:gravity="center"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"

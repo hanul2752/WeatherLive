@@ -440,7 +440,7 @@ public final class MainActivity extends Activity {
         TextView powerDesc = text("홈·잠금화면에 날씨에 따라 효과가 자동으로 바뀌어요", 12, MUTED, powerText);
         // Kept on one line: the size shrinks a little on narrow screens or large text.
         powerDesc.setMaxLines(1);
-        powerDesc.setAutoSizeTextTypeUniformWithConfiguration(10, 12 + 2 * Settings.textStep(this.prefs), 1, 2);
+        powerDesc.setAutoSizeTextTypeUniformWithConfiguration(10, Math.max(11, 12 + 2 * Settings.textStep(this.prefs)), 1, 2);
         Button button4 = new Button(this);
         button4.setAllCaps(false);
         button4.setTextSize(12.0f);

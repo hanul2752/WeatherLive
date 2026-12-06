@@ -36,6 +36,7 @@ public final class WidgetListService extends RemoteViewsService {
         private final boolean half;
         private final int widgetId;
         private float pageDp;
+        private float cellDp;
         private List<JSONObject[]> hourRows = new ArrayList<>();
         private List<WeeklyDays.Day[]> dayRows = new ArrayList<>();
         private String nowStamp = "";
@@ -66,12 +67,20 @@ public final class WidgetListService extends RemoteViewsService {
             }
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             Paint p = new Paint();
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10, dm));
+            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, WidgetText.dp(context, 10), dm));
             Paint.FontMetricsInt fm = p.getFontMetricsInt();
             // Text line plus its 5dp bottom padding, and a little slack: the rows centre their content, so a
             // page a dp short only shows background at the ends, never a cut-off row.
             float footerDp = (fm.bottom - fm.top) / dm.density + 6.5f;
             return Math.max(40, hDp - footerDp);
+        }
+
+        /** Width of one of the seven cells in dp (the widget less its side padding), or 0 if unknown. */
+        private float cellWidth() {
+            Bundle o = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId);
+            boolean land = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            int wDp = o == null ? 0 : o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            return wDp <= 0 ? 0 : (wDp - 24) / 7f;
         }
 
         @Override
@@ -81,6 +90,7 @@ public final class WidgetListService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             pageDp = paged || half ? pageHeight() : 0;
+            cellDp = cellWidth();
             nowStamp = WidgetRows.nowStamp();
             today = LocalDate.now(KmaLogic.KST);
             JSONObject forecast = ForecastRepository.load(context);
@@ -107,9 +117,9 @@ public final class WidgetListService extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int position) {
             if (days) {
-                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today, pageDp, half) : null;
+                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today, pageDp, half, cellDp) : null;
             }
-            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp, pageDp, half) : null;
+            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp, pageDp, half, cellDp) : null;
         }
 
         @Override

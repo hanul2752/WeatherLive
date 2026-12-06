@@ -60,7 +60,9 @@ final class WidgetRows {
         }
         List<JSONObject[]> rows = new ArrayList<>();
         for (int i = 0; i < hours.size(); i += PER_ROW) {
-            rows.add(hours.subList(i, Math.min(hours.size(), i + PER_ROW)).toArray(new JSONObject[0]));
+            // A short last row takes the last seven hours instead, so that every row is full.
+            int from = i + PER_ROW > hours.size() && i > 0 ? Math.max(0, hours.size() - PER_ROW) : i;
+            rows.add(hours.subList(from, Math.min(hours.size(), from + PER_ROW)).toArray(new JSONObject[0]));
         }
         return rows;
     }
@@ -68,7 +70,8 @@ final class WidgetRows {
     static List<WeeklyDays.Day[]> dayRows(List<WeeklyDays.Day> days) {
         List<WeeklyDays.Day[]> rows = new ArrayList<>();
         for (int i = 0; days != null && i < days.size(); i += PER_ROW) {
-            rows.add(days.subList(i, Math.min(days.size(), i + PER_ROW)).toArray(new WeeklyDays.Day[0]));
+            int from = i + PER_ROW > days.size() && i > 0 ? Math.max(0, days.size() - PER_ROW) : i;
+            rows.add(days.subList(from, Math.min(days.size(), from + PER_ROW)).toArray(new WeeklyDays.Day[0]));
         }
         return rows;
     }
@@ -108,11 +111,33 @@ final class WidgetRows {
         return b;
     }
 
+    /** The size (dp) for a line of the 12sp small text: capped like all widget text, and smaller if it is wider than the cell. */
+    static float fitDp(Context context, String text, float cellDp) {
+        return fitDp(context, text, cellDp, 12);
+    }
+
+    static float fitDp(Context context, String text, float cellDp, float sp) {
+        float size = WidgetText.dp(context, sp);
+        if (cellDp <= 0) {
+            return size;
+        }
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTextSize(size);
+        float w = p.measureText(text);
+        float room = cellDp - 2;
+        return w <= room ? size : Math.max(7, size * room / w);
+    }
+
     private static RemoteViews rowViews(Context context, float pageDp, boolean withPop) {
         if (pageDp <= 0) {
-            return new RemoteViews(context.getPackageName(), R.layout.widget_row6);
+            RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_row6);
+            WidgetText.cap(context, v, R.layout.widget_row6);
+            return v;
         }
-        RemoteViews v = new RemoteViews(context.getPackageName(), withPop ? R.layout.widget_row6_page : R.layout.widget_row6_short);
+        int layout = withPop ? R.layout.widget_row6_page : R.layout.widget_row6_short;
+        RemoteViews v = new RemoteViews(context.getPackageName(), layout);
+        WidgetText.cap(context, v, layout);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             v.setViewLayoutHeight(R.id.row, pageDp, android.util.TypedValue.COMPLEX_UNIT_DIP);
         }
@@ -139,6 +164,11 @@ final class WidgetRows {
      * widgets); otherwise the one-cell-high widget's row without it.
      */
     static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop) {
+        return hourRow(context, row, nowStamp, pageDp, withPop, 0);
+    }
+
+    /** cellDp: the width of one of the seven cells (0 if unknown); the rain amount shrinks to fit it. */
+    static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop, float cellDp) {
         RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
@@ -157,10 +187,16 @@ final class WidgetRows {
                 // Rain or snow amount for this hour.
                 v.setTextViewText(POP[i], UMBRELLA + amount);
                 v.setTextColor(POP[i], RAIN);
+                if (withPop) {
+                    v.setTextViewTextSize(POP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, UMBRELLA + amount, cellDp));
+                }
             } else if (h.has("WSD")) {
                 // No rain: the wind speed instead.
                 v.setTextViewText(POP[i], WIND + Math.round(h.optDouble("WSD")) + "m/s");
                 v.setTextColor(POP[i], SOFT);
+                if (withPop) {
+                    v.setTextViewTextSize(POP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, WIND + Math.round(h.optDouble("WSD")) + "m/s", cellDp));
+                }
             } else {
                 v.setTextViewText(POP[i], "");
             }
@@ -179,6 +215,10 @@ final class WidgetRows {
 
     /** See hourRow. */
     static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop) {
+        return dayRow(context, row, today, pageDp, withPop, 0);
+    }
+
+    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop, float cellDp) {
         RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
@@ -196,7 +236,7 @@ final class WidgetRows {
             sb.setSpan(new ForegroundColorSpan(COLD), 0, lo.length(), 0);
             sb.append(" ").append(Double.isNaN(d.max) ? "-" : Math.round(d.max) + "°");
             v.setTextViewText(TEMP[i], sb);
-            v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, sb.toString(), cellDp, 14));
             int pop = Math.max(d.amPop, d.pmPop);
             v.setTextViewText(POP[i], pop >= 0 ? UMBRELLA + pop + "%" : "");
             v.setTextColor(POP[i], pop >= 30 ? RAIN : SOFT);
