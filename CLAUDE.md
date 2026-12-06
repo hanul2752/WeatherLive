@@ -30,6 +30,7 @@
 2. `timeout 1100 ./gradlew -q testDirectReleaseUnitTest assembleDirectRelease`
 3. apksigner로 서명 확인 (인증서 SHA-256: 8983898a1ff4…)
 4. `cp …/app-direct-release.apk WeatherLive/releases/WeatherLive-X.apk`
+   (이전 APK는 `git rm`으로 지운다. releases에는 최신 APK 하나만 둔다.)
 5. `python3 -I tools/write_latest.py WeatherLive-X.apk <code> <name> "<한국어 변경 내용>"`
 6. 커밋 → `git push origin claude/nice-newton-mst700`
 - 빌드 종류: `direct`(자체 업데이트 있음) / `play`(업데이트·오버레이·효과 유지 서비스 없음, 위치는 앱 사용 중에만)
