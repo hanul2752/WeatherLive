@@ -1563,7 +1563,12 @@ public class ForecastActivity extends Activity {
                 TextView popText = ctext(pop + "%", 12, pop >= 30 ? RAIN : 0xFF8E9DAD);
                 popText.setPadding(0, dp(4), 0, 0);
                 col.addView(popText);
-                col.addView(ctext(TodayLogic.amount(h), 11, SOFT));
+                // One line: a long amount ("30~50mm") shrinks to fit the column instead of wrapping.
+                TextView amountText = ctext(TodayLogic.amount(h), 11, SOFT);
+                amountText.setMaxLines(1);
+                int maxSp = Math.max(9, Math.round(amountText.getTextSize() / getResources().getDisplayMetrics().scaledDensity));
+                amountText.setAutoSizeTextTypeUniformWithConfiguration(8, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                col.addView(amountText, new LinearLayout.LayoutParams(-1, -2));
                 strip.addView(col, new LinearLayout.LayoutParams(dp(60), -2));
                 count++;
             }
