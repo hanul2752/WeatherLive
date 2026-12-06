@@ -1439,27 +1439,35 @@ public class ForecastActivity extends Activity {
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        hero.setPadding(0, dp(24), 0, 0);
+        hero.setPadding(0, dp(8), 0, 0);
         double chill = TodayLogic.windChill(temp, wind);
-        String top = sky + (Double.isNaN(chill) ? "" : String.format(Locale.KOREA, " · 체감 %d°", Math.round(chill)));
-        TextView condition = ctext(top.trim(), 15, SOFT);
-        hero.addView(condition);
+        // The sky in words, just before the temperature.
+        TextView condition = ctext(sky.trim(), 20, SOFT);
+        condition.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        condition.setMaxLines(2);
         TextView big = ctext(Double.isNaN(temp) ? "--°" : Math.round(temp) + "°", 104, TEXT);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         big.setIncludeFontPadding(false);
-        // Temperature stays centred: an empty slot on the left balances the refresh button on the right.
+        // Temperature stays centred: the sky on the left, the refresh button on the right, in equal slots.
         LinearLayout tempRow = new LinearLayout(this);
         tempRow.setGravity(Gravity.CENTER_HORIZONTAL);
-        tempRow.addView(new View(this), new LinearLayout.LayoutParams(dp(60), dp(44)));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(96), -1);
+        clp.setMargins(0, 0, dp(10), 0);
+        tempRow.addView(condition, clp);
         tempRow.addView(big, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(44), dp(44));
-        rlp.gravity = Gravity.BOTTOM;
-        rlp.setMargins(dp(16), 0, 0, dp(18));
-        tempRow.addView(refreshButton(), rlp);
+        FrameLayout rightSlot = new FrameLayout(this);
+        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        rlp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        rlp.setMargins(dp(16), 0, 0, 0);
+        rightSlot.addView(refreshButton(), rlp);
+        tempRow.addView(rightSlot, new LinearLayout.LayoutParams(dp(106), -1));
         hero.addView(tempRow, new LinearLayout.LayoutParams(-2, -2));
         JSONObject range = todayRange(forecast);
         if (range != null) {
-            hero.addView(ctext(String.format(Locale.KOREA, "최고 %d° · 최저 %d°", Math.round(range.optDouble("TMX")), Math.round(range.optDouble("TMN"))), 15, SOFT));
+            hero.addView(ctext(String.format(Locale.KOREA, "최고 %d° · 최저 %d°", Math.round(range.optDouble("TMX")), Math.round(range.optDouble("TMN")))
+                    + (Double.isNaN(chill) ? "" : String.format(Locale.KOREA, " · 체감 %d°", Math.round(chill))), 15, SOFT));
+        } else if (!Double.isNaN(chill)) {
+            hero.addView(ctext(String.format(Locale.KOREA, "체감 %d°", Math.round(chill)), 15, SOFT));
         }
         // Chips (wrap onto two rows).
         java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -1510,7 +1518,7 @@ public class ForecastActivity extends Activity {
         LinearLayout card = glass(24);
         card.setPadding(dp(12), dp(14), dp(12), dp(12));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-        cardLp.topMargin = dp(24);
+        cardLp.topMargin = dp(16);
         if (hours == null) {
             String error = prefs.getString(active.key("forecastError"), "");
             TextView m = text(!error.isEmpty() ? "예보를 불러오지 못했습니다\n" + error : "예보를 불러오는 중입니다…", 15, TEXT);
@@ -1561,13 +1569,9 @@ public class ForecastActivity extends Activity {
             }
             hs.addView(strip);
             card.addView(hs);
-            String base = forecast.optString("base");
-            if (base.length() == 12) {
-                TextView source = text("강수확률 · 강수량 | 기상청 단기예보 " + base.substring(4, 6) + "/" + base.substring(6, 8) + " " + base.substring(8, 10) + ":" + base.substring(10) + " 발표", 11, 0xFF8E9DAD);
-                source.setPadding(dp(4), dp(8), 0, 0);
-                card.addView(source);
-            }
         }
+        // Spare height is shared out between the sections, so the page fills the screen.
+        content.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.0f));
         content.addView(card, cardLp);
 
         // Tomorrow and UV tiles.
@@ -1605,9 +1609,17 @@ public class ForecastActivity extends Activity {
             foot.append(foot.length() > 0 ? " · " : "").append(Instant.ofEpochMilli(at).atZone(KmaLogic.KST).format(DateTimeFormatter.ofPattern("HH:mm"))).append(" 갱신");
         }
         LinearLayout footRow = new LinearLayout(this);
-        footRow.setGravity(Gravity.CENTER_VERTICAL);
-        footRow.setPadding(dp(4), dp(14), 0, dp(4));
-        footRow.addView(text(foot.toString(), 12, 0xFF8E9DAD), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        footRow.setOrientation(LinearLayout.VERTICAL);
+        footRow.setPadding(dp(4), dp(12), 0, dp(4));
+        footRow.addView(text(foot.toString(), 12, 0xFF8E9DAD));
+        // Where the rain chance and amount come from, under the sun times.
+        String base = forecast == null ? "" : forecast.optString("base");
+        if (base.length() == 12) {
+            TextView source = text("강수확률 · 강수량 | 기상청 단기예보 " + base.substring(4, 6) + "/" + base.substring(6, 8) + " " + base.substring(8, 10) + ":" + base.substring(10) + " 발표", 11, 0xFF8E9DAD);
+            source.setPadding(0, dp(4), 0, 0);
+            footRow.addView(source);
+        }
+        content.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.0f));
         content.addView(footRow);
         if (active.here()) {
             String status = prefs.getString("weatherError", "");
