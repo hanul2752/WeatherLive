@@ -106,11 +106,11 @@ final class WidgetRows {
         return b;
     }
 
-    private static RemoteViews rowViews(Context context, float pageDp) {
+    private static RemoteViews rowViews(Context context, float pageDp, boolean withPop) {
         if (pageDp <= 0) {
             return new RemoteViews(context.getPackageName(), R.layout.widget_row6);
         }
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_row6_short);
+        RemoteViews v = new RemoteViews(context.getPackageName(), withPop ? R.layout.widget_row6_page : R.layout.widget_row6_short);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             v.setViewLayoutHeight(R.id.row, pageDp, android.util.TypedValue.COMPLEX_UNIT_DIP);
         }
@@ -128,9 +128,16 @@ final class WidgetRows {
         return hourRow(context, row, nowStamp, 0);
     }
 
-    /** pageDp > 0: a one-cell-high widget, where each row fills the list exactly (no rain-chance line). */
     static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp) {
-        RemoteViews v = rowViews(context, pageDp);
+        return hourRow(context, row, nowStamp, pageDp, false);
+    }
+
+    /**
+     * pageDp > 0: each row fills the list exactly. withPop: the compact row with the rain chance (clock
+     * widgets); otherwise the one-cell-high widget's row without it.
+     */
+    static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop) {
+        RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
                 clearCell(v, i);
@@ -155,9 +162,13 @@ final class WidgetRows {
         return dayRow(context, row, today, 0);
     }
 
-    /** pageDp > 0: a one-cell-high widget, where each row fills the list exactly (no rain-chance line). */
     static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp) {
-        RemoteViews v = rowViews(context, pageDp);
+        return dayRow(context, row, today, pageDp, false);
+    }
+
+    /** See hourRow. */
+    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop) {
+        RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
                 clearCell(v, i);

@@ -432,7 +432,7 @@ public class RenderPreviewTest {
         String[] names = {"w_clock_now", "w_hours", "w_days", "w_clock_hours", "w_clock_days"};
         for (int i = 0; i < kinds.length; i++) {
             boolean tall = kinds[i] == WidgetProvider.CLOCK_HOURS || kinds[i] == WidgetProvider.CLOCK_DAYS;
-            Bitmap b = widgetImage(app, r, kinds[i], 360, tall ? 200 : 110, 0xFF3A5A70, false);
+            Bitmap b = widgetImage(app, r, kinds[i], 360, tall ? Integer.parseInt(System.getenv().getOrDefault("TALL_DP", "200")) : 110, 0xFF3A5A70, false);
             save(b, names[i] + ".png");
         }
     }
@@ -508,15 +508,16 @@ public class RenderPreviewTest {
             JSONObject forecast = ForecastRepository.load(app);
             boolean days = kind == WidgetProvider.DAYS || kind == WidgetProvider.CLOCK_DAYS || li == 1;
             boolean paged = kind == WidgetProvider.HOURS || kind == WidgetProvider.DAYS;
-            float pageDp = paged ? list.getHeight() / app.getResources().getDisplayMetrics().density : 0;
+            boolean half = kind == WidgetProvider.CLOCK_HOURS || kind == WidgetProvider.CLOCK_DAYS;
+            float pageDp = paged || half ? list.getHeight() / app.getResources().getDisplayMetrics().density : 0;
             if (days) {
                 for (WeeklyDays.Day[] row : WidgetRows.dayRows(WeeklyDays.build(forecast, WeeklyRepository.load(app), today))) {
-                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp).apply(app, rows));
+                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp, half).apply(app, rows));
                 }
             } else {
                 String now = WidgetRows.nowStamp();
                 for (JSONObject[] row : WidgetRows.hourRows(forecast, now)) {
-                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp).apply(app, rows));
+                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp, half).apply(app, rows));
                 }
             }
             int lw = list.getWidth();
@@ -529,6 +530,10 @@ public class RenderPreviewTest {
             c.save();
             c.clipRect(0, top, w, top + list.getHeight());
             c.translate(list.getLeft(), top);
+            if (System.getenv("SCROLL_END") != null) {
+                // The list scrolled to its end.
+                c.translate(0, Math.min(0, list.getHeight() - rows.getMeasuredHeight()));
+            }
             rows.draw(c);
             c.restore();
         }

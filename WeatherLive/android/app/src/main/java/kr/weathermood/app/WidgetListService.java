@@ -20,17 +20,20 @@ public final class WidgetListService extends RemoteViewsService {
     static final String EXTRA_MODE = "mode";
     /** Set for the one-cell-high widgets, whose rows are sized to fill the list. */
     static final String EXTRA_PAGED = "paged";
+    /** Set for the clock widgets, whose list is the lower half of the widget: rows fill it, with the rain chance. */
+    static final String EXTRA_HALF = "half";
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new Factory(getApplicationContext(), "days".equals(intent.getStringExtra(EXTRA_MODE)),
-                intent.getBooleanExtra(EXTRA_PAGED, false), intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
+                intent.getBooleanExtra(EXTRA_PAGED, false), intent.getBooleanExtra(EXTRA_HALF, false), intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
     }
 
     private static final class Factory implements RemoteViewsFactory {
         private final Context context;
         private final boolean days;
         private final boolean paged;
+        private final boolean half;
         private final int widgetId;
         private float pageDp;
         private List<JSONObject[]> hourRows = new ArrayList<>();
@@ -38,10 +41,11 @@ public final class WidgetListService extends RemoteViewsService {
         private String nowStamp = "";
         private LocalDate today = LocalDate.now(KmaLogic.KST);
 
-        Factory(Context context, boolean days, boolean paged, int widgetId) {
+        Factory(Context context, boolean days, boolean paged, boolean half, int widgetId) {
             this.context = context;
             this.days = days;
             this.paged = paged;
+            this.half = half;
             this.widgetId = widgetId;
         }
 
@@ -55,6 +59,10 @@ public final class WidgetListService extends RemoteViewsService {
             int hDp = o == null ? 0 : o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
             if (hDp <= 0) {
                 return 0;
+            }
+            if (half) {
+                // The list has half the widget's height (layout weights 50:50).
+                return Math.max(40, hDp * 0.5f);
             }
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             Paint p = new Paint();
@@ -72,7 +80,7 @@ public final class WidgetListService extends RemoteViewsService {
 
         @Override
         public void onDataSetChanged() {
-            pageDp = paged ? pageHeight() : 0;
+            pageDp = paged || half ? pageHeight() : 0;
             nowStamp = WidgetRows.nowStamp();
             today = LocalDate.now(KmaLogic.KST);
             JSONObject forecast = ForecastRepository.load(context);
@@ -99,9 +107,9 @@ public final class WidgetListService extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int position) {
             if (days) {
-                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today, pageDp) : null;
+                return position < dayRows.size() ? WidgetRows.dayRow(context, dayRows.get(position), today, pageDp, half) : null;
             }
-            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp, pageDp) : null;
+            return position < hourRows.size() ? WidgetRows.hourRow(context, hourRows.get(position), nowStamp, pageDp, half) : null;
         }
 
         @Override
