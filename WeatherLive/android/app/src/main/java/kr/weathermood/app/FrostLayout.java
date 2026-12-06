@@ -9,7 +9,7 @@ import java.util.Random;
  * the middle, which stays clear.
  */
 final class FrostLayout {
-    static final int MAX = 56;
+    static final int MAX = 112;
     int count;
     final float[] x = new float[MAX];
     final float[] y = new float[MAX];
@@ -21,11 +21,12 @@ final class FrostLayout {
     final int[] tile = new int[MAX];
     final boolean[] edge = new boolean[MAX];
 
-    void generate(long epoch, float height) {
+    void generate(long epoch, float w, float height) {
         Random r = new Random(epoch * 31L + 7L);
         float scale = Math.min(1.0f, height / 620.0f);
-        count = MAX;
-        float perimeter = 2f * (400f + height);
+        // 56 crystals around a phone screen; more along the longer edges of a wide one.
+        count = Math.min(MAX, Math.round(56f * (w + height) / (400f + height)));
+        float perimeter = 2f * (w + height);
         for (int i = 0; i < count; i++) {
             // Distance in from the nearest edge: mostly close to it.
             float d = 4f + (float) Math.pow(r.nextFloat(), 1.9) * 120f;
@@ -39,14 +40,14 @@ final class FrostLayout {
             along = ((along % perimeter) + perimeter) % perimeter;
             float px;
             float py;
-            if (along < 400f) {
+            if (along < w) {
                 px = along;
                 py = d;
-            } else if (along < 400f + height) {
-                px = 400f - d;
-                py = along - 400f;
-            } else if (along < 800f + height) {
-                px = 800f + height - along;
+            } else if (along < w + height) {
+                px = w - d;
+                py = along - w;
+            } else if (along < 2f * w + height) {
+                px = 2f * w + height - along;
                 py = height - d;
             } else {
                 px = d;

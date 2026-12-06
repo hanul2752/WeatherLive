@@ -13,7 +13,7 @@ import java.util.Random;
  * video on top (which covered faces in portraits), the photo itself is
  * dimmed and cooled, soft cloud shadows drift across it, and lightning is
  * drawn as thin branching bolts with a flash that lights the whole screen.
- * Scene units: 400 wide, {@code height} tall.
+ * Scene units: {@link #width} wide (400 on a phone), {@code height} tall.
  */
 final class StormLight {
     /** Soft dark blob; drawn scaled as a drifting cloud shadow. */
@@ -23,6 +23,15 @@ final class StormLight {
     private static Shader tint;
     private static float tintHeight = -1f;
     private static boolean tintStorm;
+    /** Scene width in units (400 on a phone, more on a wide screen); set by the renderer each frame. */
+    float width = 400f;
+    /** Cloud decks are 400 units wide; a wider screen shows several side by side. */
+    private int bands() {
+        return Math.max(1, (int) Math.ceil(width / 400f - 0.15f));
+    }
+    private float bandX(int b) {
+        return (width - bands() * 400f) * 0.5f + b * 400f;
+    }
 
     /** Dims and cools the photo; storms are darker (deep navy) at the top. Shadows drift slowly. */
     void overcast(Canvas canvas, Paint paint, float height, float t, float f, boolean storm) {
@@ -37,12 +46,12 @@ final class StormLight {
         paint.setColor(0xFFFFFFFF);
         paint.setAlpha(clamp255(f));
         paint.setShader(tint);
-        canvas.drawRect(0f, 0f, 400f, height, paint);
+        canvas.drawRect(0f, 0f, width, height, paint);
         // Cloud shadows: a few very large soft patches crossing the screen.
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < Math.round(5 * width / 400f); i++) {
             float r = 170f + 120f * hash(i, 1);
             float speed = (storm ? 9f : 5f) + 5f * hash(i, 2);
-            float span = 400f + 2f * r;
+            float span = width + 2f * r;
             float x = wrap(hash(i, 3) * span + t * speed, span) - r;
             float y = height * (0.08f + 0.84f * hash(i, 4));
             float a = (storm ? 0.22f : 0.16f) * (0.6f + 0.4f * hash(i, 5));
@@ -75,14 +84,14 @@ final class StormLight {
         if (storm) {
             // The storm deck ends near the middle of the screen; its base is where lightning leaves it.
             float h = height * 0.4f;
-            dest.set(0f, 0f, 400f, h);
+            dest.set(0f, 0f, width, h);
             skyCrop(h, 1540, 2160);
             // The cloud layers are drawn with the lightning (see lightning()).
         } else {
             // Top 60% of the screen, fading into the photo over its lower half.
             float h = height * 0.6f;
-            dest.set(0f, 0f, 400f, h);
-            if (h < 330f) {
+            dest.set(0f, 0f, width, h);
+            if (width / h > 400f / 330f) {
                 skyCrop(h, 2560, 1360);
                 greyWide.draw(assets, canvas, t, dest, 0.3f, crop, solid(f));
             } else {
@@ -101,10 +110,10 @@ final class StormLight {
     /** Fills the width with a {@code fw} x {@code fh} frame, keeping its proportions (crops height or width). */
     private void skyCrop(float h, int fw, int fh) {
         int sw = fw;
-        int sh = Math.round(fw * h / 400f);
+        int sh = Math.round(fw * h / width);
         if (sh > fh) {
             sh = fh;
-            sw = Math.round(fh * 400f / h);
+            sw = Math.round(fh * width / h);
         }
         crop.set((fw - sw) / 2, 0, (fw - sw) / 2 + sw, sh);
     }
@@ -117,6 +126,7 @@ final class StormLight {
         final float[] py = new float[65];
         int id = Integer.MIN_VALUE;
         float height = -1f;
+        float width = -1f;
         float topX;
         float topY;
         boolean near;
@@ -162,8 +172,8 @@ final class StormLight {
                 continue;
             }
             Bolt bolt = bolts[ch];
-            if (bolt.id != id || bolt.height != height) {
-                build(bolt, id, height);
+            if (bolt.id != id || bolt.height != height || bolt.width != width) {
+                build(bolt, id, height, width);
             }
             bolt.b = b;
             bolt.grow = Math.min(1f, age / 0.07f);
@@ -200,7 +210,7 @@ final class StormLight {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF4F6FE0);
             paint.setAlpha(clamp255(sky));
-            canvas.drawRect(0f, 0f, 400f, height, paint);
+            canvas.drawRect(0f, 0f, width, height, paint);
         }
     }
 
@@ -466,7 +476,7 @@ final class StormLight {
         float top = height * L_EDGE[layer] - h * 0.72f;
         float step = w + L_GAP[layer];
         float x0 = -(((t * L_SPEED[layer] + L_SHIFT[layer]) % step) + step) % step;
-        for (float x = x0; x < 400f; x += step) {
+        for (float x = x0; x < width; x += step) {
             if (L_FLIP[layer]) {
                 canvas.save();
                 canvas.translate(x + w, top);
@@ -574,27 +584,35 @@ final class StormLight {
      */
     private void cutFlash(Canvas canvas, int front, float height, float t) {
         for (int layer = front; layer < LAYERS; layer++) {
+            for (int b = 0; b < bands(); b++) {
+            float tb = t + b * 23f;
             for (int copy = 0; copy < COPIES; copy++) {
                 layerRect(layer, height);
                 canvas.save();
-                float a = swirl(canvas, layer, copy, height, t);
+                canvas.translate(bandX(b), 0f);
+                float a = swirl(canvas, layer, copy, height, tb);
                 if (a > 0.003f) {
                     layerClips[layer].cutOut(canvas, layerRect, Math.min(1f, 1.15f * a * SC_A[layer]));
                 }
                 canvas.restore();
             }
+            }
         }
     }
 
     private void drawLayer(Canvas canvas, float height, float t, float f, int layer) {
+        for (int b = 0; b < bands(); b++) {
+        float tb = t + b * 23f;
         for (int copy = 0; copy < COPIES; copy++) {
             layerRect(layer, height);
             canvas.save();
-            float a = swirl(canvas, layer, copy, height, t);
+            canvas.translate(bandX(b), 0f);
+            float a = swirl(canvas, layer, copy, height, tb);
             if (a > 0.003f) {
-                layerClips[layer].draw(assets, canvas, t + copy * 7.3f, layerRect, 0.2f, null, solid(f) * SC_A[layer] * a);
+                layerClips[layer].draw(assets, canvas, tb + copy * 7.3f, layerRect, 0.2f, null, solid(f) * SC_A[layer] * a);
             }
             canvas.restore();
+        }
         }
     }
 
@@ -607,11 +625,14 @@ final class StormLight {
         if (alpha <= 0.003f) {
             return;
         }
+        for (int b = 0; b < bands(); b++) {
+        float tb = t + b * 23f;
         for (int copy = 0; copy < COPIES; copy++) {
             layerRect(layer, height);
-            float[] local = mapToLayer(layer, copy, height, t, x, y);
+            float[] local = mapToLayer(layer, copy, height, tb, x - bandX(b), y);
             canvas.save();
-            float a = swirl(canvas, layer, copy, height, t);
+            canvas.translate(bandX(b), 0f);
+            float a = swirl(canvas, layer, copy, height, tb);
             if (a > 0.003f) {
                 float rx = r * (front ? 1.5f : 1.2f);
                 float ry = r * (front ? 0.9f : 0.6f);
@@ -619,6 +640,7 @@ final class StormLight {
                 layerClips[layer].drawLit(canvas, layerRect, null, local[0], cy, rx, ry, Math.min(1f, (front ? 1.1f : 0.6f) * alpha * a));
             }
             canvas.restore();
+        }
         }
     }
 
@@ -693,9 +715,10 @@ final class StormLight {
     }
 
     /** A jagged channel (midpoint displacement) with forks that fork again. */
-    private static void build(Bolt bolt, int id, float height) {
+    private static void build(Bolt bolt, int id, float height, float width) {
         bolt.id = id;
         bolt.height = height;
+        bolt.width = width;
         Random r = new Random(id * 92821L + 17L);
         // How deep among the cloud layers this strike is.
         float d = r.nextFloat();
@@ -707,7 +730,7 @@ final class StormLight {
         // Behind every layer only the glow in the clouds shows; otherwise the bolt is seen.
         bolt.hidden = bolt.depth == 0;
         int n = bolt.px.length - 1;
-        bolt.topX = 40f + 320f * r.nextFloat();
+        bolt.topX = 40f + (width - 80f) * r.nextFloat();
         // Just above the underside of the nearest layer in front, so that
         // layer hides the upper part of the flash.
         float edge = bolt.depth < LAYERS ? layerEdge(bolt.depth, height) : layerEdge(LAYERS - 1, height) + height * 0.02f;
@@ -720,7 +743,7 @@ final class StormLight {
         float lean = (r.nextFloat() - 0.5f) * 0.4f;
         if (r.nextFloat() < 0.4f) {
             // A slanting bolt (30-50 degrees), leaning toward the middle so it stays on screen.
-            float side = bolt.topX < 200f ? 1f : -1f;
+            float side = bolt.topX < width * 0.5f ? 1f : -1f;
             lean = side * (0.52f + 0.35f * r.nextFloat());
             len *= 0.85f;
         }

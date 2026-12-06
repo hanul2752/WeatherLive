@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the four seasons emblem of ic_launcher, filling the icon (the launcher one is shrunk into the adaptive safe zone). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="104"
+    android:viewportHeight="104">
+    <group android:translateX="-2" android:translateY="-2">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.4,52.4 V10 A44,44 0 0,0 10,52.4 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M55.6,52.4 H98 A44,44 0 0,0 55.6,10 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.4,55.6 H10 A44,44 0 0,0 52.4,98 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M55.6,55.6 V98 A44,44 0 0,0 98,55.6 Z"/>
+    </group>
+</vector>

@@ -31,13 +31,17 @@ final class FrostTexture {
     private final Matrix revealMatrix = new Matrix();
     private final Shader reveal = new RadialGradient(0.0f, 0.0f, 1.0f, new int[]{-1, -1, 0}, new float[]{0.0f, 0.48f, 1.0f}, Shader.TileMode.CLAMP);
 
-    boolean draw(Canvas canvas, Context context, float f, float f2, float f3, long j) {
+    private float layoutWidth = -1.0f;
+
+    /** w x f: the glass in scene units. */
+    boolean draw(Canvas canvas, Context context, float w, float f, float f2, float f3, long j) {
         load(context);
         if (this.atlas == null) {
             return false;
         }
-        if (this.layoutEpoch != j || this.layoutHeight != f) {
-            this.layout.generate(j, f);
+        if (this.layoutEpoch != j || this.layoutHeight != f || this.layoutWidth != w) {
+            this.layoutWidth = w;
+            this.layout.generate(j, w, f);
             this.layoutEpoch = j;
             this.layoutHeight = f;
         }
@@ -62,7 +66,7 @@ final class FrostTexture {
                 canvas.restore();
             }
         }
-        rim(canvas, f, f2 * Math.min(1.0f, f3 * 1.4f));
+        rim(canvas, w, f, f2 * Math.min(1.0f, f3 * 1.4f));
         return true;
     }
 
@@ -72,7 +76,7 @@ final class FrostTexture {
     private float rimHeight = -1.0f;
 
     /** A thin frosted haze along the edges of the glass, thickest in the corners. */
-    private void rim(Canvas canvas, float height, float alpha) {
+    private void rim(Canvas canvas, float width, float height, float alpha) {
         if (alpha <= 0.001f) {
             return;
         }
@@ -85,11 +89,11 @@ final class FrostTexture {
         for (int k = 0; k < 2; k++) {
             canvas.save();
             if (k == 1) {
-                canvas.translate(400.0f, height);
+                canvas.translate(width, height);
                 canvas.rotate(180.0f);
             }
             this.rimPaint.setShader(this.rimTop);
-            canvas.drawRect(0.0f, 0.0f, 400.0f, 64.0f, this.rimPaint);
+            canvas.drawRect(0.0f, 0.0f, width, 64.0f, this.rimPaint);
             this.rimPaint.setShader(this.rimSide);
             canvas.drawRect(0.0f, 0.0f, 56.0f, height, this.rimPaint);
             canvas.restore();

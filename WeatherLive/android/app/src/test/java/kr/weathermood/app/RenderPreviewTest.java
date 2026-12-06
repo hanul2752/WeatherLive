@@ -167,8 +167,10 @@ public class RenderPreviewTest {
         float dens = app.getResources().getDisplayMetrics().density;
         // EFFECT_SIZE "wxh" in dp (default a phone), EFFECT_BG a photo to draw over.
         String[] size = System.getenv().getOrDefault("EFFECT_SIZE", "390x844").split("x");
-        int w = Math.round(Integer.parseInt(size[0]) * dens / 2);
-        int h = Math.round(Integer.parseInt(size[1]) * dens / 2);
+        // EFFECT_DIV: 2 (default) draws at half the pixels; 1 at full size (needed to see wide-screen sizing).
+        float div = Float.parseFloat(System.getenv().getOrDefault("EFFECT_DIV", "2"));
+        int w = Math.round(Integer.parseInt(size[0]) * dens / div);
+        int h = Math.round(Integer.parseInt(size[1]) * dens / div);
         Bitmap bg = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas bc = new Canvas(bg);
         android.graphics.Paint gp = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);

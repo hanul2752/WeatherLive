@@ -107,7 +107,7 @@ public final class WallpaperSessionService extends Service {
         NotificationChannel quiet = new NotificationChannel(CHANNEL, "홈·잠금화면 효과", NotificationManager.IMPORTANCE_MIN);
         quiet.setShowBadge(false);
         quietManager.createNotificationChannel(quiet);
-        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_launcher).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 20, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
+        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 20, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
         boolean z = WeatherRepository.hasLocation(this) && WeatherRepository.configured(Settings.get(this));
         locationActive = false;
         if (Build.VERSION.SDK_INT >= 29) {

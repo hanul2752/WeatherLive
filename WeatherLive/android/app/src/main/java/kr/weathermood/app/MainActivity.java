@@ -465,7 +465,7 @@ public final class MainActivity extends Activity {
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackground(round(-14664376, 20));
         frameLayout.setClipToOutline(true);
-        livePage.addView(frameLayout, new LinearLayout.LayoutParams(-1, dp(250.0f)));
+        livePage.addView(frameLayout, new LinearLayout.LayoutParams(-1, dp(375.0f)));
         this.previewPhoto = new ImageView(this);
         this.previewPhoto.setScaleType(ImageView.ScaleType.MATRIX);
         frameLayout.addView(this.previewPhoto, new FrameLayout.LayoutParams(-1, -1));

@@ -119,17 +119,20 @@ final class MoodRenderer {
 
     /** How long the previous effect takes to fade out after a switch. */
     private static final long RETIRE_FADE_MS = 2500L;
-    /** Pixels per scene unit in the frame being drawn. */
-    private float unitPx = 1.0f;
+    /**
+     * Scene width in units. A phone screen is 400 units across; a wider screen (an unfolded phone,
+     * landscape) is wider in units, so effects keep their real size and fill it in greater number.
+     */
+    private float sceneWidth = 400.0f;
 
     private void frost(Canvas canvas, float f) {
         long asLong = this.wallClock.getAsLong();
         long frostEpoch = Settings.frostEpoch(this.prefs, asLong);
         float min = Math.min(1.0f, (f * 2.0f) - 0.15f) * FrostPolicy.opacity(asLong, frostEpoch);
-        if (min > 0.001f && !this.frostTexture.draw(canvas, this.context, this.sceneHeight, min, FrostPolicy.growth(asLong, frostEpoch), frostEpoch)) {
+        if (min > 0.001f && !this.frostTexture.draw(canvas, this.context, this.sceneWidth, this.sceneHeight, min, FrostPolicy.growth(asLong, frostEpoch), frostEpoch)) {
             for (int i = 0; i < 4; i++) {
                 canvas.save();
-                canvas.translate((i & 1) * 400.0f, this.sceneHeight * (i >>> 1));
+                canvas.translate((i & 1) * this.sceneWidth, this.sceneHeight * (i >>> 1));
                 canvas.scale(1 - ((i & 1) * 2), 1 - ((i >>> 1) * 2));
                 color(-1, 0.25f * min);
                 this.paint.setShader(this.frostHaze);
@@ -149,7 +152,7 @@ final class MoodRenderer {
     }
 
     private void wind(Canvas canvas, float f, int i) {
-        int i2 = ((i < 0 ? (-i) * 128 : i * 115) + 50) / 100;
+        int i2 = Math.round(((i < 0 ? (-i) * 128 : i * 115) + 50) / 100 * (this.sceneWidth / 400.0f));
         for (int i3 = 0; i3 < i2; i3++) {
             float rnd = rnd(i3, 9);
             float f2 = (0.94f * rnd) + 0.37f;
@@ -158,7 +161,7 @@ final class MoodRenderer {
             float f4 = 0.48f + rnd2;
             float wrap = wrap(this.t + (rnd(i3, 18) * f4), f4);
             if (this.t - wrap <= this.retireCutoff) {
-                float rnd3 = (rnd(i3, 20) * 456.0f) - 28.0f;
+                float rnd3 = (rnd(i3, 20) * (this.sceneWidth + 56.0f)) - 28.0f;
                 float f5 = ((rnd * 0.54f) + 0.16f) * f;
                 if (wrap < rnd2) {
                     float f6 = f3 * (wrap / rnd2);
@@ -214,6 +217,7 @@ final class MoodRenderer {
      * across the screen, and a lightning flash lights them all up.
      */
     private void downpour(Canvas canvas, float f, int n, float flash) {
+        n = Math.round(n * (this.sceneWidth / 400.0f));
         this.paint.setStrokeCap(Paint.Cap.ROUND);
         float h = this.sceneHeight;
         float slant = -0.24f + 0.06f * (float) Math.sin(this.t * 0.37f);
@@ -233,7 +237,7 @@ final class MoodRenderer {
             if (this.t - tt > this.retireCutoff) {
                 continue;
             }
-            float x0 = rnd(i, 32) * (400f + h * 0.3f) - 20f;
+            float x0 = rnd(i, 32) * (this.sceneWidth + h * 0.3f) - 20f;
             if (tt < fall) {
                 float y = tt * speed - len;
                 float x = x0 + y * slant;
@@ -572,8 +576,10 @@ final class MoodRenderer {
         this.lastFrame = asLong;
         this.t += min * (Settings.speed(this.prefs) / 45.0f);
         canvas.save();
-        float f = i / 400.0f;
-        this.unitPx = f;
+        float widthDp = i / android.content.res.Resources.getSystem().getDisplayMetrics().density;
+        this.sceneWidth = 400.0f * Math.max(1.0f, widthDp / 411.0f);
+        this.stormLight.width = this.sceneWidth;
+        float f = i / this.sceneWidth;
         this.sceneHeight = i2 / f;
         canvas.scale(f, f);
         if (!z) {
@@ -668,7 +674,14 @@ final class MoodRenderer {
     }
 
     private float rnd(int i, int i2) {
-        return this.seeds[i & 255][i2 & 31];
+        float v = this.seeds[i & 255][i2 & 31];
+        int copy = (i >>> 8) & 1023;
+        if (copy == 0) {
+            return v;
+        }
+        // Beyond 256 pieces (wide screens): the same seeds, shifted, so no two pieces coincide.
+        v += copy * 0.618034f;
+        return v - (float) Math.floor(v);
     }
 
     private float wrap(float f, float f2) {
@@ -695,7 +708,7 @@ final class MoodRenderer {
                 // Frost is drawn by frost(); "none" draws nothing.
                 break;
             case "snow":
-                botanicals(canvas, "snow", f, Math.round(max * 1.6f), false);
+                botanicals(canvas, "snow", f, Math.round(max * 1.6f * (this.sceneWidth / 400.0f)), false);
                 windowFlakes(canvas, f, amount);
                 break;
             case "rain":
@@ -724,7 +737,21 @@ final class MoodRenderer {
                 break;
             default:
                 // The wrap area is larger than the screen; more pieces keep the same density on screen.
-                botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f)), false);
+                // Petals and leaves keep the old look: a 400-unit scene stretched across the screen.
+                float k = this.sceneWidth / 400.0f;
+                float sw = this.sceneWidth;
+                float sh = this.sceneHeight;
+                canvas.save();
+                canvas.scale(k, k);
+                this.sceneWidth = 400.0f;
+                this.sceneHeight = sh / k;
+                try {
+                    botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f)), false);
+                } finally {
+                    this.sceneWidth = sw;
+                    this.sceneHeight = sh;
+                    canvas.restore();
+                }
                 break;
         }
     }
@@ -808,10 +835,12 @@ final class MoodRenderer {
         while (i5 < min) {
             int i6 = equals ? depthOrder[i5] : i5;
             ParticleMotion.sample(this.t, this.sceneHeight, i6, this.seeds[i6], equals ? 2 : equals2 ? i4 : 0, z, this.motion);
+            // Spread across a wider scene (sample() works in 400 units).
+            this.motion.x *= this.sceneWidth / 400.0f;
             if (!equals && Float.isInfinite(this.retireCutoff)) {
                 float rnd = (this.t * ((rnd(i6, 26) * 20.0f) + 55.0f)) + (rnd(i6, 25) * this.sceneHeight);
                 // Wrap well outside the screen so nothing pops from one edge to the other.
-                this.motion.x = wrap((rnd(i6, 21) * 520.0f) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))), 520.0f) - 60.0f;
+                this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))), this.sceneWidth + 120.0f) - 60.0f;
                 this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
                 this.motion.fade = 1.0f;
                 // A falling petal or leaf swings like a pendulum: it drifts side to
@@ -923,7 +952,7 @@ final class MoodRenderer {
      * water drop is left). Stateless: each slot repeats on its own cycle.
      */
     private void windowFlakes(Canvas canvas, float f, int amount) {
-        int slots = Math.min(8, 3 + amount / 20);
+        int slots = Math.round(Math.min(8, 3 + amount / 20) * (this.sceneWidth / 400.0f));
         float period = 3.4f;
         Paint.Style oldStyle = this.paint.getStyle();
         for (int k = 0; k < slots; k++) {
@@ -940,7 +969,7 @@ final class MoodRenderer {
                 continue;
             }
             int seed = k * 7919 + cycle * 104729;
-            float x = 24.0f + rnd(seed, 41) * 352.0f;
+            float x = 24.0f + rnd(seed, 41) * (this.sceneWidth - 48.0f);
             float y = 24.0f + rnd(seed, 42) * Math.max(40.0f, this.sceneHeight - 48.0f);
             float size = 5.5f + rnd(seed, 43) * 6.0f;
             float scale;
@@ -1010,9 +1039,9 @@ final class MoodRenderer {
             return;
         }
         float f3 = (i * 0.004f) + 0.8f;
-        float f4 = f3 * 400.0f;
+        float f4 = f3 * this.sceneWidth;
         float max = (this.sceneHeight * f3) / Math.max(0.76f, Math.min(1.26f, this.sceneHeight / 580.0f));
-        this.cloudBounds.set((400.0f - f4) * 0.5f, (this.sceneHeight - max) * 0.5f, (f4 + 400.0f) * 0.5f, (this.sceneHeight + max) * 0.5f);
+        this.cloudBounds.set((this.sceneWidth - f4) * 0.5f, (this.sceneHeight - max) * 0.5f, (f4 + this.sceneWidth) * 0.5f, (this.sceneHeight + max) * 0.5f);
         this.spritePaint.setColorFilter(null);
         this.spritePaint.setAlpha(Math.round(Math.min(1.0f, f) * 255.0f));
         canvas.drawBitmap(bitmap, (Rect) null, this.cloudBounds, this.spritePaint);
@@ -1029,15 +1058,7 @@ final class MoodRenderer {
     }
 
     private void glassRain(Canvas canvas, float f, int i) {
-        // The scene is 400 units across whatever the screen width, so on a wide screen (an unfolded
-        // phone) everything grows. Drops on the glass keep their real size instead: the glass covers
-        // more units there, so the same-sized drops are more in number.
-        float widthDp = 400.0f * this.unitPx / android.content.res.Resources.getSystem().getDisplayMetrics().density;
-        float k = Math.max(1.0f, widthDp / 411.0f);
-        canvas.save();
-        canvas.scale(1.0f / k, 1.0f / k);
-        this.rainGlass.draw(canvas, 400.0f * k, this.sceneHeight * k, this.t, f, i);
-        canvas.restore();
+        this.rainGlass.draw(canvas, this.sceneWidth, this.sceneHeight, this.t, f, i);
     }
 
     private void initPaths() {
@@ -1088,7 +1109,7 @@ final class MoodRenderer {
                 // Missing texture: the sun is drawn from shaders only.
             }
         }
-        float sin = (((float) Math.sin(this.t * 0.31f)) * 13.0f) + 334.0f;
+        float sin = (((float) Math.sin(this.t * 0.31f)) * 13.0f) + this.sceneWidth - 66.0f;
         float sin2 = (((float) Math.sin(this.t * 0.43f)) * 10.0f) + 38.0f;
         float pow = (float) Math.pow(Math.max(0.0d, Math.sin((this.t * 1.65f) + 0.35f)), 10.0d);
         float f4 = i;
@@ -1163,7 +1184,7 @@ final class MoodRenderer {
         for (int i3 = 0; i3 < round2; i3++) {
             float r9 = i3;
             float sin9 = ((1.064f / (round2 - 1)) * i3) + 0.13f + (((float) Math.sin((this.t * 0.65f) + (r9 * 0.8f))) * 0.02f);
-            float sin10 = ((((((float) Math.sin(this.t * 0.33f)) * 26.0f) + 200.0f) - sin) * sin9 * 2.0f) + sin;
+            float sin10 = ((((((float) Math.sin(this.t * 0.33f)) * 26.0f) + this.sceneWidth * 0.5f) - sin) * sin9 * 2.0f) + sin;
             float sin11 = ((((this.sceneHeight * 0.49f) + (((float) Math.sin(this.t * 0.29f)) * 22.0f)) - sin2) * sin9 * 2.0f) + sin2;
             float rnd;
             if (i3 % 4 == 0) {
@@ -1192,7 +1213,7 @@ final class MoodRenderer {
             }
             canvas.restore();
         }
-        this.flares.draw(canvas, this.paint, sin, sin2, 200.0f, this.sceneHeight * 0.49f, this.t, f * sin3);
+        this.flares.draw(canvas, this.paint, sin, sin2, this.sceneWidth * 0.5f, this.sceneHeight * 0.49f, this.t, f * sin3);
         this.paint.setShader(null);
         this.paint.setStyle(Paint.Style.FILL);
     }

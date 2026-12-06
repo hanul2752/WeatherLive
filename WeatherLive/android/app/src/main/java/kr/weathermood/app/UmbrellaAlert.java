@@ -128,7 +128,7 @@ final class UmbrellaAlert {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String place = PlaceName.cached(Settings.get(app));
         Notification n = new Notification.Builder(app, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(place.isEmpty() ? "오늘 날씨" : place + " · 오늘 날씨")
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

@@ -245,7 +245,7 @@ public final class HomeEffectsService extends Service {
 
     private void promote(boolean z) {
         boolean z2 = false;
-        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_launcher).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
+        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
         LocationManager locationManager = (LocationManager) getSystemService("location");
         boolean isLocationEnabled = Build.VERSION.SDK_INT >= 28 ? locationManager.isLocationEnabled() : locationManager.isProviderEnabled("network") || locationManager.isProviderEnabled("gps");
         if (z && isLocationEnabled && WeatherRepository.hasLocation(this) && WeatherRepository.configured(this.prefs) && (this.prefs.getBoolean("auto", true) || this.prefs.getBoolean("frostEnabled", true))) {
