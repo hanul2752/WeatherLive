@@ -437,7 +437,8 @@ final class MoodRenderer {
         }
         try (InputStream open = this.context.getAssets().open("botanical-atlas.webp")) {
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 2;
+            // Full resolution: leaves are drawn large enough to show the half-size copy's blur.
+            options.inSampleSize = 1;
             this.botanicalAtlas = BitmapFactory.decodeStream(open, null, options);
         } catch (IOException e) {
             // Leaves fall back to drawn shapes.
@@ -476,12 +477,14 @@ final class MoodRenderer {
         this.frostTexture.close();
         this.dayCloud = null;
         this.stormCloud = null;
-        for (int k = 0; k < this.ginkgoLeaves.length; k++) {
-            if (this.ginkgoLeaves[k] != null) {
-                this.ginkgoLeaves[k].recycle();
-                this.ginkgoLeaves[k] = null;
-            }
+        if (this.ginkgoAtlas != null) {
+            this.ginkgoAtlas.recycle();
+            this.ginkgoAtlas = null;
         }
+        for (Bitmap soft : this.softAtlases.values()) {
+            soft.recycle();
+        }
+        this.softAtlases.clear();
         if (this.botanicalAtlas != null) {
             this.botanicalAtlas.recycle();
             this.botanicalAtlas = null;
@@ -756,19 +759,37 @@ final class MoodRenderer {
         }
     }
 
-    private final Bitmap[] ginkgoLeaves = new Bitmap[3];
+    /** Four golden ginkgo leaves (2x2, stem down). */
+    private Bitmap ginkgoAtlas;
+    private boolean ginkgoAttempted;
+    /** Small copies of the sprite atlases: drawn enlarged, they give far leaves a soft, out-of-focus look. */
+    private final java.util.Map<Bitmap, Bitmap> softAtlases = new java.util.HashMap<>();
 
-    private Bitmap ginkgo(int tone) {
-        if (this.ginkgoLeaves[tone] == null) {
-            this.ginkgoLeaves[tone] = GinkgoLeaf.draw(tone * 0.45f);
+    private Bitmap soft(Bitmap atlas) {
+        Bitmap b = this.softAtlases.get(atlas);
+        if (b == null) {
+            // Halve in steps (each step averages neighbours) so the small copy stays smooth, not blocky.
+            b = atlas;
+            for (int k = 0; k < 3; k++) {
+                Bitmap half = Bitmap.createScaledBitmap(b, Math.max(2, b.getWidth() / 2), Math.max(2, b.getHeight() / 2), true);
+                if (b != atlas) {
+                    b.recycle();
+                }
+                b = half;
+            }
+            this.softAtlases.put(atlas, b);
         }
-        return this.ginkgoLeaves[tone];
+        return b;
     }
 
     private Bitmap readAtlas(String str) {
+        return readAtlas(str, 2);
+    }
+
+    private Bitmap readAtlas(String str, int sample) {
         try (InputStream open = this.context.getAssets().open(str)) {
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 2;
+            options.inSampleSize = sample;
             return BitmapFactory.decodeStream(open, null, options);
         } catch (IOException e) {
             return null;
@@ -776,11 +797,15 @@ final class MoodRenderer {
     }
 
     private void loadSeasonTextures(boolean z, boolean z2) {
+        if (z2 && !this.ginkgoAttempted) {
+            this.ginkgoAttempted = true;
+            this.ginkgoAtlas = readAtlas("ginkgo-atlas.webp", 1);
+        }
         if (z || z2 || this.petalAttempted) {
             return;
         }
         this.petalAttempted = true;
-        this.petalAtlas = readAtlas("petals-photo-atlas.webp");
+        this.petalAtlas = readAtlas("petals-photo-atlas.webp", 1);
     }
 
     private void drawSprite(Canvas canvas, Bitmap bitmap, int i, float f, float f2, float f3) {
@@ -830,15 +855,19 @@ final class MoodRenderer {
         int min = Math.min(256, i);
         Shader shader = null;
         int i4 = 1;
-        int[] depthOrder = equals ? depthOrder(true, min) : null;
+        // Far pieces first, so nearer ones pass in front of them.
+        int[] depthOrder = depthOrder(true, min);
         int i5 = 0;
         while (i5 < min) {
-            int i6 = equals ? depthOrder[i5] : i5;
+            int i6 = depthOrder[i5];
+            // Petals and leaves: 0 far (small, faint, soft, slow) .. 1 near.
+            float depth = rnd(i6, 7);
             ParticleMotion.sample(this.t, this.sceneHeight, i6, this.seeds[i6], equals ? 2 : equals2 ? i4 : 0, z, this.motion);
             // Spread across a wider scene (sample() works in 400 units).
             this.motion.x *= this.sceneWidth / 400.0f;
             if (!equals && Float.isInfinite(this.retireCutoff)) {
-                float rnd = (this.t * ((rnd(i6, 26) * 20.0f) + 55.0f)) + (rnd(i6, 25) * this.sceneHeight);
+                float pace = 0.6f + 0.5f * depth;
+                float rnd = (this.t * ((rnd(i6, 26) * 20.0f) + 55.0f) * pace) + (rnd(i6, 25) * this.sceneHeight);
                 // Wrap well outside the screen so nothing pops from one edge to the other.
                 this.motion.x = wrap((rnd(i6, 21) * (this.sceneWidth + 120.0f)) + (rnd / ((float) Math.tan(Math.toRadians((rnd(i6, 24) * 20.0f) + 50.0f)))), this.sceneWidth + 120.0f) - 60.0f;
                 this.motion.y = wrap(rnd, this.sceneHeight + 120.0f) - 60.0f;
@@ -853,7 +882,7 @@ final class MoodRenderer {
                 float freq = (equals2 ? 2.0f : 2.5f) + rnd(i6, 29) * 0.9f;
                 // The swing grows and fades, so no two swings look alike.
                 float breathe = 0.6f + 0.4f * (float) Math.sin(this.t * (0.21f + 0.12f * rnd(i6, 2)) + phase * 1.3f);
-                float amp = ((equals2 ? 22.0f : 15.0f) + rnd(i6, 30) * 14.0f) * breathe;
+                float amp = ((equals2 ? 22.0f : 15.0f) + rnd(i6, 30) * 14.0f) * breathe * (0.55f + 0.55f * depth);
                 float th = this.t * freq + phase;
                 float s = (float) Math.sin(th);
                 float gust = (float) Math.pow(Math.max(0.0f, Math.sin(this.t * 0.21f + 0.7f)), 4.0d) * 46.0f;
@@ -866,6 +895,14 @@ final class MoodRenderer {
                 float turn = this.t * (0.05f + 0.05f * rnd(i6, 4)) + rnd(i6, 5);
                 turn -= (float) Math.floor(turn);
                 this.motion.scaleX = turn < 0.12f ? (float) Math.cos(turn / 0.12f * 6.2831855f) : 1.0f;
+            }
+            // Half as large again as before; far pieces smaller, near ones a little larger.
+            float depthAlpha = 1.0f;
+            boolean far = false;
+            if (!equals) {
+                this.motion.size *= 1.5f * (0.55f + 0.6f * depth);
+                depthAlpha = 0.55f + 0.45f * depth;
+                far = depth < 0.3f;
             }
             if (this.motion.born > this.retireCutoff) {
                 i2 = i5;
@@ -884,35 +921,41 @@ final class MoodRenderer {
                         int floorMod = Math.floorMod((this.motion.generation * 3) + i6, 4);
                         float rnd2 = this.motion.size * ((rnd(i6, 28) * 0.28f) + 1.03f);
                         i2 = i5;
-                        drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, Math.min(1.0f, 1.2f * f) * this.motion.fade);
+                        drawSprite(canvas, far ? soft(this.petalAtlas) : this.petalAtlas, floorMod, rnd2, rnd2, Math.min(1.0f, 1.2f * f) * this.motion.fade * depthAlpha);
                         i3 = 1;
                     } else {
                         i2 = i5;
                         boolean ginkgo = equals2 && Math.floorMod(i6 * 7 + this.motion.generation * 3, 5) < 2;
-                        if (ginkgo) {
+                        if (ginkgo && this.ginkgoAtlas != null) {
                             // 가을: about two in five leaves are golden ginkgo leaves.
                             canvas.scale(this.motion.scaleX, this.motion.scaleY);
-                            Bitmap leaf = ginkgo(Math.floorMod(i6 + this.motion.generation, 3));
-                            float half = this.motion.size * 0.56f;
+                            Bitmap atlas = far ? soft(this.ginkgoAtlas) : this.ginkgoAtlas;
+                            int cell = Math.floorMod(i6 + this.motion.generation, 4);
+                            int gw = atlas.getWidth() / 2;
+                            int gh = atlas.getHeight() / 2;
+                            this.spriteSource.set((cell % 2) * gw, (cell / 2) * gh, (cell % 2 + 1) * gw, (cell / 2 + 1) * gh);
+                            // The leaf fills about three quarters of its cell.
+                            float half = this.motion.size * 0.7f;
                             this.spriteTarget.set(-half, -half, half, half);
                             this.spritePaint.setColorFilter(this.sourceVisibility);
-                            this.spritePaint.setAlpha(Math.round(Math.min(1.0f, 1.28f * f) * 255.0f * this.motion.fade));
-                            canvas.drawBitmap(leaf, (Rect) null, this.spriteTarget, this.spritePaint);
+                            this.spritePaint.setAlpha(Math.round(Math.min(1.0f, 1.28f * f) * 255.0f * this.motion.fade * depthAlpha));
+                            canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
                             i3 = 1;
                         } else if (this.botanicalAtlas != null) {
                             canvas.scale(this.motion.scaleX, this.motion.scaleY);
                             int variant = equals2 ? LeafMix.variant(i6, this.motion.generation) : i6 % 2;
-                            int width = this.botanicalAtlas.getWidth() / 2;
-                            int height = this.botanicalAtlas.getHeight() / 2;
+                            Bitmap atlas = far ? soft(this.botanicalAtlas) : this.botanicalAtlas;
+                            int width = atlas.getWidth() / 2;
+                            int height = atlas.getHeight() / 2;
                             float f2 = this.motion.size;
                             i3 = 1;
                             this.spriteSource.set(variant * width, (equals2 ? 1 : 0) * height, (variant + 1) * width, ((equals2 ? 1 : 0) + 1) * height);
                             float f3 = (-f2) / 2.0f;
                             float f4 = f2 / 2.0f;
                             this.spriteTarget.set(f3, f3, f4, f4);
-                            this.spritePaint.setAlpha(Math.round(Math.min(1.0f, (equals2 ? 1.28f : 1.0f) * f) * 255.0f * this.motion.fade));
+                            this.spritePaint.setAlpha(Math.round(Math.min(1.0f, (equals2 ? 1.28f : 1.0f) * f) * 255.0f * this.motion.fade * depthAlpha));
                             this.spritePaint.setColorFilter(equals2 ? this.leafTints[Math.floorMod(i6 + this.motion.generation, 5)] : this.sourceVisibility);
-                            canvas.drawBitmap(this.botanicalAtlas, this.spriteSource, this.spriteTarget, this.spritePaint);
+                            canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
                         } else {
                             i3 = 1;
                         }
