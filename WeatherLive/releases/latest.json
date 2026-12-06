@@ -1,7 +1,7 @@
 {
-  "versionCode": 173,
-  "versionName": "1.7.1",
-  "apk": "WeatherLive-1.7.1.apk",
-  "sha256": "619437d70db59075035b3807f97a842a567702744f4eca129aeee0f1948a8592",
-  "notes": "폰을 펼쳐도 유리창 물방울이 커지지 않고 같은 크기로 보여요"
+  "versionCode": 174,
+  "versionName": "1.7.2",
+  "apk": "WeatherLive-1.7.2.apk",
+  "sha256": "f40ff872166d7b611cca7f0241cfaba0cd40cb110c09e1791c5355da94dd928b",
+  "notes": "폰을 펼쳐도 눈·비·천둥·햇살 효과가 커지지 않아요. 설정 미리보기가 커지고, 알림창 아이콘이 잘 보이게 바꿨어요"
 }
