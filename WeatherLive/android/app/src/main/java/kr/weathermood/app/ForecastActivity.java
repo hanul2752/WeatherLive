@@ -1528,79 +1528,21 @@ public class ForecastActivity extends Activity {
             LinearLayout head = new LinearLayout(this);
             head.setPadding(dp(4), 0, dp(4), dp(10));
             head.addView(text(TodayLogic.summary(hours, nowStamp), 13, SOFT), new LinearLayout.LayoutParams(0, -2, 1.0f));
-            TextView more = text("상세보기", 13, GOLD);
-            more.setOnClickListener(v -> showHourlyTable(forecast));
-            more.setPadding(dp(8), 0, 0, 0);
-            head.addView(more);
             card.addView(head);
+            // The whole hourly table (sky, temperature, rain, humidity and wind), on the page itself.
+            LinearLayout table = new LinearLayout(this);
+            table.addView(new HourlyChartView(this, true));
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
-            LinearLayout strip = new LinearLayout(this);
-            int count = 0;
-            for (int i = 0; i < hours.length() && count < 30; i++) {
-                JSONObject h = hours.optJSONObject(i);
-                if (h == null || h.optString("t").compareTo(nowStamp) < 0) {
-                    continue;
-                }
-                boolean first = count == 0;
-                LinearLayout col = new LinearLayout(this);
-                col.setOrientation(LinearLayout.VERTICAL);
-                col.setGravity(Gravity.CENTER_HORIZONTAL);
-                col.setPadding(0, dp(8), 0, dp(8));
-                if (first) {
-                    col.setBackground(round(0x24E8D29A, 14));
-                }
-                String t = h.optString("t");
-                String label = first ? "지금" : t.substring(8, 10).equals("00") ? t.substring(4, 6).replaceFirst("^0", "") + "/" + t.substring(6, 8).replaceFirst("^0", "") : Integer.parseInt(t.substring(8, 10)) + "시";
-                col.addView(ctext(label, 12, first ? GOLD : SOFT));
-                android.widget.ImageView icon = new android.widget.ImageView(this);
-                icon.setImageDrawable(new WeatherIcon(ForecastRepository.icon(h), dp(26)));
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), dp(26));
-                ilp.setMargins(0, dp(6), 0, dp(6));
-                col.addView(icon, ilp);
-                col.addView(ctext(h.has("TMP") ? Math.round(h.optDouble("TMP")) + "°" : "-", 15, TEXT));
-                int pop = h.optInt("POP", 0);
-                TextView popText = ctext(pop + "%", 12, pop >= 30 ? RAIN : 0xFF8E9DAD);
-                popText.setPadding(0, dp(4), 0, 0);
-                col.addView(popText);
-                // One line: a long amount ("30~50mm") shrinks to fit the column instead of wrapping.
-                TextView amountText = ctext(TodayLogic.amount(h), 11, SOFT);
-                amountText.setMaxLines(1);
-                int maxSp = Math.max(9, Math.round(amountText.getTextSize() / getResources().getDisplayMetrics().scaledDensity));
-                amountText.setAutoSizeTextTypeUniformWithConfiguration(8, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-                col.addView(amountText, new LinearLayout.LayoutParams(-1, -2));
-                strip.addView(col, new LinearLayout.LayoutParams(dp(50), -2));
-                count++;
-            }
-            hs.addView(strip);
-            card.addView(hs);
+            HourlyChartView chart = new HourlyChartView(this, false);
+            chart.setHours(hours, nowStamp, KmaLogic.date(n));
+            hs.addView(chart);
+            table.addView(hs, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            card.addView(table);
         }
         // Spare height is shared out between the sections, so the page fills the screen.
         content.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.0f));
         content.addView(card, cardLp);
-
-        // Tomorrow and UV tiles.
-        LinearLayout tiles = new LinearLayout(this);
-        LinearLayout.LayoutParams tilesLp = new LinearLayout.LayoutParams(-1, -2);
-        tilesLp.topMargin = dp(12);
-        String tomorrow = "-";
-        if (forecast != null) {
-            String d1 = KmaLogic.date(n.plusDays(1));
-            JSONObject day = forecast.optJSONObject("days") == null ? null : forecast.optJSONObject("days").optJSONObject(d1);
-            JSONObject noon = hourAt(hours, d1 + "1200");
-            if (noon != null && noon.optString("t").startsWith(d1)) {
-                tomorrow = ForecastRepository.describe(noon);
-                if (day != null && day.has("TMN") && day.has("TMX")) {
-                    tomorrow += String.format(Locale.KOREA, " · %d° / %d°", Math.round(day.optDouble("TMN")), Math.round(day.optDouble("TMX")));
-                }
-            }
-        }
-        int uv = airData != null ? AirRepository.uvNow(airData.optJSONObject("uv"), airData.optString("uvIssue", ""), Instant.now()) : -1;
-        tiles.addView(tile("내일", tomorrow), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        View gap = new View(this);
-        tiles.addView(gap, new LinearLayout.LayoutParams(dp(12), 1));
-        tiles.addView(tile("자외선", uv >= 0 ? AirRepository.uvGrade(uv) + " · " + uv : uvMissing(airData)), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        content.addView(tiles, tilesLp);
 
         // Sun times and update time (refresh is the top-bar button).
         StringBuilder foot = new StringBuilder();
@@ -1676,23 +1618,6 @@ public class ForecastActivity extends Activity {
                     AirBarsView.grade(AirBarsView.ITEMS[1], AirBarsView.value(air, "pm25Value")));
         }
         return grade;
-    }
-
-    /** The full hourly table (humidity, wind and the rest) in a dialog. */
-    private void showHourlyTable(JSONObject forecast) {
-        ZonedDateTime n = Instant.now().atZone(KmaLogic.KST);
-        String nowStamp = KmaLogic.date(n) + n.format(DateTimeFormatter.ofPattern("HH")) + "00";
-        LinearLayout row = new LinearLayout(this);
-        row.setBackgroundColor(0xFF0E1622);
-        row.setPadding(dp(6), dp(10), dp(6), dp(10));
-        row.addView(new HourlyChartView(this, true));
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        HourlyChartView chart = new HourlyChartView(this, false);
-        chart.setHours(forecast.optJSONArray("hours"), nowStamp, KmaLogic.date(n));
-        hs.addView(chart);
-        row.addView(hs, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("시간별 상세보기").setView(row)
-                .setPositiveButton("닫기", null).show();
     }
 
     /** Today's high and low: the forecast's TMX/TMN, or the hourly range when those are missing. */
