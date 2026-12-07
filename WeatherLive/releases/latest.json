@@ -1,7 +1,7 @@
 {
-  "versionCode": 184,
-  "versionName": "1.8.2",
-  "apk": "WeatherLive-1.8.2.apk",
-  "sha256": "45105f69ecd1f76678e6fe42535483af2f047eccf5a7861787d510505a8544ac",
-  "notes": "오늘 화면 시간별 표 바로 보기, 주간 화면에 강수량·습도·풍속·풍향 추가, 태풍 정보(오늘 화면 알림 띠, 전국 탭)"
+  "versionCode": 185,
+  "versionName": "1.8.3",
+  "apk": "WeatherLive-1.8.3.apk",
+  "sha256": "dbc5ce675d83d3fdae99b561f8a91504df9895556b8bc1b7e4d6c1aede663df3",
+  "notes": "시간별·주간 표: 단위(mm, m/s)를 줄 이름으로 옮기고 글자를 크게, 잘림 방지"
 }
