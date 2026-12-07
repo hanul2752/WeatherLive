@@ -1,7 +1,7 @@
 {
-  "versionCode": 182,
-  "versionName": "1.8.0",
-  "apk": "WeatherLive-1.8.0.apk",
-  "sha256": "eb7aa4368c3529d5abebbb8af9d094faac2e3cd3061d9e58374c6359a03dc0b2",
-  "notes": "꽃잎·낙엽이 너무 느리게 떨어지던 것을 줄였어요. 대부분 10초 안에 화면을 지나가요."
+  "versionCode": 183,
+  "versionName": "1.8.1",
+  "apk": "WeatherLive-1.8.1.apk",
+  "sha256": "bee9eb7a99c50705404c87f5157d38d5f2b2b6da5f5fb75665fefbb678cf98b9",
+  "notes": "위젯의 시간별·날짜별 칸에 기온만 크게 보여요. 알림 아이콘이 해와 구름 모양으로 바뀌었어요."
 }
