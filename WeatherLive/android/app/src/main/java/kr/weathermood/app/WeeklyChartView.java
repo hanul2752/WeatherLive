@@ -18,7 +18,7 @@ final class WeeklyChartView extends View {
     private static final int LOW = HourlyChartView.LINE;
     private static final String[] NAMES = {"월", "화", "수", "목", "금", "토", "일"};
     // Row tops in dp.
-    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 128, GRAPH = 150, PCP = 320, REH = 348, WSD = 376, VEC = 404, END = 432;
+    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 118, GRAPH = 138, PCP = 272, REH = 304, WSD = 336, VEC = 368, END = 398;
 
     private final float d;
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -93,7 +93,8 @@ final class WeeklyChartView extends View {
             draw(canvas, "기온", lx, ((GRAPH + 30) + (PCP - 34)) / 2 * d, 12, MUTED);
             draw(canvas, "강수량", lx, (PCP + 18) * d, 11, MUTED);
             draw(canvas, "습도", lx, (REH + 18) * d, 11, MUTED);
-            draw(canvas, "풍속", lx, (WSD + 18) * d, 11, MUTED);
+            draw(canvas, "풍속", lx, (WSD + 13) * d, 11, MUTED);
+            draw(canvas, "m/s", lx, (WSD + 25) * d, 9, MUTED);
             draw(canvas, "풍향", lx, (VEC + 18) * d, 11, MUTED);
             return;
         }
@@ -105,6 +106,7 @@ final class WeeklyChartView extends View {
             if (i > 0) {
                 canvas.drawLine(x0, 4 * d, x0, (END - 4) * d, divider);
             }
+            canvas.drawLine(x0, (PCP - 2) * d, x0 + cw, (PCP - 2) * d, divider);
             long offset = day.date.toEpochDay() - today.toEpochDay();
             String label = offset == 0 ? "오늘" : offset == 1 ? "내일" : day.date.getMonthValue() + "/" + day.date.getDayOfMonth();
             String name = NAMES[day.date.getDayOfWeek().getValue() - 1];
@@ -124,7 +126,7 @@ final class WeeklyChartView extends View {
                 boolean am = half == 0;
                 draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 18) * d, 12, TEXT, cw * 0.44f);
                 draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 18) * d, 12, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amWind : day.pmWind), hx, (WSD + 18) * d, 12, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 18) * d, 12, TEXT, cw * 0.44f);
                 draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 18) * d, 12, TEXT, cw * 0.44f);
             }
         }
