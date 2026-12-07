@@ -1,7 +1,7 @@
 {
-  "versionCode": 186,
-  "versionName": "1.8.4",
-  "apk": "WeatherLive-1.8.4.apk",
-  "sha256": "9160e4c6539c5f6c997ab9755870fcb875e5a895c8edc6dddfffeeec3c26ce75",
-  "notes": "화면을 꽉 채우게: 시간별·주간 표와 전국 지도를 크게, 오늘 화면 글씨를 밝은 사진에서도 잘 보이게, 주간의 중기예보 빈칸을 한 줄 안내로"
+  "versionCode": 187,
+  "versionName": "1.8.5",
+  "apk": "WeatherLive-1.8.5.apk",
+  "sha256": "e64e2288d58736e105c6b202a6d02f23fb9b127e03da3f8979de97c4d8f79020",
+  "notes": "영상 메뉴에 태풍 경로 그림 추가, 메뉴 순서를 레이더·위성·바람·낙뢰·태풍으로"
 }
