@@ -1,7 +1,7 @@
 {
-  "versionCode": 185,
-  "versionName": "1.8.3",
-  "apk": "WeatherLive-1.8.3.apk",
-  "sha256": "dbc5ce675d83d3fdae99b561f8a91504df9895556b8bc1b7e4d6c1aede663df3",
-  "notes": "시간별·주간 표: 단위(mm, m/s)를 줄 이름으로 옮기고 글자를 크게, 잘림 방지"
+  "versionCode": 186,
+  "versionName": "1.8.4",
+  "apk": "WeatherLive-1.8.4.apk",
+  "sha256": "9160e4c6539c5f6c997ab9755870fcb875e5a895c8edc6dddfffeeec3c26ce75",
+  "notes": "화면을 꽉 채우게: 시간별·주간 표와 전국 지도를 크게, 오늘 화면 글씨를 밝은 사진에서도 잘 보이게, 주간의 중기예보 빈칸을 한 줄 안내로"
 }
