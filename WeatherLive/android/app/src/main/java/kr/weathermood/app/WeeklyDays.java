@@ -19,6 +19,15 @@ final class WeeklyDays {
         int pmPop = -1;
         double max = Double.NaN;
         double min = Double.NaN;
+        // From the hourly short-term forecast only (the mid-term one has none): "" when unknown.
+        String amAmount = "";
+        String pmAmount = "";
+        String amHumidity = "";
+        String pmHumidity = "";
+        String amWind = "";
+        String pmWind = "";
+        String amDirection = "";
+        String pmDirection = "";
     }
 
     private WeeklyDays() {
@@ -92,10 +101,68 @@ final class WeeklyDays {
         d.pmText = ForecastRepository.describe(pm);
         d.pmIcon = ForecastRepository.icon(pm);
         d.pmPop = pmPop;
+        String[] amRest = half(hours, key, true);
+        String[] pmRest = half(hours, key, false);
+        d.amAmount = amRest[0];
+        d.amHumidity = amRest[1];
+        d.amWind = amRest[2];
+        d.amDirection = amRest[3];
+        d.pmAmount = pmRest[0];
+        d.pmHumidity = pmRest[1];
+        d.pmWind = pmRest[2];
+        d.pmDirection = pmRest[3];
         JSONObject day = f.optJSONObject("days") != null ? f.optJSONObject("days").optJSONObject(key) : null;
         d.max = day != null && day.has("TMX") ? day.optDouble("TMX") : (hi == -Double.MAX_VALUE ? Double.NaN : hi);
         d.min = day != null && day.has("TMN") ? day.optDouble("TMN") : (lo == Double.MAX_VALUE ? Double.NaN : lo);
         return d;
+    }
+
+    /**
+     * The morning's (or afternoon's) rain total, mean humidity, mean wind speed and the way the wind
+     * mostly blows (the mean of its directions, weighted by speed).
+     */
+    static String[] half(JSONArray hours, String key, boolean morning) {
+        JSONArray part = new JSONArray();
+        double reh = 0;
+        int rehCount = 0;
+        double wsd = 0;
+        int wsdCount = 0;
+        double east = 0;
+        double north = 0;
+        for (int i = 0; hours != null && i < hours.length(); i++) {
+            JSONObject h = hours.optJSONObject(i);
+            if (h == null || !h.optString("t").startsWith(key)) {
+                continue;
+            }
+            int hour = Integer.parseInt(h.optString("t").substring(8, 10));
+            if ((hour < 12) != morning) {
+                continue;
+            }
+            part.put(h);
+            if (h.has("REH")) {
+                reh += h.optDouble("REH");
+                rehCount++;
+            }
+            if (h.has("WSD")) {
+                double speed = h.optDouble("WSD");
+                wsd += speed;
+                wsdCount++;
+                if (h.has("VEC")) {
+                    double a = Math.toRadians(h.optDouble("VEC"));
+                    east += speed * Math.sin(a);
+                    north += speed * Math.cos(a);
+                }
+            }
+        }
+        if (part.length() == 0) {
+            return new String[]{"", "", "", ""};
+        }
+        String total = TodayLogic.dayTotal(part, key);
+        String amount = total.equals("강수 없음") ? "0mm" : total.equals("1mm 미만") ? "1mm↓" : total.replace("약 ", "");
+        String humidity = rehCount > 0 ? Math.round(reh / rehCount) + "%" : "";
+        String wind = wsdCount > 0 ? String.format(java.util.Locale.KOREA, "%.1fm/s", wsd / wsdCount) : "";
+        String direction = east != 0 || north != 0 ? HourlyChartView.direction(Math.toDegrees(Math.atan2(east, north))) : "";
+        return new String[]{amount, humidity, wind, direction};
     }
 
     private static Day fromMid(JSONObject w, LocalDate date) {

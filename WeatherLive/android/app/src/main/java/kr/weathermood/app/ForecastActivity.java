@@ -816,7 +816,11 @@ public class ForecastActivity extends Activity {
             WeeklyChartView chart = new WeeklyChartView(this);
             chart.setDays(days, today);
             hs.addView(chart);
-            card.addView(hs);
+            // Row titles stay put on the left while the days scroll.
+            LinearLayout table = new LinearLayout(this);
+            table.addView(new WeeklyChartView(this, true));
+            table.addView(hs, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            card.addView(table);
             StringBuilder source = new StringBuilder("기상청 단기예보");
             if (weekly != null && weekly.optString("tmFc").length() == 12) {
                 String tm = weekly.optString("tmFc");

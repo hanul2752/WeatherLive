@@ -18,7 +18,7 @@ final class WeeklyChartView extends View {
     private static final int LOW = HourlyChartView.LINE;
     private static final String[] NAMES = {"월", "화", "수", "목", "금", "토", "일"};
     // Row tops in dp.
-    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 128, GRAPH = 150, END = 320;
+    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 128, GRAPH = 150, PCP = 320, REH = 348, WSD = 376, VEC = 404, END = 432;
 
     private final float d;
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,11 +29,18 @@ final class WeeklyChartView extends View {
     private final List<WeeklyDays.Day> days = new ArrayList<>();
     private final List<WeatherIcon[]> icons = new ArrayList<>();
     private LocalDate today = LocalDate.now(KmaLogic.KST);
+    private final boolean labels;
     private double top;
     private double bottom;
 
     WeeklyChartView(Context context) {
+        this(context, false);
+    }
+
+    /** labels=true: only the row titles, in a narrow column on the left. */
+    WeeklyChartView(Context context, boolean labels) {
         super(context);
+        this.labels = labels;
         d = context.getResources().getDisplayMetrics().density;
         text.setTextAlign(Paint.Align.CENTER);
         line.setStyle(Paint.Style.STROKE);
@@ -71,11 +78,25 @@ final class WeeklyChartView extends View {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
+        if (labels) {
+            setMeasuredDimension(Math.round(50 * d), Math.round(END * d));
+            return;
+        }
         setMeasuredDimension(Math.round(Math.max(1, days.size()) * columnWidth()), Math.round(END * d));
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (labels) {
+            float lx = 25 * d;
+            draw(canvas, "강수확률", lx, (POP + 14) * d, 11, MUTED);
+            draw(canvas, "기온", lx, ((GRAPH + 30) + (PCP - 34)) / 2 * d, 12, MUTED);
+            draw(canvas, "강수량", lx, (PCP + 18) * d, 11, MUTED);
+            draw(canvas, "습도", lx, (REH + 18) * d, 11, MUTED);
+            draw(canvas, "풍속", lx, (WSD + 18) * d, 11, MUTED);
+            draw(canvas, "풍향", lx, (VEC + 18) * d, 11, MUTED);
+            return;
+        }
         float cw = columnWidth();
         for (int i = 0; i < days.size(); i++) {
             WeeklyDays.Day day = days.get(i);
@@ -100,6 +121,11 @@ final class WeeklyChartView extends View {
                 drawSky(canvas, sky, hx, (SKY + 12) * d);
                 int pop = half == 0 ? day.amPop : day.pmPop;
                 draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 14) * d, 12, RAIN);
+                boolean am = half == 0;
+                draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 18) * d, 12, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 18) * d, 12, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amWind : day.pmWind), hx, (WSD + 18) * d, 12, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 18) * d, 12, TEXT, cw * 0.44f);
             }
         }
         drawLine(canvas, true);
@@ -132,11 +158,16 @@ final class WeeklyChartView extends View {
 
     private float y(double t) {
         float hi = (GRAPH + 30) * d;
-        float lo = (END - 34) * d;
+        float lo = (PCP - 34) * d;
         if (top - bottom < 0.5) {
             return (hi + lo) / 2;
         }
         return (float) (lo - (t - bottom) / (top - bottom) * (lo - hi));
+    }
+
+    /** "-" where the forecast gives nothing (the mid-term days). */
+    private static String or(String s) {
+        return s == null || s.isEmpty() ? "-" : s;
     }
 
     /** Sky text, split in two lines when long ("흐리고 한때 비"). */
@@ -151,6 +182,17 @@ final class WeeklyChartView extends View {
         }
         draw(canvas, s.substring(0, cut).trim(), x, y - 7 * d, 11, TEXT);
         draw(canvas, s.substring(cut).trim(), x, y + 7 * d, 11, TEXT);
+    }
+
+    /** As draw, but smaller when it would be wider than maxWidth (half a day's column). */
+    private void draw(Canvas canvas, String s, float x, float y, float sp, int color, float maxWidth) {
+        text.setTextSize(sp * Settings.textScale(Settings.get(getContext())) * getResources().getDisplayMetrics().scaledDensity);
+        float w = text.measureText(s);
+        if (w > maxWidth) {
+            text.setTextSize(text.getTextSize() * maxWidth / w);
+        }
+        text.setColor(color);
+        canvas.drawText(s, x, y, text);
     }
 
     private void draw(Canvas canvas, String s, float x, float y, float sp, int color) {
