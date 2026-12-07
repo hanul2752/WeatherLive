@@ -1,7 +1,7 @@
 {
-  "versionCode": 179,
-  "versionName": "1.7.7",
-  "apk": "WeatherLive-1.7.7.apk",
-  "sha256": "d4687d8bde79d20f79a0c0b29ee485f7caeb390108b7e4389c07e29224ca5ce1",
-  "notes": "꽃잎·낙엽이 다시 천천히 떨어져요(화면을 지나는 데 약 15~20초). 빙글빙글 도는 움직임은 조금 줄였어요."
+  "versionCode": 180,
+  "versionName": "1.7.8",
+  "apk": "WeatherLive-1.7.8.apk",
+  "sha256": "578f48b3ab802113d052068f09fabf7ed5138315b4982552b78bcd5fc845eb07",
+  "notes": "꽃잎·낙엽이 무게가 바뀌지 않고 바람만으로 자연스럽게 날려요. 너무 느리게 떠 있던 잎이 없어졌어요."
 }
