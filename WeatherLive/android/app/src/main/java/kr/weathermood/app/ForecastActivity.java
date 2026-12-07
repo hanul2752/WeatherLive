@@ -1533,7 +1533,8 @@ public class ForecastActivity extends Activity {
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setTextColor(fg);
         t.setPadding(dp(12), dp(6), dp(12), dp(6));
-        t.setBackground(round(bg, 14));
+        // A dark base under the tint keeps the words readable over a bright photo.
+        t.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{round(0xB3141E2C, 14), round(bg, 14)}));
         return t;
     }
 
@@ -1603,6 +1604,7 @@ public class ForecastActivity extends Activity {
         double chill = TodayLogic.windChill(temp, wind);
         // The sky in words, just before the temperature.
         TextView condition = ctext(sky.trim(), 20, SOFT);
+        condition.setShadowLayer(dp(4), 0, dp(1), 0xE6000000);
         condition.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         condition.setMaxLines(2);
         TextView big = ctext(Double.isNaN(temp) ? "--°" : Math.round(temp) + "°", 104, TEXT);
@@ -1624,10 +1626,10 @@ public class ForecastActivity extends Activity {
         hero.addView(tempRow, new LinearLayout.LayoutParams(-2, -2));
         JSONObject range = todayRange(forecast);
         if (range != null) {
-            hero.addView(ctext(String.format(Locale.KOREA, "최고 %d° · 최저 %d°", Math.round(range.optDouble("TMX")), Math.round(range.optDouble("TMN")))
-                    + (Double.isNaN(chill) ? "" : String.format(Locale.KOREA, " · 체감 %d°", Math.round(chill))), 15, SOFT));
+            hero.addView(shadowed(ctext(String.format(Locale.KOREA, "최고 %d° · 최저 %d°", Math.round(range.optDouble("TMX")), Math.round(range.optDouble("TMN")))
+                    + (Double.isNaN(chill) ? "" : String.format(Locale.KOREA, " · 체감 %d°", Math.round(chill))), 16, TEXT)));
         } else if (!Double.isNaN(chill)) {
-            hero.addView(ctext(String.format(Locale.KOREA, "체감 %d°", Math.round(chill)), 15, SOFT));
+            hero.addView(shadowed(ctext(String.format(Locale.KOREA, "체감 %d°", Math.round(chill)), 16, TEXT)));
         }
         // Chips (wrap onto two rows).
         java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -1740,6 +1742,12 @@ public class ForecastActivity extends Activity {
             }
         }
         return scroll;
+    }
+
+    /** A soft dark shadow so text on the photo stays readable. */
+    private TextView shadowed(TextView t) {
+        t.setShadowLayer(dp(4), 0, dp(1), 0xE6000000);
+        return t;
     }
 
     private TextView ctext(String s, int sp, int color) {
