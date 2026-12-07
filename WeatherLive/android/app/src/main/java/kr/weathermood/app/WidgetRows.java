@@ -196,6 +196,44 @@ final class WidgetRows {
         return v;
     }
 
+    /**
+     * The largest size (dp) at which two lines of the day's temperatures fit under the label and the
+     * icon in the row's height, with the phone's (capped) font size; never above the day size.
+     */
+    static float stackedDp(Context context, float pageDp, boolean withPop) {
+        boolean page = pageDp > 0 && withPop;
+        float rowDp = pageDp > 0 ? pageDp : 112;
+        float top = page ? 0 : 4;
+        float label = lineDp(WidgetText.dp(context, page ? 12 : 13));
+        float icon = (page ? 26 : 30) + 2;
+        float room = rowDp - top - label - icon - 3;
+        float perSize = twoLineHeight(1);
+        return Math.min(WidgetText.dp(context, DAY_TEMP_SP + 2), Math.max(7, room / perSize));
+    }
+
+    /** The largest size (dp) at which the wider of the two lines fits the cell. */
+    static float widthDp(Context context, String lo, String hi, float cellDp) {
+        return Math.min(fitDp(context, lo, cellDp, DAY_TEMP_SP + 2), fitDp(context, hi, cellDp, DAY_TEMP_SP + 2));
+    }
+
+    /** The height of one line of text this size, with the font's padding. */
+    private static float lineDp(float size) {
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTextSize(size);
+        android.graphics.Paint.FontMetrics m = p.getFontMetrics();
+        return m.bottom - m.top;
+    }
+
+    /** The height of two lines of text this size, with the font's padding. */
+    private static float twoLineHeight(float size) {
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTextSize(100);
+        android.graphics.Paint.FontMetrics m = p.getFontMetrics();
+        return size * ((m.descent - m.ascent) + (m.bottom - m.top)) / 100;
+    }
+
     static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today) {
         return dayRow(context, row, today, 0);
     }
@@ -225,9 +263,21 @@ final class WidgetRows {
             String lo = Double.isNaN(d.min) ? "-" : Math.round(d.min) + "°";
             sb.append(lo);
             sb.setSpan(new ForegroundColorSpan(COLD), 0, lo.length(), 0);
-            sb.append(" ").append(Double.isNaN(d.max) ? "-" : Math.round(d.max) + "°");
+            String hi = Double.isNaN(d.max) ? "-" : Math.round(d.max) + "°";
+            sb.append(" ").append(hi);
+            // As large as fits: on one line, or the low over the high when that is larger.
+            float oneLine = fitDp(context, sb.toString(), cellDp, DAY_TEMP_SP);
+            float twoLines = Math.min(stackedDp(context, pageDp, withPop), widthDp(context, lo, hi, cellDp));
+            if (twoLines > oneLine * 1.1f) {
+                sb.replace(lo.length(), lo.length() + 1, "\n");
+                v.setInt(TEMP[i], "setMaxLines", 2);
+                v.setInt(TEMP[i], "setGravity", android.view.Gravity.CENTER_HORIZONTAL);
+                v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, twoLines);
+            } else {
+                v.setInt(TEMP[i], "setMaxLines", 1);
+                v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, oneLine);
+            }
             v.setTextViewText(TEMP[i], sb);
-            v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, sb.toString(), cellDp, DAY_TEMP_SP));
             // Only the temperatures: the rest is in the app.
             v.setTextViewText(POP[i], "");
         }
