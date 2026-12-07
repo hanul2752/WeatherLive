@@ -1,7 +1,7 @@
 {
-  "versionCode": 180,
-  "versionName": "1.7.8",
-  "apk": "WeatherLive-1.7.8.apk",
-  "sha256": "578f48b3ab802113d052068f09fabf7ed5138315b4982552b78bcd5fc845eb07",
-  "notes": "꽃잎·낙엽이 무게가 바뀌지 않고 바람만으로 자연스럽게 날려요. 너무 느리게 떠 있던 잎이 없어졌어요."
+  "versionCode": 181,
+  "versionName": "1.7.9",
+  "apk": "WeatherLive-1.7.9.apk",
+  "sha256": "27dff1edccd6374b074b7d13fd4914092bda72e47422f69791d5fa9666defbd6",
+  "notes": "꽃잎·낙엽이 10시에서 4시 방향 바람을 타고 날려요. 화면에 고르게 퍼져서 빈 곳이 줄었어요."
 }

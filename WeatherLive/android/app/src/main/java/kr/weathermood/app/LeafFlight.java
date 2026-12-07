@@ -32,8 +32,8 @@ final class LeafFlight {
      * gravity): chosen so even the slowest takes no more than about 17 s (petals)
      * or 20 s (leaves) to cross the screen.
      */
-    private static final float TAU0_LEAVES = 0.3f;
-    private static final float TAU0_PETALS = 0.2f;
+    private static final float TAU0_LEAVES = 0.28f;
+    private static final float TAU0_PETALS = 0.16f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
 
