@@ -158,7 +158,7 @@ final class WeeklyDays {
             return new String[]{"", "", "", ""};
         }
         String total = TodayLogic.dayTotal(part, key);
-        String amount = total.equals("강수 없음") ? "0mm" : total.equals("1mm 미만") ? "1mm↓" : total.replace("약 ", "");
+        String amount = total.equals("강수 없음") ? "0" : total.equals("1mm 미만") ? "1↓" : total.replace("약 ", "").replace("mm", "");
         String humidity = rehCount > 0 ? Math.round(reh / rehCount) + "%" : "";
         String wind = wsdCount > 0 ? String.format(java.util.Locale.KOREA, "%.1fm/s", wsd / wsdCount) : "";
         String direction = east != 0 || north != 0 ? HourlyChartView.direction(Math.toDegrees(Math.atan2(east, north))) : "";

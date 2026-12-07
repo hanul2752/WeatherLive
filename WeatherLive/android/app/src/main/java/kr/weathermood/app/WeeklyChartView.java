@@ -89,13 +89,13 @@ final class WeeklyChartView extends View {
     protected void onDraw(Canvas canvas) {
         if (labels) {
             float lx = 25 * d;
-            draw(canvas, "강수확률", lx, (POP + 14) * d, 11, MUTED);
-            draw(canvas, "기온", lx, ((GRAPH + 30) + (PCP - 34)) / 2 * d, 12, MUTED);
-            draw(canvas, "강수량", lx, (PCP + 18) * d, 11, MUTED);
-            draw(canvas, "습도", lx, (REH + 18) * d, 11, MUTED);
-            draw(canvas, "풍속", lx, (WSD + 13) * d, 11, MUTED);
-            draw(canvas, "m/s", lx, (WSD + 25) * d, 9, MUTED);
-            draw(canvas, "풍향", lx, (VEC + 18) * d, 11, MUTED);
+            float fit = 48 * d;
+            draw(canvas, "강수확률", lx, (POP + 14) * d, HourlyChartView.LABEL, MUTED, fit);
+            draw(canvas, "기온", lx, ((GRAPH + 30) + (PCP - 34)) / 2 * d, HourlyChartView.LABEL, MUTED, fit);
+            drawUnit(canvas, "강수량", "mm", lx, PCP, fit);
+            draw(canvas, "습도", lx, (REH + 19) * d, HourlyChartView.LABEL, MUTED, fit);
+            drawUnit(canvas, "풍속", "m/s", lx, WSD, fit);
+            draw(canvas, "풍향", lx, (VEC + 19) * d, HourlyChartView.LABEL, MUTED, fit);
             return;
         }
         float cw = columnWidth();
@@ -122,12 +122,12 @@ final class WeeklyChartView extends View {
                 String sky = half == 0 ? day.amText : day.pmText;
                 drawSky(canvas, sky, hx, (SKY + 12) * d);
                 int pop = half == 0 ? day.amPop : day.pmPop;
-                draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 14) * d, 12, RAIN);
+                draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 14) * d, HourlyChartView.VALUE, RAIN, cw * 0.44f);
                 boolean am = half == 0;
-                draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 18) * d, 12, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 18) * d, 12, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 18) * d, 12, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 18) * d, 12, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
             }
         }
         drawLine(canvas, true);
@@ -165,6 +165,12 @@ final class WeeklyChartView extends View {
             return (hi + lo) / 2;
         }
         return (float) (lo - (t - bottom) / (top - bottom) * (lo - hi));
+    }
+
+    /** A row title with its unit under it, so the values need no unit. */
+    private void drawUnit(Canvas canvas, String name, String unit, float cx, float row, float fit) {
+        draw(canvas, name, cx, (row + 13) * d, HourlyChartView.LABEL, MUTED, fit);
+        draw(canvas, unit, cx, (row + 25) * d, HourlyChartView.UNIT, MUTED, fit);
     }
 
     /** "-" where the forecast gives nothing (the mid-term days). */

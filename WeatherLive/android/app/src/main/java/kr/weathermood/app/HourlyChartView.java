@@ -24,10 +24,12 @@ final class HourlyChartView extends View {
     static final int MUTED = -5983290;
     static final int RAIN = 0xFFE3C35A;
     static final int LINE = 0xFF9DB8E0;
+    /** Text sizes (sp) shared with the weekly table: row titles, units under them, values. */
+    static final float LABEL = 12, UNIT = 10, VALUE = 13;
     private static final String[] DAYS = {"월", "화", "수", "목", "금", "토", "일"};
     private static final String[] DIRS = {"북", "북동", "동", "남동", "남", "남서", "서", "북서"};
     // Row tops in dp.
-    private static final float DATE = 0, TIME = 36, ICON = 70, SKY = 112, GRAPH = 138, POP = 232, PCP = 258, REH = 284, WSD = 310, VEC = 336, END = 364;
+    private static final float DATE = 0, TIME = 36, ICON = 70, SKY = 112, GRAPH = 138, POP = 214, PCP = 244, REH = 274, WSD = 304, VEC = 334, END = 364;
 
     private final boolean labels;
     private final float d;
@@ -108,24 +110,25 @@ final class HourlyChartView extends View {
             if (i == 0 || !date.equals(hours.get(i - 1).optString("t").substring(0, 8))) {
                 drawDate(canvas, cx, date);
             }
-            draw(canvas, stamp.substring(8, 10), cx, (TIME + 24) * d, 22, TEXT, false);
+            float fit = cw - 6 * d;
+            draw(canvas, stamp.substring(8, 10), cx, (TIME + 24) * d, 22, TEXT, fit);
             WeatherIcon icon = icons.get(i);
             int s = Math.round(30 * d);
             icon.setBounds(Math.round(cx - s / 2f), Math.round((ICON + 4) * d), Math.round(cx + s / 2f), Math.round((ICON + 4) * d) + s);
             icon.draw(canvas);
-            draw(canvas, ForecastRepository.describe(h), cx, (SKY + 16) * d, 12, TEXT, false);
+            draw(canvas, ForecastRepository.describe(h), cx, (SKY + 16) * d, VALUE, TEXT, fit);
             float y = tempY((float) h.optDouble("TMP"));
             if (i == 0) {
                 path.moveTo(cx, y);
             } else {
                 path.lineTo(cx, y);
             }
-            draw(canvas, Math.round(h.optDouble("TMP")) + "°", cx, y - 8 * d, 17, LINE, false);
-            draw(canvas, h.optInt("POP") + "%", cx, (POP + 18) * d, 14, RAIN, false);
-            draw(canvas, amount(h.optString("PCP")), cx, (PCP + 18) * d, 13, TEXT, false);
-            draw(canvas, h.has("REH") ? h.optInt("REH") + "%" : "-", cx, (REH + 18) * d, 13, TEXT, false);
-            draw(canvas, h.has("WSD") ? String.format(Locale.KOREA, "%.1fm/s", h.optDouble("WSD")) : "-", cx, (WSD + 18) * d, 13, TEXT, false);
-            draw(canvas, h.has("VEC") ? direction(h.optDouble("VEC")) : "-", cx, (VEC + 18) * d, 13, TEXT, false);
+            draw(canvas, Math.round(h.optDouble("TMP")) + "°", cx, y - 8 * d, 17, LINE, fit);
+            draw(canvas, h.optInt("POP") + "%", cx, (POP + 20) * d, VALUE, RAIN, fit);
+            draw(canvas, amount(h.optString("PCP")), cx, (PCP + 20) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("REH") ? h.optInt("REH") + "%" : "-", cx, (REH + 20) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("WSD") ? String.format(Locale.KOREA, "%.1f", h.optDouble("WSD")) : "-", cx, (WSD + 20) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("VEC") ? direction(h.optDouble("VEC")) : "-", cx, (VEC + 20) * d, VALUE, TEXT, fit);
         }
         canvas.drawPath(path, line);
         for (int i = 0; i < hours.size(); i++) {
@@ -135,15 +138,22 @@ final class HourlyChartView extends View {
 
     private void drawLabels(Canvas canvas) {
         float cx = 32 * d;
-        draw(canvas, "날짜", cx, (DATE + 24) * d, 14, TEXT, false);
-        draw(canvas, "시간", cx, (TIME + 22) * d, 14, TEXT, false);
-        draw(canvas, "날씨", cx, (ICON + 30) * d, 14, TEXT, false);
-        draw(canvas, "기온", cx, (GRAPH + 50) * d, 14, TEXT, false);
-        draw(canvas, "강수확률", cx, (POP + 18) * d, 12, TEXT, false);
-        draw(canvas, "강수량", cx, (PCP + 18) * d, 12, TEXT, false);
-        draw(canvas, "습도", cx, (REH + 18) * d, 12, TEXT, false);
-        draw(canvas, "풍속", cx, (WSD + 18) * d, 12, TEXT, false);
-        draw(canvas, "풍향", cx, (VEC + 18) * d, 12, TEXT, false);
+        float fit = 60 * d;
+        draw(canvas, "날짜", cx, (DATE + 26) * d, LABEL, MUTED, fit);
+        draw(canvas, "시간", cx, (TIME + 21) * d, LABEL, MUTED, fit);
+        draw(canvas, "날씨", cx, (ICON + 24) * d, LABEL, MUTED, fit);
+        draw(canvas, "기온", cx, (GRAPH + POP) / 2 * d, LABEL, MUTED, fit);
+        draw(canvas, "강수확률", cx, (POP + 20) * d, LABEL, MUTED, fit);
+        drawUnit(canvas, "강수량", "mm", cx, PCP, fit);
+        draw(canvas, "습도", cx, (REH + 20) * d, LABEL, MUTED, fit);
+        drawUnit(canvas, "풍속", "m/s", cx, WSD, fit);
+        draw(canvas, "풍향", cx, (VEC + 20) * d, LABEL, MUTED, fit);
+    }
+
+    /** A row title with its unit under it, so the values need no unit. */
+    private void drawUnit(Canvas canvas, String name, String unit, float cx, float row, float fit) {
+        draw(canvas, name, cx, (row + 13) * d, LABEL, MUTED, fit);
+        draw(canvas, unit, cx, (row + 25) * d, UNIT, MUTED, fit);
     }
 
     private void drawDate(Canvas canvas, float cx, String date) {
@@ -163,6 +173,18 @@ final class HourlyChartView extends View {
         return bottom - (t - min) / (max - min) * (bottom - top);
     }
 
+    /** Draws s at sp, smaller when it would be wider than maxWidth. */
+    private void draw(Canvas canvas, String s, float x, float y, float sp, int color, float maxWidth) {
+        text.setTextSize(sp * Settings.textScale(Settings.get(getContext())) * getResources().getDisplayMetrics().scaledDensity);
+        float w = text.measureText(s);
+        if (w > maxWidth) {
+            text.setTextSize(text.getTextSize() * maxWidth / w);
+        }
+        text.setColor(color);
+        text.setTypeface(Typeface.DEFAULT);
+        canvas.drawText(s, x, y, text);
+    }
+
     private void draw(Canvas canvas, String s, float x, float y, float sp, int color, boolean bold) {
         text.setTextSize(sp * Settings.textScale(Settings.get(getContext())) * getResources().getDisplayMetrics().scaledDensity);
         text.setColor(color);
@@ -170,11 +192,13 @@ final class HourlyChartView extends View {
         canvas.drawText(s, x, y, text);
     }
 
-    private static String amount(String pcp) {
-        if (pcp == null || pcp.isEmpty() || pcp.equals("강수없음")) {
-            return "0.0mm";
+    /** Hour amount without the unit (the row title says mm): "강수없음" -> "0", "1mm 미만" -> "1↓", "2.0mm" -> "2", "30.0~50.0mm" -> "30~50", "50.0mm 이상" -> "50↑". */
+    static String amount(String pcp) {
+        if (pcp == null || pcp.isEmpty() || pcp.contains("없음")) {
+            return "0";
         }
-        return pcp.replace("미만", "↓");
+        String v = pcp.replace("mm", "").replace(" ", "").replace(".0", "");
+        return v.replace("미만", "↓").replace("이상", "↑");
     }
 
     static String direction(double degrees) {
