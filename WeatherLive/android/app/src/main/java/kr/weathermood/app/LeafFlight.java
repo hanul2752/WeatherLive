@@ -29,11 +29,13 @@ final class LeafFlight {
     private static final float ADDED_MASS = 0.785f;
     /**
      * Plate time unit for a half-chord of 18 scene units, in seconds (like setting
-     * gravity): chosen so a leaf or petal takes about 15 to 20 s to cross the screen.
+     * gravity): chosen so even the slowest takes no more than about 17 s (petals)
+     * or 20 s (leaves) to cross the screen.
      */
-    private static final float TAU0_LEAVES = 0.26f;
-    private static final float TAU0_PETALS = 0.21f;
+    private static final float TAU0_LEAVES = 0.18f;
+    private static final float TAU0_PETALS = 0.11f;
     private static final float STEP = 0.02f;
+    private static final float DEPTH_BETA = 0.7f;
 
     // Picture plane: position in scene units, velocity and turning in plate units.
     private final float[] x = new float[MAX];
@@ -53,9 +55,6 @@ final class LeafFlight {
     private final float[] beta = new float[MAX];
     private final float[] mu = new float[MAX];
     private final float[] half = new float[MAX];
-    // Each leaf's own slow rhythm: how it catches the air changes as it goes.
-    private final float[] moodRate = new float[MAX];
-    private final float[] moodPhase = new float[MAX];
     private final float[] tau = new float[MAX];
     private final float[] rest = new float[MAX];
     private final float[] baseSize = new float[MAX];
@@ -104,15 +103,13 @@ final class LeafFlight {
             float[] s = seeds[i & 255];
             // Petals are light and rock gently; leaves are heavier, rock wider and
             // now and then turn over and over.
-            this.beta[i] = isLeaves ? 0.55f + 0.3f * s[2] : 0.48f + 0.14f * s[2];
+            this.beta[i] = isLeaves ? 0.55f + 0.6f * s[2] : 0.6f + 0.6f * s[2];
             this.mu[i] = isLeaves ? 0.12f + 0.03f * s[4] : 0.13f;
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
             this.tau[i] = (isLeaves ? TAU0_LEAVES : TAU0_PETALS) * (float) Math.sqrt(this.half[i] / 18.0f);
             this.rest[i] = (s[3] - 0.5f) * 50.0f;
-            this.moodRate[i] = 0.7f + 0.6f * s[7];
-            this.moodPhase[i] = s[8] * 6.2831855f;
             this.generation[i] = 0;
             // Spread evenly over the screen (a low-discrepancy layout), so it is never bare.
             this.x[i] = frac(0.5f + i * 0.7548777f) * (sceneWidth + 160.0f) - 80.0f;
@@ -152,15 +149,14 @@ final class LeafFlight {
         int steps = Math.max(1, (int) Math.ceil(dt / tu / STEP));
         float h = dt / tu / steps;
         float toPlate = tu / a;
-        mix(i, t);
         for (int k = 0; k < steps; k++) {
             float tk = t - dt + (k + 1) * (dt / steps);
             wind(this.x[i], this.y[i], tk);
             // Picture plane: plate y is up, the scene's y is down.
             float wx = this.air[0] * toPlate;
             float wy = -this.air[1] * toPlate;
-            // 휭: a puff that carries the leaf off, as strong as the wind is now.
-            float[] r = plate(this.u[i], this.v[i], this.th[i], this.w[i], wx + this.whoosh * this.strength * toPlate, wy, this.mixBeta, this.mixMu, h);
+            // Its weight and make never change: how it moves comes from the air alone.
+            float[] r = plate(this.u[i], this.v[i], this.th[i], this.w[i], wx, wy, this.beta[i], this.mu[i], h);
             this.u[i] = r[0];
             this.v[i] = r[1];
             this.th[i] = r[2];
@@ -170,7 +166,7 @@ final class LeafFlight {
             // Depth plane: only how it turns and how near it comes matter.
             float wz = this.air[2] * toPlate;
             // Lighter in depth: it rocks towards us and away, and only now and then turns right over.
-            r = plate(this.zu[i], this.zv[i], this.zth[i], this.zw[i], wz, wy, this.mixDepthBeta, this.mixMu, h);
+            r = plate(this.zu[i], this.zv[i], this.zth[i], this.zw[i], wz, wy, this.beta[i] * DEPTH_BETA, this.mu[i], h);
             this.zu[i] = r[0];
             this.zv[i] = r[1];
             this.zth[i] = r[2];
@@ -180,53 +176,6 @@ final class LeafFlight {
         // Size follows how much nearer or farther it is than where it has been lately.
         this.zMean[i] += (this.zx[i] - this.zMean[i]) * Math.min(1.0f, dt / 6.0f);
     }
-
-    /**
-     * A leaf goes through three ways of moving, in its own order and time, easing
-     * from one to the next: 살랑살랑 (it rocks gently and drifts down), 휭 (the wind
-     * catches it and carries it off sideways) and 빙글빙글 (it turns over and over
-     * the same way). How heavy it is to the air and how much it resists turning set
-     * which way a plate falls, so the three are made by easing those, plus a puff
-     * of wind for 휭.
-     */
-    private void mix(int i, float t) {
-        float r = this.moodRate[i];
-        float p = this.moodPhase[i];
-        // Round the three, about every 70 to 130 s, unevenly: one or two changes in a fall.
-        float phase = p + t * 0.065f * r + 0.9f * (float) Math.sin(t * 0.04f * r + p * 1.7f);
-        float calm = Math.max(0.0f, (float) Math.cos(phase));
-        float whoosh = Math.max(0.0f, (float) Math.cos(phase - 2.0943952f));
-        float spin = Math.max(0.0f, (float) Math.cos(phase - 4.1887903f));
-        calm = calm * calm * calm;
-        whoosh = whoosh * whoosh * whoosh;
-        spin = spin * spin * spin;
-        // Once it turns over it tends to keep turning, so 빙글빙글 is given a smaller
-        // share to end up about a third of the time; leaves turn over less than petals.
-        // A little calm is always mixed in, so a smaller share really shortens it.
-        calm = calm * (this.leaves ? 1.5f : 1.2f) + 0.06f;
-        spin *= this.leaves ? 0.15f : 0.3f;
-        float sum = calm + whoosh + spin + 1.0e-6f;
-        calm /= sum;
-        whoosh /= sum;
-        spin /= sum;
-        // Weighted in log terms: calm light and well damped, spin heavy and free.
-        float lnBeta = calm * LN_CALM_BETA + spin * LN_SPIN_BETA;
-        float lnMu = calm * LN_CALM_MU + spin * LN_SPIN_MU;
-        this.mixBeta = this.beta[i] * (float) Math.exp(lnBeta);
-        // A leaf turns towards us and away but seldom right over (it has no side picture).
-        this.mixDepthBeta = this.beta[i] * 0.7f * (float) Math.exp(calm * LN_CALM_BETA + spin * (this.leaves ? 0.0f : 0.8f) * LN_SPIN_BETA);
-        this.mixMu = this.mu[i] * (float) Math.exp(lnMu);
-        this.whoosh = whoosh * (this.leaves ? 55.0f : 70.0f);
-    }
-
-    private static final float LN_CALM_BETA = (float) Math.log(0.45d);
-    private static final float LN_CALM_MU = (float) Math.log(3.0d);
-    private static final float LN_SPIN_BETA = (float) Math.log(1.75d);
-    private static final float LN_SPIN_MU = (float) Math.log(0.45d);
-    private float mixBeta;
-    private float mixDepthBeta;
-    private float mixMu;
-    private float whoosh;
 
     private final float[] out = new float[4];
 
@@ -280,22 +229,27 @@ final class LeafFlight {
         double a = 0.5d + 0.5d * Math.sin(0.13d * (t - lag) + 0.8d);
         double b = 0.5d + 0.5d * Math.sin(0.071d * (t - lag) + 2.3d);
         float strength = (float) (0.4d + 1.2d * (0.6d * a * a + 0.4d * b));
-        this.strength = strength;
         float breeze = strength * (15.0f + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f));
         float g1 = gust(t - lag, 23.0f, 4.0f);
         float g2 = gust(t - lag, 37.0f, 17.0f);
         // Small eddies in the flow, quicker and stronger when the wind is up.
         float eddy = strength * strength;
-        this.air[0] = breeze + strength * (25.0f * g1 + 16.0f * g2)
+        float along = breeze + strength * (25.0f * g1 + 16.0f * g2)
                 + eddy * 5.0f * (float) Math.sin(3.1f * t + px * 0.031f + py * 0.017f);
-        this.air[1] = eddy * (5.0f * (float) Math.sin(0.45f * t + px * 0.011f)
-                + 4.0f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f)) - 6.0f * strength * (g1 + g2);
-        this.air[2] = eddy * (6.0f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
-                + 3.0f * (float) Math.sin(2.7f * t + py * 0.019f + 1.0f));
+        this.air[0] = along;
+        // Turbulence across the flow: zero on average and about a quarter as strong
+        // as the wind itself (as in air near the ground), so the air sways a leaf up
+        // and down a little but never holds it up.
+        float gusty = Math.abs(along);
+        this.air[1] = gusty * TURB_UP * (0.55f * (float) Math.sin(0.45f * t + px * 0.011f)
+                + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
+        this.air[2] = gusty * TURB_SIDE * (0.65f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
+                + 0.35f * (float) Math.sin(2.7f * t + py * 0.019f + 1.0f));
     }
 
-    /** The wind's strength at the last point asked (0.4 to 1.6). */
-    private float strength = 1.0f;
+    private static final float TURB_UP = 0.25f;
+    private static final float TURB_SIDE = 0.3f;
+
 
     /** 0 most of the time, rising smoothly to 1 once every period. */
     private static float gust(float t, float period, float offset) {
