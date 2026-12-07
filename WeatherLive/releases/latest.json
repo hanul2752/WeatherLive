@@ -1,7 +1,7 @@
 {
-  "versionCode": 183,
-  "versionName": "1.8.1",
-  "apk": "WeatherLive-1.8.1.apk",
-  "sha256": "bee9eb7a99c50705404c87f5157d38d5f2b2b6da5f5fb75665fefbb678cf98b9",
-  "notes": "위젯의 시간별·날짜별 칸에 기온만 크게 보여요. 알림 아이콘이 해와 구름 모양으로 바뀌었어요."
+  "versionCode": 184,
+  "versionName": "1.8.2",
+  "apk": "WeatherLive-1.8.2.apk",
+  "sha256": "45105f69ecd1f76678e6fe42535483af2f047eccf5a7861787d510505a8544ac",
+  "notes": "오늘 화면 시간별 표 바로 보기, 주간 화면에 강수량·습도·풍속·풍향 추가, 태풍 정보(오늘 화면 알림 띠, 전국 탭)"
 }
