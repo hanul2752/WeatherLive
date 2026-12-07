@@ -29,6 +29,8 @@ final class WidgetRows {
     private static final int[] LABEL = {R.id.c0_label, R.id.c1_label, R.id.c2_label, R.id.c3_label, R.id.c4_label, R.id.c5_label, R.id.c6_label};
     private static final int[] ICON = {R.id.c0_icon, R.id.c1_icon, R.id.c2_icon, R.id.c3_icon, R.id.c4_icon, R.id.c5_icon, R.id.c6_icon};
     private static final int[] TEMP = {R.id.c0_temp, R.id.c1_temp, R.id.c2_temp, R.id.c3_temp, R.id.c4_temp, R.id.c5_temp, R.id.c6_temp};
+    /** The day row's low and high, as large as fits the cell. */
+    private static final float DAY_TEMP_SP = 18;
     private static final int[] POP = {R.id.c0_pop, R.id.c1_pop, R.id.c2_pop, R.id.c3_pop, R.id.c4_pop, R.id.c5_pop, R.id.c6_pop};
     /** Marks the percentage as the chance of rain (text-style umbrella, not the colour emoji). */
     static final String UMBRELLA = "\u2602\uFE0E";
@@ -181,25 +183,14 @@ final class WidgetRows {
             v.setTextColor(LABEL[i], t.equals(nowStamp) ? GOLD : SOFT);
             v.setViewVisibility(ICON[i], View.VISIBLE);
             v.setImageViewBitmap(ICON[i], icon(context, ForecastRepository.icon(h)));
-            v.setTextViewText(TEMP[i], Math.round(h.optDouble("TMP")) + "°");
-            String amount = TodayLogic.amount(h);
-            if (!"-".equals(amount)) {
-                // Rain or snow amount for this hour.
-                v.setTextViewText(POP[i], UMBRELLA + amount);
-                v.setTextColor(POP[i], RAIN);
-                if (withPop) {
-                    v.setTextViewTextSize(POP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, UMBRELLA + amount, cellDp));
-                }
-            } else if (h.has("WSD")) {
-                // No rain: the wind speed instead.
-                v.setTextViewText(POP[i], WIND + Math.round(h.optDouble("WSD")) + "m/s");
-                v.setTextColor(POP[i], SOFT);
-                if (withPop) {
-                    v.setTextViewTextSize(POP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, WIND + Math.round(h.optDouble("WSD")) + "m/s", cellDp));
-                }
-            } else {
-                v.setTextViewText(POP[i], "");
+            String temp = Math.round(h.optDouble("TMP")) + "°";
+            v.setTextViewText(TEMP[i], temp);
+            if (cellDp > 0) {
+                // Large, but never wider than its cell (as for "-12°" on a narrow screen).
+                v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, temp, cellDp, pageDp > 0 && withPop ? 20 : 22));
             }
+            // Only the temperature: the rest is in the app.
+            v.setTextViewText(POP[i], "");
         }
         v.setOnClickFillInIntent(R.id.row, new Intent());
         return v;
@@ -236,10 +227,9 @@ final class WidgetRows {
             sb.setSpan(new ForegroundColorSpan(COLD), 0, lo.length(), 0);
             sb.append(" ").append(Double.isNaN(d.max) ? "-" : Math.round(d.max) + "°");
             v.setTextViewText(TEMP[i], sb);
-            v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, sb.toString(), cellDp, 14));
-            int pop = Math.max(d.amPop, d.pmPop);
-            v.setTextViewText(POP[i], pop >= 0 ? UMBRELLA + pop + "%" : "");
-            v.setTextColor(POP[i], pop >= 30 ? RAIN : SOFT);
+            v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, sb.toString(), cellDp, DAY_TEMP_SP));
+            // Only the temperatures: the rest is in the app.
+            v.setTextViewText(POP[i], "");
         }
         v.setOnClickFillInIntent(R.id.row, new Intent());
         return v;

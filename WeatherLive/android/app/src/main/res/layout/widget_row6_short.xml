@@ -47,7 +47,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c0_pop"
@@ -102,7 +102,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c1_pop"
@@ -157,7 +157,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c2_pop"
@@ -212,7 +212,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c3_pop"
@@ -267,7 +267,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c4_pop"
@@ -322,7 +322,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c5_pop"
@@ -377,7 +377,7 @@
             android:shadowDy="1"
             android:shadowRadius="3"
             android:textColor="#FFEEF2F6"
-            android:textSize="17sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/c6_pop"
