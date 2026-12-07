@@ -106,6 +106,14 @@ public class RenderPreviewTest {
         ViewGroupClick.click(a.getWindow().getDecorView(), "영상");
         ShadowLooper.idleMainLooper();
         shot(a, "media.png");
+        // With TYPHOON_JSON: the typhoon track picture as well.
+        if (System.getenv("TYPHOON_JSON") != null) {
+            ViewGroupClick.click(a.getWindow().getDecorView(), "태풍");
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(3000);
+            ShadowLooper.idleMainLooper();
+            shot(a, "media_typhoon.png");
+        }
     }
 
     @Test

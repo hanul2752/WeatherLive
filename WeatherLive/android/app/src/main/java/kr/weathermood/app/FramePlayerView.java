@@ -165,6 +165,12 @@ final class FramePlayerView extends LinearLayout {
         label.setPadding(Math.round(6 * d), 0, Math.round(6 * d), 0);
         controls.addView(label, new LayoutParams(-2, -2));
         addView(controls, new LayoutParams(-1, -2));
+        if (n <= 1) {
+            // A single picture (a typhoon track): nothing to play or scrub.
+            playing = false;
+            play.setVisibility(GONE);
+            seek.setVisibility(GONE);
+        }
         updateLabel();
         if (n > 0) {
             load();

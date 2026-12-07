@@ -82,7 +82,7 @@ public class ForecastActivity extends Activity {
         if (key.startsWith("update")) {
             handler.post(this::render);
         }
-        if (key.equals("typhoonAt") && (tab == 0 || tab == 2)) {
+        if (key.equals("typhoonAt") && (tab == 0 || tab == 2 || tab == 4)) {
             handler.post(this::render);
         }
         if (key.equals("placeAdmin")) {
@@ -580,6 +580,52 @@ public class ForecastActivity extends Activity {
     }
 
     /** A strip at the top of the 오늘 page while a typhoon is active (nothing otherwise). */
+    /** The KMA track picture of each active typhoon, zoomable like the radar. */
+    private void typhoonMedia(LinearLayout card) {
+        org.json.JSONArray list = TyphoonRepository.active(this);
+        org.json.JSONArray frames = new org.json.JSONArray();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject ty = list.optJSONObject(i);
+            String img = ty.optString("img").trim();
+            if (img.isEmpty()) {
+                continue;
+            }
+            String tm = ty.optString("tmFc");
+            try {
+                frames.put(new JSONObject().put("url", img.replaceFirst("^http://(www\\.)?weather\\.go\\.kr/", "https://www.weather.go.kr/"))
+                        .put("time", TyphoonRepository.title(ty) + (tm.length() >= 12 ? " · " + ExtrasRepository.issued(tm.substring(0, 12)) : "")));
+            } catch (org.json.JSONException e) {
+                // Skipped: the card still lists it in words.
+            }
+        }
+        if (frames.length() == 0) {
+            JSONObject data = TyphoonRepository.load(this);
+            String error = data == null ? "" : data.optString("error", "");
+            String msg = !error.isEmpty() ? error.replaceFirst("^[^·]*· ", "")
+                    : data == null ? (WeatherRepository.configured(prefs) ? "태풍 정보를 불러오는 중입니다…" : "기상청 인증키를 등록하면 볼 수 있어요.")
+                    : list.length() == 0 ? "현재 활동 중인 태풍이 없어요." : "태풍 경로 그림이 아직 없어요.";
+            TextView t = text(msg, 15, TEXT);
+            t.setPadding(dp(10), dp(10), dp(10), dp(10));
+            card.addView(t);
+            return;
+        }
+        String key = "typhoon:" + frames.toString();
+        if (player == null || !key.equals(playerKey)) {
+            if (player != null) {
+                player.close();
+            }
+            player = new FramePlayerView(this, frames, TEXT, MUTED);
+            playerKey = key;
+        }
+        if (player.getParent() != null) {
+            ((android.view.ViewGroup) player.getParent()).removeView(player);
+        }
+        card.addView(player, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        TextView src = text("기상청 태풍 경로 그림 · 두 손가락으로 확대", 12, MUTED);
+        src.setPadding(dp(10), dp(2), dp(10), 0);
+        card.addView(src);
+    }
+
     private View typhoonBanner() {
         org.json.JSONArray list = TyphoonRepository.active(this);
         if (list.length() == 0) {
@@ -733,11 +779,12 @@ public class ForecastActivity extends Activity {
         sw.setStroke(dp(1), 0x1AFFFFFF);
         switcher.setBackground(sw);
         switcher.setPadding(dp(4), dp(4), dp(4), dp(4));
-        String[] names = {"레이더", "위성", "낙뢰", "바람"};
+        String[] names = {"레이더", "위성", "낙뢰", "바람", "태풍"};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
             TextView b = new TextView(this);
             b.setText(names[i]);
+            b.setContentDescription(names[i]);
             b.setTextSize(16);
             b.setGravity(Gravity.CENTER);
             b.setTextColor(i == media ? 0xFF0E1622 : 0xFFB9C6D3);
@@ -775,6 +822,10 @@ public class ForecastActivity extends Activity {
         org.json.JSONArray frames = null;
         String note;
         String kind = "radar";
+        if (media == 4) {
+            typhoonMedia(card);
+            return content;
+        }
         if (media == 0) {
             frames = extras == null ? null : extras.optJSONArray("radar");
             note = "기상청 레이더 합성영상 · 10분 간격 2시간";
