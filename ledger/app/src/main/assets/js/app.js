@@ -458,7 +458,7 @@
       <div class="card"><small class="muted">가계부 v${APP_VERSION} · 거래 ${S.tx.length}건 · 계좌 ${S.accounts.length}개</small></div>
     </div></div>`;
   }
-  const APP_VERSION = '1.2.9';
+  const APP_VERSION = '1.2.10';
 
   // ---------- 렌더 ----------
   const PAGES = { home: pageHome, calendar: pageCalendar, list: pageList, stats: pageStats, budget: pageBudget, fixed: pageFixed, assets: pageAssets, debts: pageDebts, invest: pageInvest, dividend: pageDividend, cards: pageCards, settings: pageSettings };

@@ -17,7 +17,8 @@
     }
     const s = String(v).trim();
     let y, m, d, time = '';
-    const tm = s.match(/(\d{1,2}):(\d{2})/); if (tm) time = pad(+tm[1]) + ':' + tm[2];
+    const tm = s.match(/(\d{1,2}):(\d{2})/);
+    if (tm) { let h = +tm[1]; if (/오후|PM/i.test(s) && h < 12) h += 12; else if (/오전|AM/i.test(s) && h === 12) h = 0; time = pad(h) + ':' + tm[2]; }
     let a = s.match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
     if (a) { y = +a[1]; m = +a[2]; d = +a[3]; }
     else if ((a = s.match(/^(\d{4})(\d{2})(\d{2})/))) { y = +a[1]; m = +a[2]; d = +a[3]; }
@@ -189,7 +190,9 @@
       if (r && Math.abs(r.cy - l.cy) < Math.max(8, Math.min(r.h, l.h) * 0.6)) { r.items.push(l); r.cy = (r.cy + l.cy) / 2; r.h = Math.max(r.h, l.h); }
       else rows.push({ cy: l.cy, h: l.h, y: l.y, items: [l] });
     }
-    rows.forEach(r => { r.items.sort((a, b) => a.x - b.x); r.text = r.items.map(i => i.text.trim()).join(' '); });
+    // '₩13,000'(삼성월렛 등) → '13,000원', OCR이 ₩를 W로 읽은 경우도
+    const won = t => t.replace(/([+\-−]?)\s?[₩￦]\s?(\d{1,3}(?:[,.]\d{3})+|\d+)/g, '$1$2원').replace(/(^|\s)([+\-−]?)W\s?(\d{1,3}(?:,\d{3})+)(?!\s*원)/g, '$1$2$3원');
+    rows.forEach(r => { r.items.sort((a, b) => a.x - b.x); r.text = won(r.items.map(i => i.text.trim()).join(' ')); });
     return rows;
   }
   function fromOcr(lines, now) {
@@ -199,8 +202,13 @@
     // 거래 금액에 +/− 부호가 붙는 화면(은행 앱 등)에서는 부호 없는 금액이 거래 후 잔액이므로 금액으로 쓰지 않음
     const hasSigned = rows.some(r => signed(r.text.match(AMT_RE)));
     const TAG_RE = /#\S+/g;
+    let dateBelow = false; // 가맹점·금액 줄 아래에 날짜·시간 줄이 오는 화면(삼성월렛 등)
+    let skipTotal = false; // '12월 | 국내(2건)' 같은 합계 머리 줄 다음의 금액은 합계
     for (const r of rows) {
       let t = r.text.replace(/\s+/g, ' ').trim();
+      if (/\(\s*\d+\s*건\s*\)|총\s*\d+\s*건|^\d+\s*건$/.test(t)) { skipTotal = true; continue; }
+      if (skipTotal) { skipTotal = false; if (/^[+\-−]?\s?\d[\d,.]*\s*원$/.test(t)) continue; }
+      if (/^(결제|결제하기|충전|충전하기|송금|보내기|확인|닫기)$/.test(t)) continue;
       if (DATE_ONLY_RE.test(t)) { const d = parseDateStr(t, now); if (d) { curDate = d.date; pending = null; continue; } }
       let am = t.match(AMT_RE);
       if (am && hasSigned && !signed(am)) { t = t.replace(am[0], '').trim(); am = null; if (!t) continue; }
@@ -217,9 +225,9 @@
           if (isCancel(t)) { last.cancel = true; last.charge = false; }
           continue;
         }
-        if (dt && !/[가-힣A-Za-z]{2,}/.test(t.replace(/\d|[.:\-\/()월일요]/g, ''))) { // 날짜·시간만 있는 줄 (가맹점 아래)
+        if (dt && !/[가-힣A-Za-z]{2,}/.test(t.replace(/오전|오후|AM|PM/gi, '').replace(/\d|[.:\-\/()월일요]/g, ''))) { // 날짜·시간만 있는 줄 (가맹점 아래)
           if (pending) pending.dt = dt; else curDate = dt.date;
-          const last = out[out.length - 1]; if (last && last._needDate) { last.date = dt.date; last.time = dt.time || last.time; last._needDate = false; }
+          const last = out[out.length - 1]; if (last && last._needDate) { last.date = dt.date; last.time = dt.time || last.time; last._needDate = false; dateBelow = true; }
           continue;
         }
         if (!isNoise(t) && /[가-힣A-Za-z]/.test(t) && t.length <= 40) pending = { merchant: t, dt: null };
@@ -232,7 +240,7 @@
       let d = dt;
       if ((!merchant || merchant.length < 2) && pending) { merchant = pending.merchant; d = d || pending.dt; }
       pending = null;
-      const rec = { date: d ? d.date : curDate, time: d ? d.time : '', merchant: merchant.replace(/^[·\-|]+|[·\-|]+$/g, '').trim().slice(0, 40), amount: Math.abs(amt), cancel: isCancel(t), charge: isCharge(t) || (amt > 0 && /^\+/.test(am[1].trim())), _needDate: !d && !curDate };
+      const rec = { date: d ? d.date : curDate, time: d ? d.time : '', merchant: merchant.replace(/^[·\-|]+|[·\-|]+$/g, '').trim().slice(0, 40), amount: Math.abs(amt), cancel: isCancel(t), charge: isCharge(t) || (amt > 0 && /^\+/.test(am[1].trim())), _needDate: !d && (!curDate || dateBelow) };
       out.push(rec);
     }
     // 날짜를 못 찾은 줄은 바로 다음 줄의 날짜를 받는 경우가 있어 위에서 채움. 끝까지 없으면 오늘.
