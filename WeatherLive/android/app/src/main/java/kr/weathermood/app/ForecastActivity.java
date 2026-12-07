@@ -82,6 +82,9 @@ public class ForecastActivity extends Activity {
         if (key.startsWith("update")) {
             handler.post(this::render);
         }
+        if (key.equals("typhoonAt") && (tab == 0 || tab == 2)) {
+            handler.post(this::render);
+        }
         if (key.equals("placeAdmin")) {
             AirRepository.refresh(this, false);
         }
@@ -351,6 +354,7 @@ public class ForecastActivity extends Activity {
         if (tab == 2 || tab == 4) {
             ExtrasRepository.refresh(this, true);
         }
+        TyphoonRepository.refresh(this, true);
         render();
     }
 
@@ -369,6 +373,7 @@ public class ForecastActivity extends Activity {
             l.setTextSize(Math.max(10, 11 + 2 * Settings.textStep(prefs)));
         }
         page.removeAllViews();
+        TyphoonRepository.refresh(this, false);
         if (tab == 2) {
             NationalRepository.refresh(this, false);
             ExtrasRepository.refresh(this, false);
@@ -453,6 +458,7 @@ public class ForecastActivity extends Activity {
             content.addView(card, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         }
         content.addView(warningsCard(), new LinearLayout.LayoutParams(-1, -2));
+        content.addView(typhoonCard(), new LinearLayout.LayoutParams(-1, -2));
         return content;
     }
 
@@ -497,6 +503,135 @@ public class ForecastActivity extends Activity {
         lp.topMargin = dp(8);
         card.setLayoutParams(lp);
         return card;
+    }
+
+    /** Typhoons now active, one line each, or a line saying there are none; tap for the details. */
+    private View typhoonCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(round(CARD, 18));
+        card.setPadding(dp(14), dp(10), dp(14), dp(10));
+        TextView title = text("태풍", 15, TEXT);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(title);
+        org.json.JSONArray list = TyphoonRepository.active(this);
+        Places.Place here = Places.active(this);
+        if (list.length() == 0) {
+            JSONObject data = TyphoonRepository.load(this);
+            String error = data == null ? "" : data.optString("error", "");
+            String body = !error.isEmpty() ? error.replaceFirst("^[^·]*· ", "")
+                    : data == null ? (WeatherRepository.configured(prefs) ? "불러오는 중입니다…" : "기상청 인증키를 등록하면 볼 수 있어요.")
+                    : "현재 활동 중인 태풍이 없어요.";
+            TextView t = text(body, 13, TEXT);
+            t.setPadding(0, dp(4), 0, 0);
+            card.addView(t);
+        }
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject ty = list.optJSONObject(i);
+            TextView name = text(TyphoonRepository.title(ty), 14, GOLD);
+            name.setPadding(0, dp(i == 0 ? 6 : 10), 0, 0);
+            card.addView(name);
+            String line = TyphoonRepository.line(ty, typhoonLat(here), typhoonLon(here), typhoonWhere(here));
+            if (!ty.optString("loc").isEmpty()) {
+                line = ty.optString("loc") + (line.isEmpty() ? "" : "\n" + line);
+            }
+            TextView t = text(line, 13, TEXT);
+            t.setLineSpacing(0, 1.15f);
+            t.setPadding(0, dp(3), 0, 0);
+            card.addView(t);
+        }
+        if (list.length() > 0) {
+            TextView more = text(ExtrasRepository.issued(list.optJSONObject(0).optString("tmFc").length() >= 12 ? list.optJSONObject(0).optString("tmFc").substring(0, 12) : "") + " · 눌러서 자세히", 12, MUTED);
+            more.setPadding(0, dp(6), 0, 0);
+            card.addView(more);
+            card.setOnClickListener(v -> showTyphoons(list));
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    private static double typhoonLat(Places.Place p) {
+        return p == null ? Double.NaN : p.lat;
+    }
+
+    private static double typhoonLon(Places.Place p) {
+        return p == null ? Double.NaN : p.lon;
+    }
+
+    /** What the distance is from: the place's name, or "내 위치". */
+    private static String typhoonWhere(Places.Place p) {
+        return p == null || p.name == null || p.name.isEmpty() ? "내 위치" : p.name;
+    }
+
+    /** A strip at the top of the 오늘 page while a typhoon is active (nothing otherwise). */
+    private View typhoonBanner() {
+        org.json.JSONArray list = TyphoonRepository.active(this);
+        if (list.length() == 0) {
+            return null;
+        }
+        Places.Place here = Places.active(this);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackground(round(0x33E0A040, 16));
+        bar.setPadding(dp(14), dp(10), dp(14), dp(10));
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject ty = list.optJSONObject(i);
+            TextView name = text(TyphoonRepository.title(ty), 14, GOLD);
+            name.setTypeface(Typeface.DEFAULT_BOLD);
+            name.setPadding(0, i == 0 ? 0 : dp(6), 0, 0);
+            bar.addView(name);
+            String line = TyphoonRepository.line(ty, typhoonLat(here), typhoonLon(here), typhoonWhere(here));
+            if (!line.isEmpty()) {
+                TextView t = text(line, 12, TEXT);
+                t.setPadding(0, dp(2), 0, 0);
+                bar.addView(t);
+            }
+        }
+        bar.setOnClickListener(v -> showTyphoons(list));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        lp.bottomMargin = dp(8);
+        bar.setLayoutParams(lp);
+        return bar;
+    }
+
+    private void showTyphoons(org.json.JSONArray list) {
+        Places.Place here = Places.active(this);
+        StringBuilder sb = new StringBuilder();
+        String img = "";
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject ty = list.optJSONObject(i);
+            if (sb.length() > 0) {
+                sb.append("\n\n");
+            }
+            sb.append("[").append(TyphoonRepository.title(ty)).append("]\n").append(TyphoonRepository.details(ty, typhoonLat(here), typhoonLon(here), typhoonWhere(here)));
+            if (img.isEmpty() && ty.optString("img").startsWith("http")) {
+                img = ty.optString("img");
+            }
+        }
+        TextView t = new TextView(this);
+        t.setText(sb);
+        t.setTextSize(14);
+        t.setTextIsSelectable(true);
+        t.setLineSpacing(0, 1.15f);
+        t.setPadding(dp(22), dp(12), dp(22), dp(8));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(t);
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this).setTitle("태풍 정보").setView(scroll).setPositiveButton("닫기", null);
+        final String path = img;
+        if (!path.isEmpty()) {
+            // The KMA's track map, in the browser.
+            b.setNeutralButton("경로 그림", (d, w) -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(path)));
+                } catch (RuntimeException e) {
+                    // No browser.
+                }
+            });
+        }
+        b.show();
     }
 
     private void showWarnings(String body, JSONObject w) {
@@ -1411,6 +1546,10 @@ public class ForecastActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(8), dp(16), dp(12));
         scroll.addView(content);
+        View typhoon = typhoonBanner();
+        if (typhoon != null) {
+            content.addView(typhoon);
+        }
 
         // Current conditions: the GPS observation for the current location, the nowcast for an added place.
         double temp = Double.NaN;

@@ -59,6 +59,12 @@ public class RenderPreviewTest {
             air.put("airError", System.getenv("AIR_ERROR"));
         }
         Files.write(AirRepository.file(app).toPath(), air.toString().getBytes(StandardCharsets.UTF_8));
+        // TYPHOON_JSON: a saved typhoon.json to show (otherwise none).
+        if (System.getenv("TYPHOON_JSON") != null) {
+            Files.copy(Paths.get(System.getenv("TYPHOON_JSON")), TyphoonRepository.file(app).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } else {
+            Files.deleteIfExists(TyphoonRepository.file(app).toPath());
+        }
         Settings.get(app).edit().clear()
                 .putString("apiKey", "test").putFloat("lat", 37.56f).putFloat("lon", 126.91f).putInt("nx", 60).putInt("ny", 127)
                 .putString("placeName", "마포구").putString("placeAdmin", "서울특별시")

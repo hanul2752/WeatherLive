@@ -42,7 +42,9 @@ final class ApiKeys {
             "비우면 단기예보 인증키를 함께 사용", "https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%EC%9C%84%EC%84%B1%EC%98%81%EC%83%81");
     static final Service LGT = new Service("apiKeyLgt", "낙뢰 (기상청 낙뢰관측자료 조회서비스)",
             "비우면 단기예보 인증키를 함께 사용", "https://www.data.go.kr/data/15058079/openapi.do");
-    static final Service[] ALL = {SHORT, MID, AIR, UV, WARN, RADAR, SAT, LGT};
+    static final Service TYPHOON = new Service("apiKeyTyphoon", "태풍 (기상청 태풍정보 조회서비스)",
+            "비우면 단기예보 인증키를 함께 사용", "https://www.data.go.kr/data/15043565/openapi.do");
+    static final Service[] ALL = {SHORT, MID, AIR, UV, WARN, RADAR, SAT, LGT, TYPHOON};
 
     private ApiKeys() {
     }
@@ -79,6 +81,10 @@ final class ApiKeys {
         } else if (service == MID) {
             error = prefs.getString("weeklyError", "");
             done = WeeklyRepository.load(context) != null || !error.isEmpty();
+        } else if (service == TYPHOON) {
+            JSONObject t = TyphoonRepository.load(context);
+            error = t == null ? "" : t.optString("error", "");
+            done = t != null;
         } else if (service == WARN || service == RADAR || service == SAT || service == LGT) {
             JSONObject extras = ExtrasRepository.load(context);
             String part = service == WARN ? "warnings" : service == RADAR ? "radar" : service == SAT ? "satellite" : "lightning";

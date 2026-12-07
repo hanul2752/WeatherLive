@@ -319,12 +319,12 @@ final class ExtrasRepository {
         return out;
     }
 
-    private static String enc(String key) throws IOException {
+    static String enc(String key) throws IOException {
         return URLEncoder.encode(KmaRequest.normalizeKey(key), "UTF-8");
     }
 
     /** Body with the HTTP status folded in: errors become Failures through AirRepository.items. */
-    private static String get(String url) throws IOException {
+    static String get(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setConnectTimeout(12000);
