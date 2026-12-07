@@ -780,7 +780,9 @@ public class ForecastActivity extends Activity {
         switcher.setBackground(sw);
         switcher.setPadding(dp(4), dp(4), dp(4), dp(4));
         String[] names = {"레이더", "위성", "낙뢰", "바람", "태풍"};
-        for (int i = 0; i < names.length; i++) {
+        // Shown order; the numbers stay the saved ones (0 radar, 1 satellite, 2 lightning, 3 wind, 4 typhoon).
+        int[] order = {0, 1, 3, 2, 4};
+        for (int i : order) {
             final int index = i;
             TextView b = new TextView(this);
             b.setText(names[i]);
