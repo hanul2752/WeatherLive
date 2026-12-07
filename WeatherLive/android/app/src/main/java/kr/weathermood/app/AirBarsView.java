@@ -79,7 +79,10 @@ final class AirBarsView extends View {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthSpec), Math.round(ITEMS.length * ROW * d));
+        // Rows spread out over a taller card so the page is filled.
+        int min = Math.round(ITEMS.length * ROW * d);
+        int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY ? Math.max(min, MeasureSpec.getSize(heightSpec)) : min;
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), Math.min(h, Math.round(min * 1.6f)));
     }
 
     @Override
@@ -89,7 +92,8 @@ final class AirBarsView extends View {
         float sp = getResources().getDisplayMetrics().scaledDensity;
         for (int r = 0; r < ITEMS.length; r++) {
             Item item = ITEMS[r];
-            float top = r * ROW * d;
+            float row = getHeight() / (float) ITEMS.length;
+            float top = r * row + (row - ROW * d) / 2;
             double v = value(air, item.field);
             int g = grade(item, v);
             text.setTextSize(16 * sp);

@@ -59,6 +59,10 @@ public class RenderPreviewTest {
             air.put("airError", System.getenv("AIR_ERROR"));
         }
         Files.write(AirRepository.file(app).toPath(), air.toString().getBytes(StandardCharsets.UTF_8));
+        // NATIONAL_JSON: a saved national.json for the map tab (otherwise none).
+        if (System.getenv("NATIONAL_JSON") != null) {
+            Files.copy(Paths.get(System.getenv("NATIONAL_JSON")), NationalRepository.file(app).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
         // TYPHOON_JSON: a saved typhoon.json to show (otherwise none).
         if (System.getenv("TYPHOON_JSON") != null) {
             Files.copy(Paths.get(System.getenv("TYPHOON_JSON")), TyphoonRepository.file(app).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);

@@ -49,12 +49,13 @@ final class NationalMapView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        KoreaMap f = new KoreaMap(getWidth(), getHeight());
+        KoreaMap f = new KoreaMap(getWidth(), getHeight(), 1.2f);
         f.drawOutline(canvas, outline, land, path);
         // Smaller cards on narrow screens such as a folded cover screen.
-        float k = Math.max(0.8f, Math.min(1.0f, getWidth() / (440 * d)));
+        // Cards grow with the map: larger on a tall phone screen or an unfolded one.
+        float k = Math.max(0.8f, Math.min(1.45f, Math.min(getWidth() / (330 * d), getHeight() / (480 * d))));
         float cw = 54 * d * k;
-        float ch = 64 * d * k;
+        float ch = 70 * d * k;
         float[][] pos = layout(f, cw, ch);
         float sp = getResources().getDisplayMetrics().scaledDensity * k;
         for (int i = 0; i < cities.size(); i++) {
@@ -67,13 +68,13 @@ final class NationalMapView extends View {
             text.setColor(HourlyChartView.TEXT);
             canvas.drawText(c.optString("name"), cx, top + 15 * d * k, text);
             WeatherIcon icon = icons.get(i);
-            int s = Math.round(24 * d * k);
+            int s = Math.round(30 * d * k);
             int iconTop = Math.round(top + 19 * d * k);
             icon.setBounds(Math.round(cx - s / 2f), iconTop, Math.round(cx + s / 2f), iconTop + s);
             icon.draw(canvas);
             text.setTextSize(15 * sp);
             text.setColor(0xFFF0D9A0);
-            canvas.drawText(c.has("temp") ? String.format(Locale.KOREA, "%.1f°", c.optDouble("temp")) : "-", cx, top + 59 * d * k, text);
+            canvas.drawText(c.has("temp") ? String.format(Locale.KOREA, "%.1f°", c.optDouble("temp")) : "-", cx, top + 65 * d * k, text);
         }
     }
 

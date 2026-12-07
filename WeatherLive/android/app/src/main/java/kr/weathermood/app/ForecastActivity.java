@@ -433,9 +433,12 @@ public class ForecastActivity extends Activity {
     }
 
     private View nationalPage() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(8), dp(12), dp(12));
+        content.setPadding(dp(8), dp(4), dp(8), dp(8));
+        scroll.addView(content);
         JSONObject data = NationalRepository.load(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -455,11 +458,22 @@ public class ForecastActivity extends Activity {
             TextView src = text("기상청 초단기실황·예보 · " + at + " 기준" + (error.isEmpty() ? "" : " · 일부 도시 실패: " + error), 12, MUTED);
             src.setPadding(dp(10), dp(4), dp(10), 0);
             card.addView(src);
-            content.addView(card, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            // The map takes the whole visible page; warnings and typhoons are below it, a scroll away.
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, dp(520));
+            content.addView(card, mlp);
+            scroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                int h = Math.max(dp(360), b - t - dp(12));
+                if (mlp.height != h) {
+                    mlp.height = h;
+                    card.post(card::requestLayout);
+                }
+            });
         }
-        content.addView(warningsCard(), new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+        wlp.topMargin = dp(8);
+        content.addView(warningsCard(), wlp);
         content.addView(typhoonCard(), new LinearLayout.LayoutParams(-1, -2));
-        return content;
+        return scroll;
     }
 
     /** Warnings in effect, a few lines; tap for the full text and the recent announcements. */
@@ -712,7 +726,7 @@ public class ForecastActivity extends Activity {
     private View mediaPage() {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(8), dp(12), dp(12));
+        content.setPadding(dp(8), dp(4), dp(8), dp(8));
         // Segmented pill: the selected item is gold, like the bottom menu.
         LinearLayout switcher = new LinearLayout(this);
         GradientDrawable sw = round(0xE6141E2C, 22);
@@ -805,7 +819,7 @@ public class ForecastActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(8), dp(12), dp(12));
+        content.setPadding(dp(8), dp(4), dp(8), dp(8));
         scroll.addView(content);
         JSONObject data = AirRepository.load(this, Places.active(this));
         JSONObject air = data != null ? data.optJSONObject("air") : null;
@@ -868,7 +882,7 @@ public class ForecastActivity extends Activity {
             card.setPadding(dp(4), dp(12), dp(4), dp(10));
             AirBarsView bars = new AirBarsView(this);
             bars.setAir(air);
-            card.addView(bars, new LinearLayout.LayoutParams(-1, -2));
+            card.addView(bars, new LinearLayout.LayoutParams(-1, 0, 1.0f));
             TextView legend = text("● 좋음  ● 보통  ● 나쁨  ● 매우나쁨   ·   기준: 환경부 대기환경기준\n자료: 한국환경공단 에어코리아 (실시간 자료는 미확정 측정값)", 12, MUTED);
             android.text.SpannableString span = new android.text.SpannableString(legend.getText());
             int at = 0;
@@ -880,8 +894,8 @@ public class ForecastActivity extends Activity {
             legend.setText(span);
             legend.setPadding(dp(12), dp(4), 0, 0);
             card.addView(legend);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+            lp.topMargin = dp(8);
             content.addView(card, lp);
         }
 
@@ -907,7 +921,7 @@ public class ForecastActivity extends Activity {
             uvCard.addView(text(PlaceName.admin(prefs) + " · 기상청 생활기상지수", 12, MUTED));
         }
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
-        ulp.topMargin = dp(10);
+        ulp.topMargin = dp(8);
         content.addView(uvCard, ulp);
         return scroll;
     }
@@ -917,7 +931,7 @@ public class ForecastActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(12), dp(8), dp(12), dp(12));
+        content.setPadding(dp(8), dp(4), dp(8), dp(8));
         scroll.addView(content);
         Places.Place active = Places.active(this);
         JSONObject weekly = WeeklyRepository.load(this, active);
@@ -926,7 +940,7 @@ public class ForecastActivity extends Activity {
         LinearLayout outlook = new LinearLayout(this);
         outlook.setOrientation(LinearLayout.VERTICAL);
         outlook.setBackground(round(CARD, 18));
-        outlook.setPadding(dp(16), dp(14), dp(16), dp(14));
+        outlook.setPadding(dp(14), dp(12), dp(14), dp(12));
         String text = weekly != null ? weekly.optString("outlook", "").trim() : "";
         if (text.isEmpty()) {
             text = weekly == null
@@ -951,11 +965,14 @@ public class ForecastActivity extends Activity {
             WeeklyChartView chart = new WeeklyChartView(this);
             chart.setDays(days, today);
             hs.addView(chart);
-            // Row titles stay put on the left while the days scroll.
+            hs.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, or, ob) -> chart.fit(r - l));
+            // Row titles stay put on the left while the days scroll; rows stretch to the card's height.
             LinearLayout table = new LinearLayout(this);
-            table.addView(new WeeklyChartView(this, true));
-            table.addView(hs, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            card.addView(table);
+            WeeklyChartView labels = new WeeklyChartView(this, true);
+            chart.setLabels(labels);
+            table.addView(labels, new LinearLayout.LayoutParams(-2, -1));
+            table.addView(hs, new LinearLayout.LayoutParams(0, -1, 1.0f));
+            card.addView(table, new LinearLayout.LayoutParams(-1, 0, 1.0f));
             StringBuilder source = new StringBuilder("기상청 단기예보");
             if (weekly != null && weekly.optString("tmFc").length() == 12) {
                 String tm = weekly.optString("tmFc");
@@ -967,8 +984,8 @@ public class ForecastActivity extends Activity {
             TextView src = text(source.toString(), 12, MUTED);
             src.setPadding(dp(10), dp(6), 0, 0);
             card.addView(src);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+            lp.topMargin = dp(8);
             content.addView(card, lp);
         }
         return scroll;
@@ -1544,7 +1561,7 @@ public class ForecastActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(8), dp(16), dp(12));
+        content.setPadding(dp(8), dp(4), dp(8), dp(8));
         scroll.addView(content);
         View typhoon = typhoonBanner();
         if (typhoon != null) {
@@ -1659,7 +1676,7 @@ public class ForecastActivity extends Activity {
 
         // Hourly card.
         LinearLayout card = glass(24);
-        card.setPadding(dp(12), dp(14), dp(12), dp(12));
+        card.setPadding(dp(6), dp(12), dp(6), dp(10));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
         cardLp.topMargin = dp(16);
         if (hours == null) {
@@ -1673,18 +1690,22 @@ public class ForecastActivity extends Activity {
             head.addView(text(TodayLogic.summary(hours, nowStamp), 13, SOFT), new LinearLayout.LayoutParams(0, -2, 1.0f));
             card.addView(head);
             // The whole hourly table (sky, temperature, rain, humidity and wind), on the page itself.
+            // Columns share the card's width and rows stretch to its height, so the table fills the screen.
             LinearLayout table = new LinearLayout(this);
-            table.addView(new HourlyChartView(this, true));
+            HourlyChartView labels = new HourlyChartView(this, true);
+            table.addView(labels, new LinearLayout.LayoutParams(-2, -1));
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             HourlyChartView chart = new HourlyChartView(this, false);
             chart.setHours(hours, nowStamp, KmaLogic.date(n));
+            chart.setLabels(labels);
             hs.addView(chart);
-            table.addView(hs, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            card.addView(table);
+            hs.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> chart.fit(r - l));
+            table.addView(hs, new LinearLayout.LayoutParams(0, -1, 1.0f));
+            card.addView(table, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+            cardLp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+            cardLp.topMargin = dp(12);
         }
-        // Spare height is shared out between the sections, so the page fills the screen.
-        content.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.0f));
         content.addView(card, cardLp);
 
         // Sun times and update time (refresh is the top-bar button).
@@ -1709,7 +1730,6 @@ public class ForecastActivity extends Activity {
             source.setPadding(0, dp(4), 0, 0);
             footRow.addView(source);
         }
-        content.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.0f));
         content.addView(footRow);
         if (active.here()) {
             String status = prefs.getString("weatherError", "");

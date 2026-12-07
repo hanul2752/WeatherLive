@@ -20,15 +20,23 @@ final class KoreaMap {
     private static List<double[][]> outline;
 
     final float scale;
+    /** Vertical scale: the same as scale unless the map may stretch to fill a tall frame. */
+    final float scaleY;
     final float offX;
     final float offY;
 
     KoreaMap(float w, float h) {
+        this(w, h, 1f);
+    }
+
+    /** stretch: how much taller than true shape the map may be drawn to fill a tall frame (1 = true shape). */
+    KoreaMap(float w, float h, float stretch) {
         double spanX = (LON1 - LON0) * KX;
         double spanY = LAT1 - LAT0;
         scale = (float) Math.min(w / spanX, h / spanY);
+        scaleY = (float) Math.max(scale, Math.min(h / spanY, scale * stretch));
         offX = (float) ((w - spanX * scale) / 2);
-        offY = (float) ((h - spanY * scale) / 2);
+        offY = (float) ((h - spanY * scaleY) / 2);
     }
 
     /**
@@ -56,7 +64,7 @@ final class KoreaMap {
     }
 
     float y(double lat) {
-        return offY + (float) ((LAT1 - lat) * scale);
+        return offY + (float) ((LAT1 - lat) * scaleY);
     }
 
     double lon(float x) {
@@ -64,7 +72,7 @@ final class KoreaMap {
     }
 
     double lat(float y) {
-        return LAT1 - (y - offY) / scale;
+        return LAT1 - (y - offY) / scaleY;
     }
 
     static synchronized List<double[][]> outline(Context context) {
