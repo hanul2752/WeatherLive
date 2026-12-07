@@ -32,8 +32,8 @@ final class LeafFlight {
      * gravity): chosen so even the slowest takes no more than about 17 s (petals)
      * or 20 s (leaves) to cross the screen.
      */
-    private static final float TAU0_LEAVES = 0.18f;
-    private static final float TAU0_PETALS = 0.11f;
+    private static final float TAU0_LEAVES = 0.3f;
+    private static final float TAU0_PETALS = 0.2f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
 
@@ -88,7 +88,7 @@ final class LeafFlight {
         }
         for (int i = 0; i < n; i++) {
             fly(i, t, dt);
-            keepInView(i, seeds);
+            keepInView(i, t, seeds);
         }
     }
 
@@ -112,8 +112,8 @@ final class LeafFlight {
             this.rest[i] = (s[3] - 0.5f) * 50.0f;
             this.generation[i] = 0;
             // Spread evenly over the screen (a low-discrepancy layout), so it is never bare.
-            this.x[i] = frac(0.5f + i * 0.7548777f) * (sceneWidth + 160.0f) - 80.0f;
-            this.y[i] = frac(0.5f + i * 0.5698403f) * (sceneHeight + 160.0f) - 80.0f;
+            this.x[i] = frac(0.5f + i * 0.7548777f) * (sceneWidth + 2.0f * margin(i)) - margin(i);
+            this.y[i] = frac(0.5f + i * 0.5698403f) * (sceneHeight + 2.0f * margin(i)) - margin(i);
             launch(i, s);
         }
         // Let them find their way of falling before anyone sees them.
@@ -215,38 +215,47 @@ final class LeafFlight {
     }
 
     /**
-     * The air at a point, scene units per second (x right, y down, z towards us):
-     * a breeze that wanders, and two trains of gusts that sweep across from the
-     * left, reaching each place a moment later.
+     * The air at a point, scene units per second (x right, y down, z towards us).
+     * Wind blows one way, as it does: from about 10 o'clock towards 4 o'clock
+     * (down and to the right), its heading wandering a little either side. It
+     * rises and falls, and two trains of gusts sweep across it from upwind,
+     * reaching each place a moment later.
      */
     private void wind(float px, float py, float t) {
         // How strong the wind is here and now: it rises and falls slowly (about
-        // every 30 to 60 s) and arrives from the left, from 0.4 to 1.6 times its
-        // usual strength. Everything the air does below scales with it, and since
-        // the air pushes a leaf with the square of their speed difference, a
-        // stronger wind makes it rock and turn faster and carries it farther.
-        float lag = px / 140.0f;
+        // every 30 to 60 s), from 0.4 to 1.6 times its usual strength. Since the
+        // air pushes a leaf with the square of their speed difference, a stronger
+        // wind makes it rock and turn faster and carries it farther.
+        float lag = (px * WIND_COS + py * WIND_SIN) / 140.0f;
         double a = 0.5d + 0.5d * Math.sin(0.13d * (t - lag) + 0.8d);
         double b = 0.5d + 0.5d * Math.sin(0.071d * (t - lag) + 2.3d);
         float strength = (float) (0.4d + 1.2d * (0.6d * a * a + 0.4d * b));
-        float breeze = strength * (15.0f + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f));
         float g1 = gust(t - lag, 23.0f, 4.0f);
         float g2 = gust(t - lag, 37.0f, 17.0f);
         // Small eddies in the flow, quicker and stronger when the wind is up.
         float eddy = strength * strength;
-        float along = breeze + strength * (25.0f * g1 + 16.0f * g2)
+        float along = strength * (WIND_BASE + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f))
+                + strength * (25.0f * g1 + 16.0f * g2)
                 + eddy * 5.0f * (float) Math.sin(3.1f * t + px * 0.031f + py * 0.017f);
-        this.air[0] = along;
+        // The heading wanders slowly, about 10 degrees either side.
+        float veer = 0.17f * (float) Math.sin(0.11f * t + 1.3f) + 0.06f * (float) Math.sin(0.53f * t + px * 0.004f);
+        float c = WIND_COS - WIND_SIN * veer;
+        float sn = WIND_SIN + WIND_COS * veer;
         // Turbulence across the flow: zero on average and about a quarter as strong
-        // as the wind itself (as in air near the ground), so the air sways a leaf up
-        // and down a little but never holds it up.
-        float gusty = Math.abs(along);
-        this.air[1] = gusty * TURB_UP * (0.55f * (float) Math.sin(0.45f * t + px * 0.011f)
+        // as the wind itself (as in air near the ground), so the air sways a leaf
+        // a little but never holds it up.
+        float across = along * TURB_UP * (0.55f * (float) Math.sin(0.45f * t + px * 0.011f)
                 + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
-        this.air[2] = gusty * TURB_SIDE * (0.65f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
+        this.air[0] = along * c - across * sn;
+        this.air[1] = along * sn + across * c;
+        this.air[2] = along * TURB_SIDE * (0.65f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
                 + 0.35f * (float) Math.sin(2.7f * t + py * 0.019f + 1.0f));
     }
 
+    /** The wind's mean heading: 30 degrees below level, towards the right (from 10 o'clock). */
+    private static final float WIND_COS = (float) Math.cos(Math.toRadians(30.0d));
+    private static final float WIND_SIN = (float) Math.sin(Math.toRadians(30.0d));
+    private static final float WIND_BASE = 50.0f;
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
 
@@ -257,25 +266,87 @@ final class LeafFlight {
         return (float) Math.pow(p * p, 4.0d);
     }
 
-    /** Off the bottom: a new leaf above the top. Off a side: back in from the other side. */
-    private void keepInView(int i, float[][] seeds) {
-        if (this.y[i] > this.height + 90.0f) {
+    /**
+     * Off the bottom or the downwind side (or blown far back): a new leaf comes in
+     * from upwind, over the top or the left edge, where the others are fewest, so
+     * the screen is evenly filled and never bare in places.
+     */
+    private void keepInView(int i, float t, float[][] seeds) {
+        float m = margin(i);
+        if (this.y[i] > this.height + m || this.x[i] > this.width + m
+                || this.x[i] < -m - 5.0f || this.y[i] < -m - 170.0f) {
             this.spawned++;
             this.generation[i]++;
-            this.y[i] = -90.0f;
-            this.x[i] = frac(0.5f + this.spawned * 0.7548777f + i * 0.3247f) * (this.width + 160.0f) - 80.0f;
+            enterUpwind(i);
             launch(i, seeds[i & 255]);
-        } else if (this.y[i] < -260.0f) {
-            // Blown far up and away: it comes back from below the top edge as another leaf.
-            this.generation[i]++;
-            this.y[i] = -90.0f;
+            // It has come from upwind, so it is already falling and drifting the way
+            // the air takes it: let it find that before it comes into view.
+            float keepX = this.x[i];
+            float keepY = this.y[i];
+            for (int k = 0; k < 40; k++) {
+                fly(i, t - 2.0f + k * 0.05f, 0.05f);
+                this.x[i] = keepX;
+                this.y[i] = keepY;
+            }
         }
-        float span = this.width + 200.0f;
-        if (this.x[i] > this.width + 100.0f) {
-            this.x[i] -= span;
-        } else if (this.x[i] < -100.0f) {
-            this.x[i] += span;
+    }
+
+    /** Just off screen for leaf i: a little more than half its drawn size, turned any way. */
+    private float margin(int i) {
+        return this.baseSize[i] * 1.1f;
+    }
+    /** The way they drift on the whole (from straight down, towards the right), in radians. */
+    private static final float DRIFT = 0.55f;
+    /** How fast they come down the screen on the whole, scene units per second. */
+    private static final float TYPICAL_SPEED = 100.0f;
+
+    /**
+     * Picks, from a few places along the upwind edges, the one farthest from every
+     * other leaf. Places are spread evenly across the way the leaves drift, so
+     * each strip of the screen gets its share.
+     */
+    private void enterUpwind(int i) {
+        float c = (float) Math.cos(DRIFT);
+        float sn = (float) Math.sin(DRIFT);
+        float m = margin(i);
+        float uMin = -m * c - (this.height + m) * sn;
+        float uMax = (this.width + m) * c + m * sn;
+        float bestX = 0.0f;
+        float bestY = -m;
+        float best = -1.0f;
+        for (int k = 0; k < 16; k++) {
+            float u = uMin + frac(this.spawned * 0.618034f + k * 0.7548777f + i * 0.3247f) * (uMax - uMin);
+            float ex = (u - m * sn) / c;
+            float ey = -m;
+            if (ex < -m) {
+                ex = -m;
+                ey = (-m * c - u) / sn;
+            }
+            // Judged over the next few seconds, against where the others will be by
+            // then (each carried on as it is going now), so it fills a gap that stays.
+            float near = Float.MAX_VALUE;
+            for (int q = 1; q <= 3; q++) {
+                float ahead = q * 1.5f;
+                float sx = ex + sn * TYPICAL_SPEED * ahead;
+                float sy = ey + c * TYPICAL_SPEED * ahead;
+                for (int j = 0; j < this.count; j++) {
+                    if (j == i) {
+                        continue;
+                    }
+                    float sj = this.half[j] / this.tau[j] * ahead;
+                    float dx = this.x[j] + this.u[j] * sj - sx;
+                    float dy = this.y[j] - this.v[j] * sj - sy;
+                    near = Math.min(near, dx * dx + dy * dy);
+                }
+            }
+            if (near > best) {
+                best = near;
+                bestX = ex;
+                bestY = ey;
+            }
         }
+        this.x[i] = bestX;
+        this.y[i] = bestY;
     }
 
     /** Where leaf i is now, for drawing. */
