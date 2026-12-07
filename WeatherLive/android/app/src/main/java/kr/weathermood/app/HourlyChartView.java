@@ -25,11 +25,11 @@ final class HourlyChartView extends View {
     static final int RAIN = 0xFFE3C35A;
     static final int LINE = 0xFF9DB8E0;
     /** Text sizes (sp) shared with the weekly table: row titles, units under them, values. */
-    static final float LABEL = 12, UNIT = 10, VALUE = 13;
+    static final float LABEL = 14, UNIT = 11, VALUE = 16;
     private static final String[] DAYS = {"월", "화", "수", "목", "금", "토", "일"};
     private static final String[] DIRS = {"북", "북동", "동", "남동", "남", "남서", "서", "북서"};
     // Row tops in dp.
-    private static final float DATE = 0, TIME = 36, ICON = 70, SKY = 112, GRAPH = 138, POP = 214, PCP = 244, REH = 274, WSD = 304, VEC = 334, END = 364;
+    private static final float DATE = 0, TIME = 36, ICON = 70, SKY = 112, GRAPH = 138, POP = 214, PCP = 248, REH = 282, WSD = 316, VEC = 350, END = 382;
 
     private final boolean labels;
     private final float d;
@@ -116,19 +116,19 @@ final class HourlyChartView extends View {
             int s = Math.round(30 * d);
             icon.setBounds(Math.round(cx - s / 2f), Math.round((ICON + 4) * d), Math.round(cx + s / 2f), Math.round((ICON + 4) * d) + s);
             icon.draw(canvas);
-            draw(canvas, ForecastRepository.describe(h), cx, (SKY + 16) * d, VALUE, TEXT, fit);
+            draw(canvas, ForecastRepository.describe(h), cx, (SKY + 18) * d, VALUE, TEXT, fit);
             float y = tempY((float) h.optDouble("TMP"));
             if (i == 0) {
                 path.moveTo(cx, y);
             } else {
                 path.lineTo(cx, y);
             }
-            draw(canvas, Math.round(h.optDouble("TMP")) + "°", cx, y - 8 * d, 17, LINE, fit);
-            draw(canvas, h.optInt("POP") + "%", cx, (POP + 20) * d, VALUE, RAIN, fit);
-            draw(canvas, amount(h.optString("PCP")), cx, (PCP + 20) * d, VALUE, TEXT, fit);
-            draw(canvas, h.has("REH") ? h.optInt("REH") + "%" : "-", cx, (REH + 20) * d, VALUE, TEXT, fit);
-            draw(canvas, h.has("WSD") ? String.format(Locale.KOREA, "%.1f", h.optDouble("WSD")) : "-", cx, (WSD + 20) * d, VALUE, TEXT, fit);
-            draw(canvas, h.has("VEC") ? direction(h.optDouble("VEC")) : "-", cx, (VEC + 20) * d, VALUE, TEXT, fit);
+            draw(canvas, Math.round(h.optDouble("TMP")) + "°", cx, y - 8 * d, 18, LINE, fit);
+            draw(canvas, h.optInt("POP") + "%", cx, (POP + 23) * d, VALUE, RAIN, fit);
+            draw(canvas, amount(h.optString("PCP")), cx, (PCP + 23) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("REH") ? h.optInt("REH") + "%" : "-", cx, (REH + 23) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("WSD") ? String.format(Locale.KOREA, "%.1f", h.optDouble("WSD")) : "-", cx, (WSD + 23) * d, VALUE, TEXT, fit);
+            draw(canvas, h.has("VEC") ? direction(h.optDouble("VEC")) : "-", cx, (VEC + 23) * d, VALUE, TEXT, fit);
         }
         canvas.drawPath(path, line);
         for (int i = 0; i < hours.size(); i++) {
@@ -143,17 +143,17 @@ final class HourlyChartView extends View {
         draw(canvas, "시간", cx, (TIME + 21) * d, LABEL, MUTED, fit);
         draw(canvas, "날씨", cx, (ICON + 24) * d, LABEL, MUTED, fit);
         draw(canvas, "기온", cx, (GRAPH + POP) / 2 * d, LABEL, MUTED, fit);
-        draw(canvas, "강수확률", cx, (POP + 20) * d, LABEL, MUTED, fit);
+        draw(canvas, "강수확률", cx, (POP + 23) * d, LABEL, MUTED, fit);
         drawUnit(canvas, "강수량", "mm", cx, PCP, fit);
-        draw(canvas, "습도", cx, (REH + 20) * d, LABEL, MUTED, fit);
+        draw(canvas, "습도", cx, (REH + 23) * d, LABEL, MUTED, fit);
         drawUnit(canvas, "풍속", "m/s", cx, WSD, fit);
-        draw(canvas, "풍향", cx, (VEC + 20) * d, LABEL, MUTED, fit);
+        draw(canvas, "풍향", cx, (VEC + 23) * d, LABEL, MUTED, fit);
     }
 
     /** A row title with its unit under it, so the values need no unit. */
     private void drawUnit(Canvas canvas, String name, String unit, float cx, float row, float fit) {
-        draw(canvas, name, cx, (row + 13) * d, LABEL, MUTED, fit);
-        draw(canvas, unit, cx, (row + 25) * d, UNIT, MUTED, fit);
+        draw(canvas, name, cx, (row + 15) * d, LABEL, MUTED, fit);
+        draw(canvas, unit, cx, (row + 29) * d, UNIT, MUTED, fit);
     }
 
     private void drawDate(Canvas canvas, float cx, String date) {

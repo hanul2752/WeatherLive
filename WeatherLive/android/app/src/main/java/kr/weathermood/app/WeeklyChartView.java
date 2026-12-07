@@ -18,7 +18,7 @@ final class WeeklyChartView extends View {
     private static final int LOW = HourlyChartView.LINE;
     private static final String[] NAMES = {"월", "화", "수", "목", "금", "토", "일"};
     // Row tops in dp.
-    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 118, GRAPH = 138, PCP = 240, REH = 272, WSD = 304, VEC = 336, END = 366;
+    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 118, GRAPH = 138, PCP = 240, REH = 276, WSD = 312, VEC = 348, END = 382;
 
     private final float d;
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -79,7 +79,7 @@ final class WeeklyChartView extends View {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         if (labels) {
-            setMeasuredDimension(Math.round(50 * d), Math.round(END * d));
+            setMeasuredDimension(Math.round(58 * d), Math.round(END * d));
             return;
         }
         setMeasuredDimension(Math.round(Math.max(1, days.size()) * columnWidth()), Math.round(END * d));
@@ -88,14 +88,14 @@ final class WeeklyChartView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (labels) {
-            float lx = 25 * d;
-            float fit = 48 * d;
-            draw(canvas, "강수확률", lx, (POP + 14) * d, HourlyChartView.LABEL, MUTED, fit);
+            float lx = 29 * d;
+            float fit = 56 * d;
+            draw(canvas, "강수확률", lx, (POP + 15) * d, HourlyChartView.LABEL, MUTED, fit);
             draw(canvas, "기온", lx, ((GRAPH + 30) + (PCP - 34)) / 2 * d, HourlyChartView.LABEL, MUTED, fit);
             drawUnit(canvas, "강수량", "mm", lx, PCP, fit);
-            draw(canvas, "습도", lx, (REH + 19) * d, HourlyChartView.LABEL, MUTED, fit);
+            draw(canvas, "습도", lx, (REH + 24) * d, HourlyChartView.LABEL, MUTED, fit);
             drawUnit(canvas, "풍속", "m/s", lx, WSD, fit);
-            draw(canvas, "풍향", lx, (VEC + 19) * d, HourlyChartView.LABEL, MUTED, fit);
+            draw(canvas, "풍향", lx, (VEC + 24) * d, HourlyChartView.LABEL, MUTED, fit);
             return;
         }
         float cw = columnWidth();
@@ -114,7 +114,7 @@ final class WeeklyChartView extends View {
             draw(canvas, label + " " + name, cx, (DATE + 20) * d, 16, dayColor);
             for (int half = 0; half < 2; half++) {
                 float hx = x0 + cw * (half == 0 ? 0.27f : 0.73f);
-                draw(canvas, half == 0 ? "오전" : "오후", hx, (HALF + 16) * d, 12, MUTED);
+                draw(canvas, half == 0 ? "오전" : "오후", hx, (HALF + 16) * d, 14, MUTED);
                 WeatherIcon icon = icons.get(i)[half];
                 int s = Math.round(32 * d);
                 icon.setBounds(Math.round(hx - s / 2f), Math.round(ICON * d), Math.round(hx + s / 2f), Math.round(ICON * d) + s);
@@ -122,12 +122,12 @@ final class WeeklyChartView extends View {
                 String sky = half == 0 ? day.amText : day.pmText;
                 drawSky(canvas, sky, hx, (SKY + 12) * d);
                 int pop = half == 0 ? day.amPop : day.pmPop;
-                draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 14) * d, HourlyChartView.VALUE, RAIN, cw * 0.44f);
+                draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 15) * d, HourlyChartView.VALUE, RAIN, cw * 0.44f);
                 boolean am = half == 0;
-                draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
-                draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 19) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 24) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 24) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 24) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
+                draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 24) * d, HourlyChartView.VALUE, TEXT, cw * 0.44f);
             }
         }
         drawLine(canvas, true);
@@ -153,7 +153,7 @@ final class WeeklyChartView extends View {
                 path.lineTo(cx, y);
             }
             canvas.drawCircle(cx, y, 3 * d, dot);
-            draw(canvas, Math.round(t) + "°", cx, high ? y - 9 * d : y + 22 * d, 17, high ? HIGH : LOW);
+            draw(canvas, Math.round(t) + "°", cx, high ? y - 9 * d : y + 24 * d, 18, high ? HIGH : LOW);
         }
         canvas.drawPath(path, line);
     }
@@ -169,8 +169,8 @@ final class WeeklyChartView extends View {
 
     /** A row title with its unit under it, so the values need no unit. */
     private void drawUnit(Canvas canvas, String name, String unit, float cx, float row, float fit) {
-        draw(canvas, name, cx, (row + 13) * d, HourlyChartView.LABEL, MUTED, fit);
-        draw(canvas, unit, cx, (row + 25) * d, HourlyChartView.UNIT, MUTED, fit);
+        draw(canvas, name, cx, (row + 16) * d, HourlyChartView.LABEL, MUTED, fit);
+        draw(canvas, unit, cx, (row + 30) * d, HourlyChartView.UNIT, MUTED, fit);
     }
 
     /** "-" where the forecast gives nothing (the mid-term days). */
@@ -181,15 +181,15 @@ final class WeeklyChartView extends View {
     /** Sky text, split in two lines when long ("흐리고 한때 비"). */
     private void drawSky(Canvas canvas, String s, float x, float y) {
         if (s.length() <= 5) {
-            draw(canvas, s, x, y, 12, TEXT);
+            draw(canvas, s, x, y, 14, TEXT);
             return;
         }
         int cut = s.indexOf(' ');
         if (cut < 0) {
             cut = s.length() / 2;
         }
-        draw(canvas, s.substring(0, cut).trim(), x, y - 7 * d, 11, TEXT);
-        draw(canvas, s.substring(cut).trim(), x, y + 7 * d, 11, TEXT);
+        draw(canvas, s.substring(0, cut).trim(), x, y - 8 * d, 13, TEXT);
+        draw(canvas, s.substring(cut).trim(), x, y + 8 * d, 13, TEXT);
     }
 
     /** As draw, but smaller when it would be wider than maxWidth (half a day's column). */
