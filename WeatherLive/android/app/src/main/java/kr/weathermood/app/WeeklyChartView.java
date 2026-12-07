@@ -131,12 +131,17 @@ final class WeeklyChartView extends View {
             return;
         }
         float cw = columnWidth;
+        // From the first mid-term day on there is no amount, humidity or wind: one note instead of dashes.
+        int noDetail = days.size();
+        while (noDetail > 0 && !hasDetail(days.get(noDetail - 1))) {
+            noDetail--;
+        }
         for (int i = 0; i < days.size(); i++) {
             WeeklyDays.Day day = days.get(i);
             float x0 = i * cw;
             float cx = x0 + cw / 2;
             if (i > 0) {
-                canvas.drawLine(x0, 4 * d, x0, (END - 4) * v, divider);
+                canvas.drawLine(x0, 4 * d, x0, (i > noDetail ? PCP - 2 : END - 4) * v, divider);
             }
             canvas.drawLine(x0, (PCP - 2) * v, x0 + cw, (PCP - 2) * v, divider);
             long offset = day.date.toEpochDay() - today.toEpochDay();
@@ -157,11 +162,17 @@ final class WeeklyChartView extends View {
                 int pop = half == 0 ? day.amPop : day.pmPop;
                 draw(canvas, pop >= 0 ? pop + "%" : "", hx, (POP + 15) * v, HourlyChartView.VALUE, RAIN, cw * 0.44f);
                 boolean am = half == 0;
+                if (i >= noDetail) {
+                    continue;
+                }
                 draw(canvas, or(am ? day.amAmount : day.pmAmount), hx, (PCP + 24) * v, HourlyChartView.VALUE, TEXT, cw * 0.44f);
                 draw(canvas, or(am ? day.amHumidity : day.pmHumidity), hx, (REH + 24) * v, HourlyChartView.VALUE, TEXT, cw * 0.44f);
                 draw(canvas, or(am ? day.amWind : day.pmWind).replace("m/s", ""), hx, (WSD + 24) * v, HourlyChartView.VALUE, TEXT, cw * 0.44f);
                 draw(canvas, or(am ? day.amDirection : day.pmDirection), hx, (VEC + 24) * v, HourlyChartView.VALUE, TEXT, cw * 0.44f);
             }
+        }
+        if (noDetail < days.size()) {
+            drawNoDetail(canvas, noDetail * cw, days.size() * cw);
         }
         drawLine(canvas, true);
         drawLine(canvas, false);
@@ -204,6 +215,26 @@ final class WeeklyChartView extends View {
     private void drawUnit(Canvas canvas, String name, String unit, float cx, float row, float fit) {
         draw(canvas, name, cx, (row + 16) * v, HourlyChartView.LABEL, MUTED, fit);
         draw(canvas, unit, cx, (row + 30) * v, HourlyChartView.UNIT, MUTED, fit);
+    }
+
+    private static boolean hasDetail(WeeklyDays.Day day) {
+        return !or(day.amAmount).equals("-") || !or(day.pmAmount).equals("-") || !or(day.amHumidity).equals("-")
+                || !or(day.pmHumidity).equals("-") || !or(day.amWind).equals("-") || !or(day.pmWind).equals("-");
+    }
+
+    /** The note over the detail rows of the mid-term days, at the start of their span. */
+    private void drawNoDetail(Canvas canvas, float from, float to) {
+        float width = to - from - 24 * d;
+        String[] lines = width > 220 * d ? new String[]{"중기예보에는", "강수량·습도·바람 정보가 없어요"}
+                : new String[]{"중기예보에는", "강수량·습도·", "바람 정보가 없어요"};
+        float mid = (PCP + END) / 2f * v;
+        float gap = 24 * d * kt;
+        text.setTextAlign(Paint.Align.LEFT);
+        for (int k = 0; k < lines.length; k++) {
+            float y = mid + (k - (lines.length - 1) / 2f) * gap + 6 * d * kt;
+            draw(canvas, lines[k], from + 14 * d, y, HourlyChartView.LABEL, MUTED, width);
+        }
+        text.setTextAlign(Paint.Align.CENTER);
     }
 
     /** "-" where the forecast gives nothing (the mid-term days). */
