@@ -3,12 +3,12 @@
 개인 수입·지출, 주식투자, 자산·부채를 함께 관리하는 Android 앱입니다. 화면 디자인은 **C안(달력 다이어리형)** 입니다.
 데이터는 휴대폰 안에만 저장되고, 키움증권 조회만 인터넷을 씁니다.
 
-- 설치 파일: `dist/가계부-1.2.10.apk` (Android 8.0 이상)
+- 설치 파일: 저장소에는 APK를 올리지 않습니다. `ledger/`가 바뀌어 푸시되면 GitHub Actions(`ledger-apk`)가 빌드해 **1일 동안만** 보관합니다(Actions > 해당 실행 > Artifacts에서 zip으로 받기). Android 8.0 이상
 - 구조: 화면은 HTML/JS(`app/src/main/assets`), 휴대폰 기능은 Java 네이티브(`app/src/main/java`)로 연결한 WebView 앱. 외부 라이브러리는 캡처 글자 인식용 Google ML Kit(한국어, 기기 안에서 처리) 하나뿐. 크기 약 23MB (휴대폰 ARM용만 포함, PC 에뮬레이터(x86)에서는 캡처 인식 불가).
 
 ## 설치 방법 (휴대폰)
 
-1. `가계부-1.2.10.apk`를 휴대폰으로 옮깁니다 (카카오톡 나에게 보내기, 구글 드라이브, USB 등).
+1. 받은 APK(`가계부-버전.apk`)를 휴대폰으로 옮깁니다 (카카오톡 나에게 보내기, 구글 드라이브, USB 등).
 2. 파일을 눌러 설치합니다. "출처를 알 수 없는 앱" 경고가 나오면 해당 앱(내 파일, 크롬 등)의 설치를 허용합니다.
 3. Play 프로텍트 경고가 나오면 "무시하고 설치"를 고릅니다. 개인용 디버그 키로 서명돼 있어서 나오는 경고입니다.
 4. 처음 실행 후 설정에서 다음을 켜 주세요.
@@ -32,6 +32,10 @@ echo "sdk.dir=/Android/SDK/경로" > local.properties   # Windows 예: sdk.dir=C
 결과물: `app/build/outputs/apk/release/app-release.apk`. Android Studio에서는 `ledger` 폴더를 열고 Build > Build APK를 누르면 됩니다.
 
 정식 배포용 서명 키를 쓰려면 `app/build.gradle`의 `signingConfig signingConfigs.debug`를 자신의 키 설정으로 바꾸세요. **서명 키가 바뀌면 기존 앱 위에 업데이트 설치가 안 되므로** 먼저 백업 파일을 저장한 뒤 지우고 새로 설치해 복원하세요.
+
+## 자동 빌드 (GitHub Actions)
+
+`.github/workflows/ledger-apk.yml`: 로직 테스트(파서·계산·가져오기) → APK 빌드 → Artifact로 1일 보관 후 자동 삭제. 휴대폰에 설치된 앱 위에 업데이트하려면 같은 서명 키가 필요해서, 서명 키를 저장소 Secret `LEDGER_KEYSTORE_B64`(base64)로 넣어 둡니다. 키가 바뀌면 기존 앱에 덮어 설치가 안 되니 키 파일을 따로 보관하세요.
 
 ## 테스트 실행
 
@@ -121,8 +125,7 @@ ledger/
 ├─ app/src/main/assets/   index.html, css/app.css, js/{core,parser,xlsx,import,app}.js, fonts/(주아·고운돋움, OFL)
 ├─ app/src/main/java/com/sw/ledger/  MainActivity(브리지), SmsReceiver, NotiListener, LedgerWidget, Store
 ├─ app/src/main/res/      아이콘, 위젯, 테마
-├─ tests/                 parser / core / import / e2e 테스트
-└─ dist/가계부-1.2.10.apk
+└─ tests/                 parser / core / import / e2e 테스트
 ```
 
 ## 제외·보류

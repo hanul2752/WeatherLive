@@ -1,0 +1,63 @@
+# 가계부 APK 자동 빌드: ledger/ 가 바뀌어 푸시되면 빌드하고, 결과 APK는 1일만 보관 후 자동 삭제
+name: ledger-apk
+
+on:
+  push:
+    paths:
+      - 'ledger/**'
+      - '.github/workflows/ledger-apk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ledger-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ledger
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 로직 테스트 (파서·계산·가져오기)
+        run: |
+          node tests/parser.test.js
+          node tests/core.test.js
+          node tests/import.test.js
+
+      # 휴대폰에 설치된 앱과 같은 서명 키로 서명해야 덮어 설치(업데이트)가 됨
+      - name: 서명 키 준비
+        env:
+          LEDGER_KEYSTORE_B64: ${{ secrets.LEDGER_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$LEDGER_KEYSTORE_B64" ]; then echo "LEDGER_KEYSTORE_B64 secret이 없습니다"; exit 1; fi
+          mkdir -p ~/.android
+          echo "$LEDGER_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
+      - name: APK 빌드
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -q
+          VER=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/가계부-$VER.apk"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledger-apk-${{ env.VER }}
+          path: ledger/out/*.apk
+          retention-days: 1
+          if-no-files-found: error
