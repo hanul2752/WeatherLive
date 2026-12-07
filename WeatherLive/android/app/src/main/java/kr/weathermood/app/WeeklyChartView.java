@@ -18,7 +18,7 @@ final class WeeklyChartView extends View {
     private static final int LOW = HourlyChartView.LINE;
     private static final String[] NAMES = {"월", "화", "수", "목", "금", "토", "일"};
     // Row tops in dp.
-    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 118, GRAPH = 138, PCP = 272, REH = 304, WSD = 336, VEC = 368, END = 398;
+    private static final float DATE = 0, HALF = 30, ICON = 52, SKY = 92, POP = 118, GRAPH = 138, PCP = 240, REH = 272, WSD = 304, VEC = 336, END = 366;
 
     private final float d;
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
