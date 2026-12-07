@@ -29,11 +29,11 @@ final class LeafFlight {
     private static final float ADDED_MASS = 0.785f;
     /**
      * Plate time unit for a half-chord of 18 scene units, in seconds (like setting
-     * gravity): chosen so even the slowest takes no more than about 17 s (petals)
-     * or 20 s (leaves) to cross the screen.
+     * gravity): chosen so nearly all fall down the screen in 5 to 10 s, very few
+     * taking more than 12 s.
      */
-    private static final float TAU0_LEAVES = 0.28f;
-    private static final float TAU0_PETALS = 0.16f;
+    private static final float TAU0_LEAVES = 0.18f;
+    private static final float TAU0_PETALS = 0.13f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
 
@@ -223,13 +223,13 @@ final class LeafFlight {
      */
     private void wind(float px, float py, float t) {
         // How strong the wind is here and now: it rises and falls slowly (about
-        // every 30 to 60 s), from 0.4 to 1.6 times its usual strength. Since the
+        // every 30 to 60 s), from 0.8 to 1.2 times its usual strength. Since the
         // air pushes a leaf with the square of their speed difference, a stronger
         // wind makes it rock and turn faster and carries it farther.
         float lag = (px * WIND_COS + py * WIND_SIN) / 140.0f;
         double a = 0.5d + 0.5d * Math.sin(0.13d * (t - lag) + 0.8d);
         double b = 0.5d + 0.5d * Math.sin(0.071d * (t - lag) + 2.3d);
-        float strength = (float) (0.4d + 1.2d * (0.6d * a * a + 0.4d * b));
+        float strength = (float) (0.8d + 0.4d * (0.6d * a * a + 0.4d * b));
         float g1 = gust(t - lag, 23.0f, 4.0f);
         float g2 = gust(t - lag, 37.0f, 17.0f);
         // Small eddies in the flow, quicker and stronger when the wind is up.
@@ -255,7 +255,7 @@ final class LeafFlight {
     /** The wind's mean heading: 30 degrees below level, towards the right (from 10 o'clock). */
     private static final float WIND_COS = (float) Math.cos(Math.toRadians(30.0d));
     private static final float WIND_SIN = (float) Math.sin(Math.toRadians(30.0d));
-    private static final float WIND_BASE = 50.0f;
+    private static final float WIND_BASE = 90.0f;
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
 
