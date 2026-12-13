@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
+        </intent>
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService"/>
+        </intent>
+    </queries>
+    <application
+        android:theme="@style/AppTheme"
+        android:label="@string/app_name"
+        android:icon="@mipmap/app_launcher"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false"
+        android:roundIcon="@mipmap/app_launcher"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <receiver
+            android:name="kr.weathermood.app.UmbrellaReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$ClockNow"
+            android:label="4×1 시계+현재"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_clock_now" />
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$Days"
+            android:label="4×1 주간"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_days" />
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$ClockDays"
+            android:label="4×2 시계+주간"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_clock_days" />
+        </receiver>
+        <service
+            android:name="kr.weathermood.app.WidgetListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$Small"
+            android:label="2×1 현재"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small" />
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$Medium"
+            android:label="4×1 시간별"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_medium" />
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.WidgetProvider$Large"
+            android:label="4×2 시계+시간별"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_large" />
+        </receiver>
+        <receiver
+            android:name="kr.weathermood.app.UpdateReceiver"
+            android:exported="false"/>
+        <activity
+            android:name="kr.weathermood.app.ForecastActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="kr.weathermood.app.MainActivity"
+            android:exported="true"
+            android:enableOnBackInvokedCallback="true">
+        </activity>
+        <activity
+            android:name="kr.weathermood.app.WallpaperSetupActivity"
+            android:exported="false"/>
+        <activity
+            android:name="kr.weathermood.app.LockScreenSettingsActivity"
+            android:exported="false"/>
+        <service
+            android:name="kr.weathermood.app.WallpaperSessionService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse|location">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled live wallpaper effects session persists across activity closure until explicit OFF. Samples location briefly on unlock. No overlay or foreground app monitoring."/>
+        </service>
+        <service
+            android:name="kr.weathermood.app.HomeEffectsService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse|location">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled transparent decorative weather effects on the current home screen; preserves the existing wallpaper and uses on-device foreground-app events solely to hide effects outside the launcher."/>
+        </service>
+        <service
+            android:label="날씨결 · 홈·잠금화면 효과"
+            android:name="kr.weathermood.app.MoodWallpaperService"
+            android:permission="android.permission.BIND_WALLPAPER"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/mood_wallpaper"/>
+        </service>
+        <service
+            android:label="날씨결 · 잠금화면 전용"
+            android:name="kr.weathermood.app.LockEffectsWallpaperService"
+            android:permission="android.permission.BIND_WALLPAPER"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/lock_wallpaper"/>
+        </service>
+    </application>
+</manifest>

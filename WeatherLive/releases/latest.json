@@ -1,0 +1,7 @@
+{
+  "versionCode": 187,
+  "versionName": "1.8.5",
+  "apk": "WeatherLive-1.8.5.apk",
+  "sha256": "e64e2288d58736e105c6b202a6d02f23fb9b127e03da3f8979de97c4d8f79020",
+  "notes": "영상 메뉴에 태풍 경로 그림 추가, 메뉴 순서를 레이더·위성·바람·낙뢰·태풍으로"
+}
