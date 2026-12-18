@@ -48,6 +48,32 @@
   도구: `WeatherLive/tools/glass_preview/glass_preview.py` (사용법은 파일 맨 위 설명, 화면용 하늘 이미지 `sky.jpg` 포함).
   배경 사진은 사용자 사진을 쓰고, 가족사진은 저장소에 올리지 않는다.
 - 사용자가 폰 영상을 보내면 ffmpeg로 프레임을 뽑아 분석.
+- `RenderPreviewTest` 환경변수: `PREVIEW_DIR`(그림 저장 폴더), `LIVE_DIR`(예보 자료 폴더 →
+  `WeatherLive/tools/preview_data`), `TYPHOON_JSON`, `NATIONAL_JSON`(예시 자료 파일), `FONT_SCALE`, `QUALIFIERS`.
+  예: `PREVIEW_DIR=/tmp/p LIVE_DIR=…/tools/preview_data NATIONAL_JSON=…/national.json ./gradlew -q cleanTestDirectReleaseUnitTest testDirectReleaseUnitTest --tests '*RenderPreviewTest.renderTabs'`
+  - 같은 시험을 다시 돌릴 때는 `cleanTestDirectReleaseUnitTest`를 앞에 붙인다(안 그러면 건너뜀).
+  - `LIVE_DIR`를 준 채 전체 시험을 돌리면 `LiveResponseTest`가 실패한다. 전체 시험은 환경변수 없이.
+  - 예시 태풍·전국 자료는 `fetchedAt`이 30분 넘게 지나면 앱이 새로 받으려다 덮어쓴다. 시험 직전에 현재 시각으로 바꿀 것.
+  - 태풍 경로 그림 시험: `typhoon_sample.json`의 그림 주소가 `http://127.0.0.1:8765/typ_test.png`.
+    `preview_data`에서 `python3 -m http.server 8765 --bind 127.0.0.1`을 띄우고 renderMedia를 돌린다.
+    (서버 끌 때 `pkill -f`는 쓰지 말 것: 명령줄이 걸려 시험 셸까지 죽는다. PID로 끈다.)
+  - 주간 표(여러 날) 미리보기: `preview_data/TmpWeekTest.java.txt`를 test 폴더에 `.java`로 복사 → `WEEK_OUT=그림경로`로 실행 → 지운다.
+- 꽃잎·낙엽 낙하 측정: `WeatherLive/tools/leaf_sim/sim.sh <출력폴더>`(앱의 LeafFlight를 javac로 바로 돌림,
+  씨앗 7/11/23, 낙하 시간 백분위 출력). 환경변수 PT, LT, WB 등으로 상수를 바꿔 시험. 1.8.5 기준 결과:
+  꽃잎 중앙값 6.1초·12초 이상 1%, 낙엽 6.7초·2%. 세부 측정은 `leaf_sim/phys/`.
+
+## 최근 상태 (1.8.5, 2026-12)
+- 날씨 자료는 **기상청만** 쓴다(사용자 결정). 다른 제공사로 빈칸을 채우지 않는다.
+- 주간 표: 12/11 같은 중기예보 날은 강수량·습도·바람이 없어 "중기예보에는 … 정보가 없어요" 한 줄 안내.
+- 화면은 꽉 채우는 방향: 시간별 표는 한 화면 5칸, 주간은 3.5일, 표 줄은 남는 높이만큼 늘어남(최대 1.6배).
+  전국 지도는 탭 화면 전체, 세로로 최대 1.2배 늘려 그림(이 늘림은 사용자 답 대기 중).
+- 태풍: 오늘 화면 띠, 전국 탭 칸, 영상 메뉴 '태풍'(기상청 경로 그림, 확대 가능).
+  사용자가 '기상청_태풍정보 조회서비스' 활용신청 완료(12/7). 실제 경로 그림 주소로는 아직 시험 못 함.
+  그림 주소가 http면 weather.go.kr에 한해 https로 바꿔 받는다(안드로이드는 http 차단).
+- 영상 메뉴 순서: 레이더·위성·바람·낙뢰·태풍(저장 번호는 0 레이더, 1 위성, 2 낙뢰, 3 바람, 4 태풍).
+- 서명 키: `/root/keys/weatherlive-release.p12` + `WeatherLive/android/keystore.properties`(커밋 안 됨).
+  새 작업 공간에는 없으므로 사용자가 파일로 올려 준다. 앱 업데이트는 `claude/nice-newton-mst700` 브랜치의
+  `releases/latest.json`을 읽으니 배포는 반드시 이 브랜치로.
 
 ## 남은 일
 - 유리창 물방울: 1.6.3 폰 확인 대기 (작은 물방울 일부가 고리처럼 보일 수 있음)
