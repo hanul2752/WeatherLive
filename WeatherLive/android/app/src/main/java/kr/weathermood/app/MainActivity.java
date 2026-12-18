@@ -157,10 +157,14 @@ public final class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        // The tab bar sits at the bottom, outside the scrolling area, so it stays put.
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG, -15456717, BG}));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
-        scrollView.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG, -15456717, BG}));
-        scrollView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: kr.weathermood.app.MainActivity$$ExternalSyntheticLambda7
+        root.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: kr.weathermood.app.MainActivity$$ExternalSyntheticLambda7
             @Override // android.view.View.OnApplyWindowInsetsListener
             public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
                 return MainActivity.lambda$2(view, windowInsets);
@@ -170,7 +174,7 @@ public final class MainActivity extends Activity {
         this.content.setOrientation(LinearLayout.VERTICAL);
         this.content.setPadding(dp(20.0f), dp(22.0f), dp(20.0f), dp(28.0f));
         scrollView.addView(this.content);
-        setContentView(scrollView);
+        setContentView(root);
         // Header: back, title, version (same look as the forecast screen).
         LinearLayout header = row(this.content);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -204,13 +208,16 @@ public final class MainActivity extends Activity {
         header.addView(version, new LinearLayout.LayoutParams(dp(44.0f), -2));
         space(this.content, 14);
 
-        // Tabs: 앱 설정 first, then 날씨라이브 (the live effects).
-        LinearLayout tabs = row(this.content);
-        tabs.setBackground(round(0x0FFFFFFF, 22));
+        // Tabs (fixed at the bottom): 앱 설정 first, then 날씨라이브 (the live effects).
+        LinearLayout tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.VERTICAL);
+        tabBar.setPadding(dp(20.0f), dp(8.0f), dp(20.0f), dp(10.0f));
+        root.addView(tabBar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout tabs = row(tabBar);
+        tabs.setBackground(round(0x1AFFFFFF, 22));
         tabs.setPadding(dp(4.0f), dp(4.0f), dp(4.0f), dp(4.0f));
         final Button appTab = segment("앱 설정", tabs);
         final Button liveTab = segment("날씨라이브", tabs);
-        space(this.content, 14);
         final LinearLayout appPage = new LinearLayout(this);
         appPage.setOrientation(LinearLayout.VERTICAL);
         this.content.addView(appPage, new LinearLayout.LayoutParams(-1, -2));
@@ -408,7 +415,7 @@ public final class MainActivity extends Activity {
         // A short guide first: the three ways to choose, and a tour of the effects.
         LinearLayout guide = card(livePage);
         guide.setPadding(dp(16.0f), dp(12.0f), dp(16.0f), dp(8.0f));
-        TextView guideBody = text("· 날씨 자동: 지금 날씨에 맞는 효과가 나와요\n"
+        TextView guideBody = text("· 현재 날씨: 지금 날씨에 맞는 효과가 나와요\n"
                 + "· 내 기분: 고른 효과를 계속 보여줘요\n"
                 + "· 랜덤: 화면을 켤 때마다 다른 효과가 나와요", 12, MUTED, guide);
         guideBody.setLineSpacing(dp(3.0f), 1.0f);
@@ -502,7 +509,7 @@ public final class MainActivity extends Activity {
         LinearLayout segments = row(card2);
         segments.setBackground(round(0x0FFFFFFF, 22));
         segments.setPadding(dp(4.0f), dp(4.0f), dp(4.0f), dp(4.0f));
-        this.modeAuto = segment("날씨 자동", segments);
+        this.modeAuto = segment("현재 날씨", segments);
         this.modeManual = segment("내 기분", segments);
         this.randomMode = segment("랜덤", segments);
         this.modeAuto.setOnClickListener(new View.OnClickListener() {
@@ -771,7 +778,7 @@ public final class MainActivity extends Activity {
                 button5.setCompoundDrawablesWithIntrinsicBounds((Drawable) null, new EffectIcon(button5.getTag().toString(), z10 ? ACCENT : -4335393, dp(24.0f)), (Drawable) null, (Drawable) null);
             }
         }
-        this.summary.setText(String.format(Locale.KOREA, "%s · %s", z8 ? "날씨 자동" : random ? "랜덤 · 화면 켤 때마다" : "내 기분", WeatherRules.name(Settings.effect(this.prefs))));
+        this.summary.setText(String.format(Locale.KOREA, "%s · %s", z8 ? "현재 날씨" : random ? "랜덤 · 화면 켤 때마다" : "내 기분", WeatherRules.name(Settings.effect(this.prefs))));
         this.enable.setText("홈·잠금화면에 적용");
         TextView textView = this.homeStatus;
         if (MoodWallpaperService.selected(this)) {
@@ -1204,7 +1211,7 @@ public final class MainActivity extends Activity {
         return new ColorStateList(new int[][]{{android.R.attr.state_activated}, {}}, new int[]{on, off});
     }
 
-    /** One part of the mode switch (날씨 자동 / 내 기분 / 랜덤). */
+    /** One part of the mode switch (현재 날씨 / 내 기분 / 랜덤). */
     private Button segment(String label, LinearLayout parent) {
         Button b = new Button(this);
         b.setText(label);
