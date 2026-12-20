@@ -502,7 +502,7 @@ public final class MainActivity extends Activity {
         LinearLayout segments = row(card2);
         segments.setBackground(round(0x0FFFFFFF, 22));
         segments.setPadding(dp(4.0f), dp(4.0f), dp(4.0f), dp(4.0f));
-        this.modeAuto = segment("날씨 자동", segments);
+        this.modeAuto = segment("현재 날씨", segments);
         this.modeManual = segment("내 기분", segments);
         this.randomMode = segment("랜덤", segments);
         this.modeAuto.setOnClickListener(new View.OnClickListener() {
