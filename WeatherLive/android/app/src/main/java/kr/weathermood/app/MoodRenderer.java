@@ -97,6 +97,8 @@ final class MoodRenderer {
     private final Path crystal = new Path();
     private ColorMatrixColorFilter sourceVisibility;
     private final Paint spritePaint;
+    /** Leaves: darkens a leaf as it turns away from the light, so it reads as a curled, solid thing. */
+    private final Paint leafShade = new Paint(3);
     private final Rect spriteSource;
     private final RectF spriteTarget;
     private Bitmap stormCloud;
@@ -403,6 +405,7 @@ final class MoodRenderer {
         this.appearanceLevel = -1;
         this.particleVisibilityScale = 1.0f;
         this.spritePaint = new Paint(3);
+        this.leafShade.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFF1A0E05, android.graphics.PorterDuff.Mode.SRC_IN));
         this.leafTints = new ColorMatrixColorFilter[5];
         this.current = "";
         this.previous = "";
@@ -843,6 +846,20 @@ final class MoodRenderer {
         canvas.drawBitmap(bitmap, this.spriteSource, this.spriteTarget, this.spritePaint);
     }
 
+    /**
+     * Shade on a turning leaf: the more it tilts away (the thinner it looks), the
+     * less light its face catches; its back is a little darker still.
+     */
+    private void shadeLeaf(Canvas canvas, Bitmap atlas) {
+        float tilt = 1.0f - Math.min(1.0f, Math.abs(this.motion.scaleY));
+        float shade = 0.55f * tilt + (this.motion.scaleY < 0.0f ? 0.12f : 0.0f);
+        if (shade <= 0.01f) {
+            return;
+        }
+        this.leafShade.setAlpha(Math.round(Math.min(0.5f, shade) * this.spritePaint.getAlpha()));
+        canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.leafShade);
+    }
+
     private int[] depthOrder(boolean z, int i) {
         int[] iArr = z ? this.snowOrder : this.rainOrder;
         if ((z ? this.snowCount : this.rainCount) == i) {
@@ -895,7 +912,7 @@ final class MoodRenderer {
                 float turn = this.motion.scaleY;
                 // A leaf has no side picture: it never gets thinner than 40% (no paper strips).
                 // A petal may, as its side view takes over (below).
-                float thinnest = equals2 ? 0.4f : 0.12f;
+                float thinnest = equals2 ? 0.6f : 0.12f;
                 this.motion.scaleY = Math.abs(turn) < thinnest ? (turn < 0.0f ? -thinnest : thinnest) : turn;
                 this.petalSideFlip = Math.sin(this.flight.turn(i6)) < 0.0d ? -1.0f : 1.0f;
                 // A petal is always one of the two flat petals (1 and 4). As it turns
@@ -956,6 +973,7 @@ final class MoodRenderer {
                             this.spritePaint.setColorFilter(this.sourceVisibility);
                             this.spritePaint.setAlpha(Math.round(Math.min(1.0f, 1.28f * f) * 255.0f * this.motion.fade));
                             canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
+                            shadeLeaf(canvas, atlas);
                             i3 = 1;
                         } else if (this.botanicalAtlas != null) {
                             canvas.scale(this.motion.scaleX, this.motion.scaleY);
@@ -975,6 +993,7 @@ final class MoodRenderer {
                             if (variant == 0) tint = RED_TINTS[tint % RED_TINTS.length];
                             this.spritePaint.setColorFilter(equals2 ? this.leafTints[tint] : this.sourceVisibility);
                             canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
+                            if (equals2) shadeLeaf(canvas, atlas);
                         } else {
                             i3 = 1;
                         }

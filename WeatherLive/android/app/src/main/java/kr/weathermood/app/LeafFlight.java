@@ -32,7 +32,7 @@ final class LeafFlight {
      * gravity): chosen so nearly all fall down the screen in 5 to 10 s, very few
      * taking more than 12 s.
      */
-    private static final float TAU0_LEAVES = 0.24f;
+    private static final float TAU0_LEAVES = 0.20f;
     private static final float TAU0_PETALS = 0.19f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
@@ -109,7 +109,7 @@ final class LeafFlight {
             // Petals are light and rock gently; leaves are heavier, rock wider and
             // now and then turn over and over.
             this.beta[i] = isLeaves ? 0.55f + 0.6f * s[2] : 0.6f + 0.6f * s[2];
-            this.mu[i] = isLeaves ? 0.12f + 0.03f * s[4] : 0.13f;
+            this.mu[i] = isLeaves ? 0.8f + 0.03f * s[4] : 0.13f;
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
@@ -255,7 +255,8 @@ final class LeafFlight {
         this.air[1] = along * sn + across * c;
         // 흩날림: slow whirls of air drift across the screen with the wind. Petals and
         // leaves caught in one are swept round it, then let go and carried on.
-        for (int k = 0; k < WHIRLS; k++) {
+        // Petals only: leaves ride the plain, uneven wind (whirls on them looked staged).
+        for (int k = 0; !this.leaves && k < WHIRLS; k++) {
             float period = 16.0f + 5.0f * k;
             float phase = frac((t + 7.0f * k) / period);
             float cx = (-0.2f + 1.4f * phase) * this.width + 70.0f * (float) Math.sin(0.4f * t + 2.0f * k);
@@ -306,7 +307,7 @@ final class LeafFlight {
             enterUpwind(i);
             // 무리 지어: most come in close behind the one before, so they ride the
             // wind together in a loose stream, as scattering petals do in animation.
-            if (t - this.groupT < GROUP_WINDOW && Math.floorMod(this.spawned, 4) != 0) {
+            if (!this.leaves && t - this.groupT < GROUP_WINDOW && Math.floorMod(this.spawned, 4) != 0) {
                 double hs = Math.sin(this.spawned * 12.9898d) * 43758.5453d;
                 float jit = (float) (hs - Math.floor(hs)) - 0.5f;
                 this.x[i] = this.groupX + jit * 60.0f;
