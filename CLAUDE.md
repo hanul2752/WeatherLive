@@ -71,6 +71,9 @@
   사용자가 '기상청_태풍정보 조회서비스' 활용신청 완료(12/7). 실제 경로 그림 주소로는 아직 시험 못 함.
   그림 주소가 http면 weather.go.kr에 한해 https로 바꿔 받는다(안드로이드는 http 차단).
 - 영상 메뉴 순서: 레이더·위성·바람·낙뢰·태풍(저장 번호는 0 레이더, 1 위성, 2 낙뢰, 3 바람, 4 태풍).
+- 1.8.6: 홈 위젯 2종(4×2 큰 시계, 2×2 상세), 맑은 밤 달·눈구름, 꽃잎·낙엽 소용돌이 바람·새 그림, 폴드 펼침 크기, '현재 날씨' 이름.
+- 클라우드 빌드: dl.google.com·gcp.mirrors.maven.org 허용됨. SDK는 cmdline-tools로 `/opt/android-sdk`에
+  platforms;android-36, build-tools;35.0.0 설치 후 `android/local.properties`에 sdk.dir(커밋 안 됨).
 - 서명 키: `/root/keys/weatherlive-release.p12` + `WeatherLive/android/keystore.properties`(커밋 안 됨).
   새 작업 공간에는 없으므로 사용자가 파일로 올려 준다. 앱 업데이트는 `claude/nice-newton-mst700` 브랜치의
   `releases/latest.json`을 읽으니 배포는 반드시 이 브랜치로.
@@ -83,6 +86,5 @@
 - '라이브 효과만' 모드는 나중에 결정
 - 설정의 '기본값 복원'을 랜덤으로 할지 미정
 
-## 배포 대기 목록 (마지막 배포: 1.8.5)
-1. 폴드 펼침 화면: 꽃잎·낙엽을 늘려 그리지 않고 원래 크기·선명도로, 개수는 화면 넓이에 비례 (MoodRenderer)
-2. 효과 고르기 모드 이름 '날씨 자동' → '현재 날씨' (버튼·요약 줄·안내 글·상태 문구·권한 안내·스토어 문구)
+## 배포 대기 목록 (마지막 배포: 1.8.6)
+- (없음)
