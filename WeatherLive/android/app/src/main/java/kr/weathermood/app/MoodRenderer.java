@@ -68,8 +68,6 @@ final class MoodRenderer {
     private final Shader lensHalo;
     private final ParticleMotion.Sample motion;
     private final LeafFlight flight = new LeafFlight();
-    /** A wide screen (unfolded, or a phone turned sideways): its petals and leaves are drawn 30% smaller. */
-    private boolean botanicalsUnfolded;
     private final StormLight stormLight = new StormLight();
     private final Paint paint;
     private float particleVisibilityScale;
@@ -767,22 +765,27 @@ final class MoodRenderer {
                 }
                 break;
             default:
-                // The wrap area is larger than the screen; more pieces keep the same density on screen.
-                // Petals and leaves keep the old look: a 400-unit scene stretched across the screen.
+                // Petals and leaves: on a phone (scene width up to 540, as before) the old look is kept as it was.
+                // On a wide screen (unfolded) they keep their natural size and detail: the scene is
+                // not stretched, and the count grows with the screen area instead.
                 float k = this.sceneWidth / 400.0f;
-                float sw = this.sceneWidth;
-                float sh = this.sceneHeight;
-                this.botanicalsUnfolded = k > 1.35f;
-                canvas.save();
-                canvas.scale(k, k);
-                this.sceneWidth = 400.0f;
-                this.sceneHeight = sh / k;
-                try {
-                    botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f)), false);
-                } finally {
-                    this.sceneWidth = sw;
-                    this.sceneHeight = sh;
-                    canvas.restore();
+                if (k <= 1.35f) {
+                    float sw = this.sceneWidth;
+                    float sh = this.sceneHeight;
+                    canvas.save();
+                    canvas.scale(k, k);
+                    this.sceneWidth = 400.0f;
+                    this.sceneHeight = sh / k;
+                    try {
+                        botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f)), false);
+                    } finally {
+                        this.sceneWidth = sw;
+                        this.sceneHeight = sh;
+                        canvas.restore();
+                    }
+                } else {
+                    float areaRatio = Math.max(1.0f, (this.sceneWidth * this.sceneHeight) / (400.0f * 800.0f));
+                    botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f * areaRatio)), false);
                 }
                 break;
         }
@@ -866,9 +869,7 @@ final class MoodRenderer {
         int i4 = 1;
         int[] depthOrder = equals ? depthOrder(true, min) : null;
         if (!equals && Float.isInfinite(this.retireCutoff)) {
-            // On a wide screen (unfolded, or turned sideways) the leaves are 30% smaller;
-            // a phone held upright keeps its size.
-            this.flight.advance(this.t, min, this.sceneWidth, this.sceneHeight, equals2, this.botanicalsUnfolded ? 0.7f : 1.0f, this.seeds);
+            this.flight.advance(this.t, min, this.sceneWidth, this.sceneHeight, equals2, 1.0f, this.seeds);
         }
         int i5 = 0;
         while (i5 < min) {
