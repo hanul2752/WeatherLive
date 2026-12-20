@@ -29,11 +29,11 @@ final class LeafFlight {
     private static final float ADDED_MASS = 0.785f;
     /**
      * Plate time unit for a half-chord of 18 scene units, in seconds (like setting
-     * gravity): chosen so nearly all fall down the screen in 5 to 10 s, very few
-     * taking more than 12 s.
+     * gravity): slow, so they drift across on the wind at about 0.13 screen heights
+     * a second, as scattering petals do in the reference film the user chose.
      */
-    private static final float TAU0_LEAVES = 0.30f;
-    private static final float TAU0_PETALS = 0.19f;
+    private static final float TAU0_LEAVES = 0.50f;
+    private static final float TAU0_PETALS = 0.40f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
 
@@ -69,11 +69,6 @@ final class LeafFlight {
     private float lastT = Float.NaN;
     private float sizeScale = 1.0f;
     private int spawned;
-    /** Where and when the last one came in (for coming in in groups). */
-    private float groupX;
-    private float groupY;
-    private float groupT = Float.NEGATIVE_INFINITY;
-    private static final float GROUP_WINDOW = 2.5f;
     private final float[] air = new float[3];
 
     /** Moves everything on to time t (seconds of effect time); sets it up on first use or when the scene changes. */
@@ -108,18 +103,17 @@ final class LeafFlight {
         this.spawned = 0;
         for (int i = 0; i < n; i++) {
             float[] s = seeds[i & 255];
-            // Petals are light and rock gently; leaves are heavier, rock wider and
-            // now and then turn over and over.
+            // Turning dies away quickly, so each turns over only once or twice on its way across.
             this.beta[i] = isLeaves ? 0.55f + 0.6f * s[2] : 0.6f + 0.6f * s[2];
-            this.mu[i] = isLeaves ? 0.5f + 0.03f * s[4] : 0.13f;
+            this.mu[i] = 0.35f + 0.03f * s[4];
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
             this.tau[i] = (isLeaves ? TAU0_LEAVES : TAU0_PETALS) * (float) Math.sqrt(this.half[i] / 18.0f);
             this.rest[i] = (s[3] - 0.5f) * 50.0f;
             this.generation[i] = 0;
-            // Leaves: some fly a little faster, some a little slower (about ±12%).
-            this.catchWind[i] = isLeaves ? 0.88f + 0.24f * s[7] : 1.0f;
+            // Some fly a little faster, some a little slower (about ±12%).
+            this.catchWind[i] = 0.88f + 0.24f * s[7];
             // Spread evenly over the screen (a low-discrepancy layout), so it is never bare.
             this.x[i] = frac(0.5f + i * 0.7548777f) * (sceneWidth + 2.0f * margin(i)) - margin(i);
             this.y[i] = frac(0.5f + i * 0.5698403f) * (sceneHeight + 2.0f * margin(i)) - margin(i);
@@ -255,48 +249,24 @@ final class LeafFlight {
         // a little but never holds it up.
         float across = along * TURB_UP * (0.55f * (float) Math.sin(0.45f * t + px * 0.011f)
                 + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
-        if (this.leaves) {
-            // Leaves: a steadier, stronger stream from 10 o'clock carries them across
-            // on the diagonal, instead of swaying them from side to side.
-            along *= LEAF_WIND;
-            across *= LEAF_ACROSS;
-        }
+        // A steady stream from 10 o'clock carries petals and leaves across on the
+        // diagonal, instead of swaying them from side to side.
+        along *= STREAM_WIND;
+        across *= STREAM_ACROSS;
         this.air[0] = along * c - across * sn;
         this.air[1] = along * sn + across * c;
-        // 흩날림: slow whirls of air drift across the screen with the wind. Petals and
-        // leaves caught in one are swept round it, then let go and carried on.
-        // Petals only: leaves ride the plain, uneven wind (whirls on them looked staged).
-        for (int k = 0; !this.leaves && k < WHIRLS; k++) {
-            float period = 16.0f + 5.0f * k;
-            float phase = frac((t + 7.0f * k) / period);
-            float cx = (-0.2f + 1.4f * phase) * this.width + 70.0f * (float) Math.sin(0.4f * t + 2.0f * k);
-            float cy = (0.15f + 0.3f * k + 0.5f * phase) * this.height * 0.8f;
-            float dx = px - cx;
-            float dy = py - cy;
-            float r2 = dx * dx + dy * dy;
-            float core = WHIRL_CORE * WHIRL_CORE;
-            // Turning speed: zero at the middle, strongest at the core radius, fading beyond.
-            float swirl = WHIRL_SPEED * (k % 2 == 0 ? 1.0f : -1.0f) * 2.0f * WHIRL_CORE / (r2 / WHIRL_CORE + core / WHIRL_CORE)
-                    * (float) Math.sin(Math.PI * phase);
-            this.air[0] += -dy * swirl / WHIRL_CORE;
-            this.air[1] += dx * swirl / WHIRL_CORE;
-            this.air[2] += 0.5f * swirl * (float) Math.sin(1.7f * t + k);
-        }
         this.air[2] = along * TURB_SIDE * (0.65f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
                 + 0.35f * (float) Math.sin(2.7f * t + py * 0.019f + 1.0f));
     }
 
-    /** The wind's mean heading: 30 degrees below level, towards the right (from 10 o'clock). */
-    private static final float WIND_COS = (float) Math.cos(Math.toRadians(30.0d));
-    private static final float WIND_SIN = (float) Math.sin(Math.toRadians(30.0d));
+    /** The wind's mean heading: 24 degrees below level, towards the right (from 10 o'clock); with their fall they go about 38 degrees below level. */
+    private static final float WIND_COS = (float) Math.cos(Math.toRadians(24.0d));
+    private static final float WIND_SIN = (float) Math.sin(Math.toRadians(24.0d));
     private static final float WIND_BASE = 90.0f;
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
-    private static final int WHIRLS = 3;
-    private static final float LEAF_WIND = 1.0f;
-    private static final float LEAF_ACROSS = 0.3f;
-    private static final float WHIRL_CORE = 130.0f;
-    private static final float WHIRL_SPEED = 70.0f;
+    private static final float STREAM_WIND = 0.9f;
+    private static final float STREAM_ACROSS = 0.3f;
 
 
     /** 0 most of the time, rising smoothly to 1 once every period. */
@@ -317,17 +287,6 @@ final class LeafFlight {
             this.spawned++;
             this.generation[i]++;
             enterUpwind(i);
-            // 무리 지어: most come in close behind the one before, so they ride the
-            // wind together in a loose stream, as scattering petals do in animation.
-            if (!this.leaves && t - this.groupT < GROUP_WINDOW && Math.floorMod(this.spawned, 4) != 0) {
-                double hs = Math.sin(this.spawned * 12.9898d) * 43758.5453d;
-                float jit = (float) (hs - Math.floor(hs)) - 0.5f;
-                this.x[i] = this.groupX + jit * 60.0f;
-                this.y[i] = this.groupY - Math.abs(jit) * 50.0f - 15.0f;
-            }
-            this.groupX = this.x[i];
-            this.groupY = this.y[i];
-            this.groupT = t;
             launch(i, seeds[i & 255]);
             // It has come from upwind, so it is already falling and drifting the way
             // the air takes it: let it find that before it comes into view.
@@ -346,9 +305,9 @@ final class LeafFlight {
         return this.baseSize[i] * 1.1f;
     }
     /** The way they drift on the whole (from straight down, towards the right), in radians. */
-    private static final float DRIFT = 0.55f;
+    private static final float DRIFT = 0.96f;
     /** How fast they come down the screen on the whole, scene units per second. */
-    private static final float TYPICAL_SPEED = 100.0f;
+    private static final float TYPICAL_SPEED = 120.0f;
 
     /**
      * Picks, from a few places along the upwind edges, the one farthest from every
