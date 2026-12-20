@@ -84,7 +84,7 @@ final class WeatherRepository {
             boolean z3 = sharedPreferences.getBoolean("eco", true);
             if (z || System.currentTimeMillis() - sharedPreferences.getLong("attemptAt", 0L) >= PowerPolicy.weatherInterval(z3, powerManager.isPowerSaveMode())) {
                 if (!configured(sharedPreferences)) {
-                    status(applicationContext, "기상청 인증키를 등록하면 날씨 자동 모드를 사용할 수 있어요.");
+                    status(applicationContext, "기상청 인증키를 등록하면 현재 날씨 모드를 사용할 수 있어요.");
                     return;
                 }
                 if (busy.compareAndSet(false, true)) {
