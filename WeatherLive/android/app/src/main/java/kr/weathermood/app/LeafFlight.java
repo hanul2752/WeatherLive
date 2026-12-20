@@ -59,6 +59,8 @@ final class LeafFlight {
     private final float[] rest = new float[MAX];
     private final float[] baseSize = new float[MAX];
     private final int[] generation = new int[MAX];
+    /** How much of the wind each leaf catches (its shape and how it hangs): a little more or less. */
+    private final float[] catchWind = new float[MAX];
 
     private int count = -1;
     private boolean leaves;
@@ -109,13 +111,15 @@ final class LeafFlight {
             // Petals are light and rock gently; leaves are heavier, rock wider and
             // now and then turn over and over.
             this.beta[i] = isLeaves ? 0.55f + 0.6f * s[2] : 0.6f + 0.6f * s[2];
-            this.mu[i] = isLeaves ? 0.8f + 0.03f * s[4] : 0.13f;
+            this.mu[i] = isLeaves ? 0.5f + 0.03f * s[4] : 0.13f;
             this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
             this.tau[i] = (isLeaves ? TAU0_LEAVES : TAU0_PETALS) * (float) Math.sqrt(this.half[i] / 18.0f);
             this.rest[i] = (s[3] - 0.5f) * 50.0f;
             this.generation[i] = 0;
+            // Leaves: some fly a little faster, some a little slower (about ±12%).
+            this.catchWind[i] = isLeaves ? 0.88f + 0.24f * s[7] : 1.0f;
             // Spread evenly over the screen (a low-discrepancy layout), so it is never bare.
             this.x[i] = frac(0.5f + i * 0.7548777f) * (sceneWidth + 2.0f * margin(i)) - margin(i);
             this.y[i] = frac(0.5f + i * 0.5698403f) * (sceneHeight + 2.0f * margin(i)) - margin(i);
@@ -158,8 +162,8 @@ final class LeafFlight {
             float tk = t - dt + (k + 1) * (dt / steps);
             wind(this.x[i], this.y[i], tk);
             // Picture plane: plate y is up, the scene's y is down.
-            float wx = this.air[0] * toPlate;
-            float wy = -this.air[1] * toPlate;
+            float wx = this.air[0] * toPlate * this.catchWind[i];
+            float wy = -this.air[1] * toPlate * this.catchWind[i];
             // Its weight and make never change: how it moves comes from the air alone.
             float[] r = plate(this.u[i], this.v[i], this.th[i], this.w[i], wx, wy, this.beta[i], this.mu[i], h);
             this.u[i] = r[0];
@@ -251,6 +255,12 @@ final class LeafFlight {
         // a little but never holds it up.
         float across = along * TURB_UP * (0.55f * (float) Math.sin(0.45f * t + px * 0.011f)
                 + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
+        if (this.leaves) {
+            // Leaves: a steadier, stronger stream from 10 o'clock carries them across
+            // on the diagonal, instead of swaying them from side to side.
+            along *= LEAF_WIND;
+            across *= LEAF_ACROSS;
+        }
         this.air[0] = along * c - across * sn;
         this.air[1] = along * sn + across * c;
         // 흩날림: slow whirls of air drift across the screen with the wind. Petals and
@@ -283,6 +293,8 @@ final class LeafFlight {
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
     private static final int WHIRLS = 3;
+    private static final float LEAF_WIND = 1.6f;
+    private static final float LEAF_ACROSS = 0.3f;
     private static final float WHIRL_CORE = 130.0f;
     private static final float WHIRL_SPEED = 70.0f;
 
