@@ -1,7 +1,7 @@
 {
-  "versionCode": 190,
-  "versionName": "1.8.8",
-  "apk": "WeatherLive-1.8.8.apk",
-  "sha256": "899a2f4dd70a0dd1cd43535f547247a5f118d3dd15c6af483ae4b9d2e1896572",
-  "notes": "낙엽 양을 절반으로(예전 50%가 최대), 낙엽이 바람 타고 지나가며 한두 번만 돌고 무게감·음영 추가"
+  "versionCode": 191,
+  "versionName": "1.8.9",
+  "apk": "WeatherLive-1.8.9.apk",
+  "sha256": "c29f958d1e4871e44068d9ce59d14128b119874037d494a7db5f4b53f1296e97",
+  "notes": "낙엽이 좌우로 흔들리지 않고 10시→4시 대각선으로 바람 타고 흐름, 잎마다 빠르기 조금씩 다르게"
 }
