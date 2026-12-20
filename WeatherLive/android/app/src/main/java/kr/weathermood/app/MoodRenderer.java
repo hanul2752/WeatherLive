@@ -775,6 +775,11 @@ final class MoodRenderer {
                 // On a wide screen (unfolded) they keep their natural size and detail: the scene is
                 // not stretched, and the count grows with the screen area instead.
                 float k = this.sceneWidth / 400.0f;
+                // Leaves: the slider's full amount is what 50% used to be (the range scaled down by half).
+                int botanicalAmount = this.quality.amount(effectValue);
+                if ("leaves".equals(str)) {
+                    botanicalAmount = Math.round(botanicalAmount * 0.5f);
+                }
                 if (k <= 1.35f) {
                     float sw = this.sceneWidth;
                     float sh = this.sceneHeight;
@@ -783,7 +788,7 @@ final class MoodRenderer {
                     this.sceneWidth = 400.0f;
                     this.sceneHeight = sh / k;
                     try {
-                        botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f)), false);
+                        botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(botanicalAmount) * 1.7f)), false);
                     } finally {
                         this.sceneWidth = sw;
                         this.sceneHeight = sh;
@@ -791,7 +796,7 @@ final class MoodRenderer {
                     }
                 } else {
                     float areaRatio = Math.max(1.0f, (this.sceneWidth * this.sceneHeight) / (400.0f * 800.0f));
-                    botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(this.quality.amount(effectValue)) * 1.7f * areaRatio)), false);
+                    botanicals(canvas, str, f, Math.min(256, Math.round(EffectDensity.botanicals(botanicalAmount) * 1.7f * areaRatio)), false);
                 }
                 break;
         }
