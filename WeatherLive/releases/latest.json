@@ -1,7 +1,7 @@
 {
-  "versionCode": 188,
-  "versionName": "1.8.6",
-  "apk": "WeatherLive-1.8.6.apk",
-  "sha256": "8992bc939030f5de9e6ccb50516100c4388b534b2cd68fdf8423b95cfd2f6d79",
-  "notes": "새 홈 위젯 2종(큰 시계+날씨, 상세 날씨), 맑은 밤엔 달·눈은 구름 위에서, 꽃잎·낙엽에 소용돌이 바람과 새 그림, 폴드 펼침 화면 효과 크기 바로잡음, '날씨 자동' 이름을 '현재 날씨'로"
+  "versionCode": 189,
+  "versionName": "1.8.7",
+  "apk": "WeatherLive-1.8.7.apk",
+  "sha256": "9637788f13dd7fdd589eec55c2cd5f3ed4a64c1db6813354f3732be3b70fdb52",
+  "notes": "꽃잎·낙엽 그림을 실사 사진으로 되돌리고, 움직임은 더 천천히·큰 소용돌이·무리 지어 흩날리게"
 }
