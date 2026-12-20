@@ -1,7 +1,7 @@
 {
-  "versionCode": 189,
-  "versionName": "1.8.7",
-  "apk": "WeatherLive-1.8.7.apk",
-  "sha256": "9637788f13dd7fdd589eec55c2cd5f3ed4a64c1db6813354f3732be3b70fdb52",
-  "notes": "꽃잎·낙엽 그림을 실사 사진으로 되돌리고, 움직임은 더 천천히·큰 소용돌이·무리 지어 흩날리게"
+  "versionCode": 190,
+  "versionName": "1.8.8",
+  "apk": "WeatherLive-1.8.8.apk",
+  "sha256": "899a2f4dd70a0dd1cd43535f547247a5f118d3dd15c6af483ae4b9d2e1896572",
+  "notes": "낙엽 양을 절반으로(예전 50%가 최대), 낙엽이 바람 타고 지나가며 한두 번만 돌고 무게감·음영 추가"
 }
