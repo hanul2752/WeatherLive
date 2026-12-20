@@ -408,7 +408,7 @@ public final class MainActivity extends Activity {
         // A short guide first: the three ways to choose, and a tour of the effects.
         LinearLayout guide = card(livePage);
         guide.setPadding(dp(16.0f), dp(12.0f), dp(16.0f), dp(8.0f));
-        TextView guideBody = text("· 날씨 자동: 지금 날씨에 맞는 효과가 나와요\n"
+        TextView guideBody = text("· 현재 날씨: 지금 날씨에 맞는 효과가 나와요\n"
                 + "· 내 기분: 고른 효과를 계속 보여줘요\n"
                 + "· 랜덤: 화면을 켤 때마다 다른 효과가 나와요", 12, MUTED, guide);
         guideBody.setLineSpacing(dp(3.0f), 1.0f);
@@ -502,7 +502,7 @@ public final class MainActivity extends Activity {
         LinearLayout segments = row(card2);
         segments.setBackground(round(0x0FFFFFFF, 22));
         segments.setPadding(dp(4.0f), dp(4.0f), dp(4.0f), dp(4.0f));
-        this.modeAuto = segment("날씨 자동", segments);
+        this.modeAuto = segment("현재 날씨", segments);
         this.modeManual = segment("내 기분", segments);
         this.randomMode = segment("랜덤", segments);
         this.modeAuto.setOnClickListener(new View.OnClickListener() {
@@ -659,7 +659,7 @@ public final class MainActivity extends Activity {
 
     /* renamed from: lambda$13$kr-weathermood-app-MainActivity, reason: not valid java name */
     /* synthetic */ void m15lambda$13$krweathermoodappMainActivity(View view) {
-        new AlertDialog.Builder(this).setTitle("라이브 배경화면과 권한").setMessage("사진은 사용자가 선택한 파일만 앱 안에 저장합니다. 시스템 적용 화면에서 홈 및 잠금화면을 선택해야 합니다. 다른 앱 위에 표시·사용정보 접근·접근성 권한은 이 방식에 필요하지 않습니다.\n\n자동 날씨와 서리는 일반 위치 권한 및 기상청 자료가 필요합니다. 앱을 열 때와 효과 실행 중 잠금 해제 때 위치를 최대 15초 확인하고 날씨를 갱신합니다. 새 위치를 받지 못하면 이전 위치 사용 여부를 표시합니다. 위치·날씨 새로고침 버튼으로 직접 갱신할 수 있습니다. 화면이 꺼지면 모션을 멈추며 잠금을 해제하지 않습니다. 앱 화면을 닫아도 효과는 유지됩니다. 상단 버튼에서 OFF로 바꾸면 효과만 멈춥니다.").setPositiveButton("확인", (DialogInterface.OnClickListener) null)
+        new AlertDialog.Builder(this).setTitle("라이브 배경화면과 권한").setMessage("사진은 사용자가 선택한 파일만 앱 안에 저장합니다. 시스템 적용 화면에서 홈 및 잠금화면을 선택해야 합니다. 다른 앱 위에 표시·사용정보 접근·접근성 권한은 이 방식에 필요하지 않습니다.\n\n현재 날씨 모드와 서리는 일반 위치 권한 및 기상청 자료가 필요합니다. 앱을 열 때와 효과 실행 중 잠금 해제 때 위치를 최대 15초 확인하고 날씨를 갱신합니다. 새 위치를 받지 못하면 이전 위치 사용 여부를 표시합니다. 위치·날씨 새로고침 버튼으로 직접 갱신할 수 있습니다. 화면이 꺼지면 모션을 멈추며 잠금을 해제하지 않습니다. 앱 화면을 닫아도 효과는 유지됩니다. 상단 버튼에서 OFF로 바꾸면 효과만 멈춥니다.").setPositiveButton("확인", (DialogInterface.OnClickListener) null)
                 .setNeutralButton(PRIVACY_URL.isEmpty() ? null : "개인정보처리방침", (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL)));
@@ -771,7 +771,7 @@ public final class MainActivity extends Activity {
                 button5.setCompoundDrawablesWithIntrinsicBounds((Drawable) null, new EffectIcon(button5.getTag().toString(), z10 ? ACCENT : -4335393, dp(24.0f)), (Drawable) null, (Drawable) null);
             }
         }
-        this.summary.setText(String.format(Locale.KOREA, "%s · %s", z8 ? "날씨 자동" : random ? "랜덤 · 화면 켤 때마다" : "내 기분", WeatherRules.name(Settings.effect(this.prefs))));
+        this.summary.setText(String.format(Locale.KOREA, "%s · %s", z8 ? "현재 날씨" : random ? "랜덤 · 화면 켤 때마다" : "내 기분", WeatherRules.name(Settings.effect(this.prefs))));
         this.enable.setText("홈·잠금화면에 적용");
         TextView textView = this.homeStatus;
         if (MoodWallpaperService.selected(this)) {
@@ -780,7 +780,7 @@ public final class MainActivity extends Activity {
             str = "시스템에서 홈 및 잠금화면으로 적용하세요.";
         }
         textView.setText(str);
-        String string = this.prefs.getString("status", "현재 위치의 기상청 자료를 연결하면 자동 모드와 성에를 사용할 수 있어요.");
+        String string = this.prefs.getString("status", "현재 위치의 기상청 자료를 연결하면 현재 날씨 모드와 성에를 사용할 수 있어요.");
         if (this.prefs.contains("weatherAt")) {
             string = String.format(Locale.KOREA, "%s · %.1f°C · 바람 %.1fm/s\n갱신 %s%s\n%s", WeatherRules.description(this.prefs.getInt("code", -1)), Float.valueOf(this.prefs.getFloat("observedTemp", this.prefs.getFloat("temp", 0.0f))), Float.valueOf(this.prefs.getFloat("wind", 0.0f)), new SimpleDateFormat("MM.dd HH:mm", Locale.KOREA).format(new Date(this.prefs.getLong("weatherAt", j))), System.currentTimeMillis() - this.prefs.getLong("weatherAt", j) > FrostPolicy.MAX_OBSERVATION_AGE_MS ? " · 오래된 자료" : "", string);
         }
@@ -1204,7 +1204,7 @@ public final class MainActivity extends Activity {
         return new ColorStateList(new int[][]{{android.R.attr.state_activated}, {}}, new int[]{on, off});
     }
 
-    /** One part of the mode switch (날씨 자동 / 내 기분 / 랜덤). */
+    /** One part of the mode switch (현재 날씨 / 내 기분 / 랜덤). */
     private Button segment(String label, LinearLayout parent) {
         Button b = new Button(this);
         b.setText(label);
