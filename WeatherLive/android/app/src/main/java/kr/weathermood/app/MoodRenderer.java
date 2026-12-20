@@ -739,6 +739,8 @@ final class MoodRenderer {
                 // Frost is drawn by frost(); "none" draws nothing.
                 break;
             case "snow":
+                // The same overcast clouds as 흐림, with the snowfall drawn over them.
+                clouds(canvas, f, amount);
                 botanicals(canvas, "snow", f, Math.round(max * 1.6f * (this.sceneWidth / 400.0f)), false);
                 windowFlakes(canvas, f, amount);
                 break;
@@ -752,7 +754,11 @@ final class MoodRenderer {
                 }
                 break;
             case "sun":
-                sun(canvas, f, amount);
+                if (isNight()) {
+                    moon(canvas, f);
+                } else {
+                    sun(canvas, f, amount);
+                }
                 break;
             case "thunder":
                 LightningTiming.sample(this.t, this.strike);
@@ -1159,6 +1165,70 @@ final class MoodRenderer {
     private static final float SUN_GLOW = 0.62f;
     private static final float SUN_CORE = 0.8f;
     private static final float SUN_BLOOM_SIZE = 0.8f;
+
+    private long nightCheckedAt = Long.MIN_VALUE;
+    private boolean night;
+    private Shader moonHalo;
+    private final Path moonDisc = new Path();
+
+    /** Night = before sunrise or after sunset at the saved place (KST fallback: 19:00-06:00 without a place). */
+    private boolean isNight() {
+        long now = this.wallClock.getAsLong();
+        if (now - this.nightCheckedAt < 30000L && this.nightCheckedAt != Long.MIN_VALUE) {
+            return this.night;
+        }
+        this.nightCheckedAt = now;
+        java.time.ZonedDateTime at = java.time.Instant.ofEpochMilli(now).atZone(KmaLogic.KST);
+        boolean result = at.getHour() >= 19 || at.getHour() < 6;
+        if (this.prefs.contains("lat")) {
+            java.time.ZonedDateTime[] sun = SunTimes.of(at.toLocalDate(), this.prefs.getFloat("lat", 0.0f), this.prefs.getFloat("lon", 0.0f), KmaLogic.KST);
+            if (sun != null) {
+                result = at.isBefore(sun[0]) || !at.isBefore(sun[1]);
+            }
+        }
+        this.night = result;
+        return result;
+    }
+
+    /** A pale moon with a soft cool halo and faint seas, in the sun's place. */
+    private void moon(Canvas canvas, float f) {
+        if (this.moonHalo == null) {
+            this.moonHalo = new RadialGradient(0.0f, 0.0f, 1.0f, new int[]{0x66DCE6FF, 0x33B4C8F0, 0x14A0B4E0, 0x00A0B4E0}, new float[]{0.0f, 0.3f, 0.62f, 1.0f}, Shader.TileMode.CLAMP);
+        }
+        float x = (((float) Math.sin(this.t * 0.31f)) * 6.0f) + this.sceneWidth - 78.0f;
+        float y = (((float) Math.sin(this.t * 0.43f)) * 5.0f) + 92.0f;
+        float glow = 0.9f + 0.1f * (float) Math.sin(this.t * 0.9f);
+        float r = 34.0f;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.save();
+        canvas.scale(r * 5.0f, r * 5.0f);
+        color(-1, Math.min(1.0f, 1.4f * f) * glow);
+        this.paint.setShader(this.moonHalo);
+        canvas.drawCircle(0.0f, 0.0f, 1.0f, this.paint);
+        canvas.restore();
+        this.moonDisc.rewind();
+        this.moonDisc.addCircle(0.0f, 0.0f, r, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(this.moonDisc);
+        color(0xFFF1EEDC, Math.min(1.0f, 1.8f * f) * 0.95f);
+        canvas.drawCircle(0.0f, 0.0f, r, this.paint);
+        // Seas and craters: soft grey-brown patches.
+        float[][] spots = {{-10f, -9f, 11f, 8f}, {7f, -14f, 8f, 6f}, {9f, 6f, 12f, 9f}, {-14f, 10f, 7f, 6f}, {-1f, 0f, 6f, 5f}, {16f, -3f, 5f, 4f}};
+        for (float[] sp : spots) {
+            color(0xFF9AA0A8, 0.30f * f);
+            canvas.drawOval(sp[0] - sp[2], sp[1] - sp[3], sp[0] + sp[2], sp[1] + sp[3], this.paint);
+        }
+        // Lit from the upper right: the lower left edge falls into shadow.
+        this.paint.setShader(new RadialGradient(0.28f * r, -0.28f * r, 1.5f * r, new int[]{0x00000000, 0x00000000, 0x66202A40}, new float[]{0.0f, 0.55f, 1.0f}, Shader.TileMode.CLAMP));
+        this.paint.setStyle(Paint.Style.FILL);
+        this.paint.setColor(0xFFFFFFFF);
+        this.paint.setAlpha(Math.round(255.0f * Math.min(1.0f, f)));
+        canvas.drawCircle(0.0f, 0.0f, r, this.paint);
+        canvas.restore();
+        canvas.restore();
+        this.paint.setShader(null);
+    }
 
     private void sun(Canvas canvas, float f, int i) {
         if (!this.sunAttempted) {
