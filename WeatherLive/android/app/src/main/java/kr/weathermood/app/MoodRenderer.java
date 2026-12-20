@@ -835,6 +835,10 @@ final class MoodRenderer {
     }
 
     private void drawSprite(Canvas canvas, Bitmap bitmap, int i, float f, float f2, float f3) {
+        drawSprite(canvas, bitmap, i, f, f2, f3, false);
+    }
+
+    private void drawSprite(Canvas canvas, Bitmap bitmap, int i, float f, float f2, float f3, boolean curled) {
         int width = bitmap.getWidth() / 2;
         int height = bitmap.getHeight() / 2;
         int i2 = i % 2;
@@ -843,7 +847,70 @@ final class MoodRenderer {
         this.spriteTarget.set((-f) / 2.0f, (-f2) / 2.0f, f / 2.0f, f2 / 2.0f);
         this.spritePaint.setColorFilter(this.sourceVisibility);
         this.spritePaint.setAlpha(Math.round(Math.max(0.0f, Math.min(1.0f, f3)) * 255.0f));
-        canvas.drawBitmap(bitmap, this.spriteSource, this.spriteTarget, this.spritePaint);
+        if (curled) {
+            drawCurled(canvas, bitmap, this.spritePaint);
+        } else {
+            canvas.drawBitmap(bitmap, this.spriteSource, this.spriteTarget, this.spritePaint);
+        }
+    }
+
+    private static final float SOFT_TILT_REST = 0.3f;
+    private static final float SOFT_TILT = 0.8f;
+    private static final int CURL_STRIPS = 10;
+    /** How far the petal or leaf being drawn leans away from us (radians) and how much it is curled. */
+    private float curlTilt;
+    private float curlBend;
+    private final Rect curlSource = new Rect();
+    private final RectF curlTarget = new RectF();
+    private final Matrix curlMatrix = new Matrix();
+    private final float[] curlValues = new float[9];
+
+    /**
+     * Draws the picture in spriteSource into spriteTarget as a thin curled sheet, not a
+     * flat card: curled across (like a cupped petal or a dried leaf) and leaning away
+     * from us by curlTilt. Seen leaning, the curl shows as a soft arc where a flat card
+     * would show a straight strip. Drawn as narrow strips, each sheared to follow the curve.
+     */
+    private void drawCurled(Canvas canvas, Bitmap atlas, Paint paint) {
+        float k = Math.max(0.05f, this.curlBend);
+        float halfW = this.spriteTarget.width() / 2.0f;
+        float halfH = this.spriteTarget.height() / 2.0f;
+        float cx = this.spriteTarget.centerX();
+        float cy = this.spriteTarget.centerY();
+        float cos = (float) Math.cos(this.curlTilt);
+        float sin = (float) Math.sin(this.curlTilt);
+        // The curl's mean height, taken off so the picture stays centred.
+        float mean = (1.0f - (float) Math.sin(k) / k) / k;
+        int sw = this.spriteSource.width();
+        for (int c = 0; c < CURL_STRIPS; c++) {
+            float u0 = -1.0f + 2.0f * c / CURL_STRIPS;
+            float u1 = -1.0f + 2.0f * (c + 1) / CURL_STRIPS;
+            float x0 = halfW * (float) Math.sin(k * u0) / k;
+            float x1 = halfW * (float) Math.sin(k * u1) / k;
+            float y0 = -halfH * sin * ((1.0f - (float) Math.cos(k * u0)) / k - mean);
+            float y1 = -halfH * sin * ((1.0f - (float) Math.cos(k * u1)) / k - mean);
+            int s0 = this.spriteSource.left + Math.round((float) sw * c / CURL_STRIPS);
+            // One source pixel of overlap hides the seams between strips.
+            int s1 = Math.min(this.spriteSource.right, this.spriteSource.left + Math.round((float) sw * (c + 1) / CURL_STRIPS) + 1);
+            float over = (x1 - x0) * (s1 - s0) / Math.max(1.0f, (float) sw / CURL_STRIPS);
+            this.curlSource.set(s0, this.spriteSource.top, s1, this.spriteSource.bottom);
+            this.curlTarget.set(0.0f, -halfH, over, halfH);
+            // x' = x0 + x, y' = y * cos + y0 + slope * x
+            this.curlValues[0] = 1.0f;
+            this.curlValues[1] = 0.0f;
+            this.curlValues[2] = cx + x0;
+            this.curlValues[3] = (y1 - y0) / Math.max(0.001f, x1 - x0);
+            this.curlValues[4] = cos;
+            this.curlValues[5] = cy + y0;
+            this.curlValues[6] = 0.0f;
+            this.curlValues[7] = 0.0f;
+            this.curlValues[8] = 1.0f;
+            this.curlMatrix.setValues(this.curlValues);
+            canvas.save();
+            canvas.concat(this.curlMatrix);
+            canvas.drawBitmap(atlas, this.curlSource, this.curlTarget, paint);
+            canvas.restore();
+        }
     }
 
     /**
@@ -857,7 +924,7 @@ final class MoodRenderer {
             return;
         }
         this.leafShade.setAlpha(Math.round(Math.min(0.5f, shade) * this.spritePaint.getAlpha()));
-        canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.leafShade);
+        drawCurled(canvas, atlas, this.leafShade);
     }
 
     private int[] depthOrder(boolean z, int i) {
@@ -906,9 +973,18 @@ final class MoodRenderer {
             // Spread across a wider scene (sample() works in 400 units).
             this.motion.x *= this.sceneWidth / 400.0f;
             this.petalView = -1;
+            this.curlTilt = (float) Math.acos(Math.max(-1.0f, Math.min(1.0f, this.motion.scaleY)));
+            this.curlBend = 0.0f;
             if (!equals && Float.isInfinite(this.retireCutoff)) {
                 // Gravity and the wind move it (see LeafFlight).
                 this.flight.place(i6, this.motion);
+                // Soft, thin things do not flip like a card: it leans over, gently, and comes
+                // back (never edge-on, never showing a flat back), always seen a little from the side.
+                this.curlTilt = SOFT_TILT_REST + SOFT_TILT * (float) Math.sin(this.flight.turn(i6));
+                this.motion.scaleY = (float) Math.cos(this.curlTilt);
+                // How much it is curled: its own, flexing a little as it leans.
+                this.curlBend = ((equals2 ? 0.95f : 0.75f) + 0.45f * rnd(i6, 21))
+                        * (1.0f + 0.22f * (float) Math.sin(1.3f * this.flight.turn(i6) + 6.2832f * rnd(i6, 22)));
                 float turn = this.motion.scaleY;
                 // A leaf has no side picture: it never gets thinner than 40% (no paper strips).
                 // A petal may, as its side view takes over (below).
@@ -946,8 +1022,8 @@ final class MoodRenderer {
                         float alpha = Math.min(1.0f, 1.2f * f) * this.motion.fade;
                         float side = this.petalView >= 0 ? this.petalSideMix : 0.0f;
                         canvas.save();
-                        canvas.scale(this.motion.scaleX, this.motion.scaleY);
-                        if (side < 1.0f) drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, alpha * (1.0f - side));
+                        canvas.scale(this.motion.scaleX, 1.0f);
+                        if (side < 1.0f) drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, alpha * (1.0f - side), true);
                         canvas.restore();
                         if (side > 0.0f) {
                             // The side view is already a turned petal: drawn without squashing.
@@ -961,7 +1037,7 @@ final class MoodRenderer {
                         boolean ginkgo = equals2 && Math.floorMod(i6, 5) < 2;
                         if (ginkgo && this.ginkgoAtlas != null) {
                             // 가을: about two in five leaves are golden ginkgo leaves.
-                            canvas.scale(this.motion.scaleX, this.motion.scaleY);
+                            canvas.scale(this.motion.scaleX, 1.0f);
                             Bitmap atlas = this.ginkgoAtlas;
                             int cell = Math.floorMod(i6 + this.motion.generation, 4);
                             int gw = atlas.getWidth() / 2;
@@ -972,11 +1048,11 @@ final class MoodRenderer {
                             this.spriteTarget.set(-half, -half, half, half);
                             this.spritePaint.setColorFilter(this.sourceVisibility);
                             this.spritePaint.setAlpha(Math.round(Math.min(1.0f, 1.28f * f) * 255.0f * this.motion.fade));
-                            canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
+                            drawCurled(canvas, atlas, this.spritePaint);
                             shadeLeaf(canvas, atlas);
                             i3 = 1;
                         } else if (this.botanicalAtlas != null) {
-                            canvas.scale(this.motion.scaleX, this.motion.scaleY);
+                            canvas.scale(this.motion.scaleX, 1.0f);
                             int variant = equals2 ? LeafMix.variant(i6, this.motion.generation) : i6 % 2;
                             Bitmap atlas = this.botanicalAtlas;
                             int width = atlas.getWidth() / 2;
@@ -992,7 +1068,7 @@ final class MoodRenderer {
                             int tint = Math.floorMod(i6 + this.motion.generation, 5);
                             if (variant == 0) tint = RED_TINTS[tint % RED_TINTS.length];
                             this.spritePaint.setColorFilter(equals2 ? this.leafTints[tint] : this.sourceVisibility);
-                            canvas.drawBitmap(atlas, this.spriteSource, this.spriteTarget, this.spritePaint);
+                            drawCurled(canvas, atlas, this.spritePaint);
                             if (equals2) shadeLeaf(canvas, atlas);
                         } else {
                             i3 = 1;

@@ -94,4 +94,4 @@
 - 설정의 '기본값 복원'을 랜덤으로 할지 미정
 
 ## 배포 대기 목록 (마지막 배포: 1.8.10)
-- (없음)
+1. 꽃잎·낙엽을 얇고 부드럽게: 납작한 판 대신 휘어진 곡면으로 그림(`MoodRenderer.drawCurled`, 세로 띠 10개를 기울여 그림. `drawBitmapMesh`는 Robolectric에서 안 그려져 쓰지 않음), 확 뒤집히지 않고 부드럽게 기울었다 돌아옴(SOFT_TILT 0.3±0.8rad, 뒷면·옆모습 안 나옴). 앱 그림 확인: `EFFECTS_DIR=폴더 EFFECTS=petals,leaves FRAMES=200,260 EFFECT_DIV=1`로 renderEffects
