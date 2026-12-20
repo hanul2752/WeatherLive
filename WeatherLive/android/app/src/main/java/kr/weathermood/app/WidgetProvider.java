@@ -25,11 +25,11 @@ import java.util.Locale;
  * six hours or six days that scroll up and down.
  */
 public abstract class WidgetProvider extends AppWidgetProvider {
-    static final int SMALL = 0, HOURS = 1, CLOCK_HOURS = 2, CLOCK_NOW = 3, DAYS = 4, CLOCK_DAYS = 5;
+    static final int SMALL = 0, HOURS = 1, CLOCK_HOURS = 2, CLOCK_NOW = 3, DAYS = 4, CLOCK_DAYS = 5, CLOCK_BIG = 6, DETAIL = 7;
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static final Runnable[] PENDING = new Runnable[1];
-    private static final Class<?>[] CLASSES = {Small.class, Medium.class, Large.class, ClockNow.class, Days.class, ClockDays.class};
-    private static final int[] KINDS = {SMALL, HOURS, CLOCK_HOURS, CLOCK_NOW, DAYS, CLOCK_DAYS};
+    private static final Class<?>[] CLASSES = {Small.class, Medium.class, Large.class, ClockNow.class, Days.class, ClockDays.class, ClockBig.class, Detail.class};
+    private static final int[] KINDS = {SMALL, HOURS, CLOCK_HOURS, CLOCK_NOW, DAYS, CLOCK_DAYS, CLOCK_BIG, DETAIL};
 
     abstract int kind();
 
@@ -78,6 +78,22 @@ public abstract class WidgetProvider extends AppWidgetProvider {
         @Override
         int kind() {
             return CLOCK_DAYS;
+        }
+    }
+
+    /** 4×2 큰 시계+날짜+현재 날씨. */
+    public static final class ClockBig extends WidgetProvider {
+        @Override
+        int kind() {
+            return CLOCK_BIG;
+        }
+    }
+
+    /** 2×2 기온·체감·습도·최고/최저. */
+    public static final class Detail extends WidgetProvider {
+        @Override
+        int kind() {
+            return DETAIL;
         }
     }
 
@@ -166,10 +182,10 @@ public abstract class WidgetProvider extends AppWidgetProvider {
                 float density = app.getResources().getDisplayMetrics().density;
                 for (int id : ids) {
                     Bundle o = m.getAppWidgetOptions(id);
-                    boolean tall = kind == CLOCK_HOURS || kind == CLOCK_DAYS;
+                    boolean tall = kind == CLOCK_HOURS || kind == CLOCK_DAYS || kind == CLOCK_BIG || kind == DETAIL;
                     int wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
                     int hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
-                    wDp = wDp > 0 ? wDp : kind == SMALL ? 150 : 320;
+                    wDp = wDp > 0 ? wDp : kind == SMALL || kind == DETAIL ? 150 : 320;
                     hDp = hDp > 0 ? hDp : tall ? 170 : 90;
                     int w = Math.round(wDp * density);
                     int h = Math.round(hDp * density);
@@ -179,7 +195,7 @@ public abstract class WidgetProvider extends AppWidgetProvider {
                     int bh = Math.max(1, Math.round(h * k));
                     RemoteViews views = build(app, kind, id, renderer, bw, bh);
                     m.updateAppWidget(id, views);
-                    if (kind != SMALL && kind != CLOCK_NOW) {
+                    if (kind != SMALL && kind != CLOCK_NOW && kind != CLOCK_BIG && kind != DETAIL) {
                         m.notifyAppWidgetViewDataChanged(id, R.id.widget_list);
                     }
                 }
@@ -202,6 +218,28 @@ public abstract class WidgetProvider extends AppWidgetProvider {
             views.setImageViewBitmap(R.id.widget_image, bmp);
             views.setContentDescription(R.id.widget_image, "날씨라이브 위젯");
             views.setOnClickPendingIntent(R.id.widget_image, openPi);
+            return views;
+        }
+        if (kind == CLOCK_BIG || kind == DETAIL) {
+            int layout = kind == CLOCK_BIG ? R.layout.widget_clock_big : R.layout.widget_detail;
+            RemoteViews views = new RemoteViews(app.getPackageName(), layout);
+            WidgetText.cap(app, views, layout);
+            views.setImageViewBitmap(R.id.widget_bg, renderer.renderBackground(w, h));
+            views.setOnClickPendingIntent(R.id.widget_root, openPi);
+            WidgetRenderer.Data x = renderer.data();
+            if (kind == CLOCK_BIG) {
+                views.setImageViewBitmap(R.id.big_icon, WidgetRows.icon(app, x.icon));
+                views.setTextViewText(R.id.big_weather, (x.sky.isEmpty() ? "" : x.sky + " ") + temp(x.temp));
+                views.setTextViewText(R.id.big_place, x.place);
+            } else {
+                views.setTextViewText(R.id.detail_temp, temp(x.temp));
+                views.setImageViewBitmap(R.id.detail_icon, WidgetRows.icon(app, x.icon));
+                String feels = Double.isNaN(x.feels) ? "" : "체감 " + Math.round(x.feels) + "°";
+                String humid = x.humidity >= 0 ? "습도 " + x.humidity + "%" : "";
+                views.setTextViewText(R.id.detail_line1, feels.isEmpty() || humid.isEmpty() ? feels + humid : feels + " · " + humid);
+                views.setTextViewText(R.id.detail_line2, x.range == null ? "" : String.format(Locale.KOREA, "최고 %d° / 최저 %d°",
+                        Math.round(x.range.optDouble("TMX")), Math.round(x.range.optDouble("TMN"))));
+            }
             return views;
         }
         int layout = kind == CLOCK_NOW ? R.layout.widget_clock_now : kind == HOURS || kind == DAYS ? R.layout.widget_rows
@@ -236,6 +274,10 @@ public abstract class WidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_footer, x.place + (at.isEmpty() ? "" : " · " + at) + (kind == HOURS ? " · 위아래로 넘겨 보기" : ""));
         }
         return views;
+    }
+
+    private static String temp(double t) {
+        return Double.isNaN(t) ? "--°" : Math.round(t) + "°";
     }
 
     private static void list(Context app, RemoteViews views, int viewId, boolean days, boolean paged, boolean half, int id, Intent open) {

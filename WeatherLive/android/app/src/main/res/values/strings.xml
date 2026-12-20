@@ -7,4 +7,6 @@
     <string name="appwidget_clock_now">시계와 현재 날씨·미세먼지</string>
     <string name="appwidget_days">7일 날씨</string>
     <string name="appwidget_clock_days">시계·현재 날씨·7일 날씨</string>
+    <string name="appwidget_clock_big">큰 시계·날짜·현재 날씨</string>
+    <string name="appwidget_detail">기온·체감·습도·최고/최저</string>
 </resources>

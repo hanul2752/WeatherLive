@@ -60,6 +60,26 @@ final class WidgetRenderer {
         String pm25 = "";
         int pm25Grade = -1;
         long at;
+        /** Relative humidity (%) or -1, and the feels-like temperature or NaN (used by the 2x2 detail widget). */
+        int humidity = -1;
+        double feels = Double.NaN;
+    }
+
+    /**
+     * Feels-like temperature (기상청 식): winter wind chill at 10°C or colder with wind, the summer
+     * formula from May to September; NaN in between (no official formula).
+     */
+    static double feelsLike(double t, double wind, double rh, int month) {
+        double chill = TodayLogic.windChill(t, wind);
+        if (!Double.isNaN(chill)) {
+            return chill;
+        }
+        if (Double.isNaN(t) || Double.isNaN(rh) || month < 5 || month > 9) {
+            return Double.NaN;
+        }
+        double tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.676331)
+                + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+        return -0.2442 + 0.55399 * tw + 0.45535 * t - 0.0022 * tw * tw + 0.00278 * tw * t + 3.0;
     }
 
     Data data() {
@@ -96,6 +116,11 @@ final class WidgetRenderer {
         if (hour != null && hour.has("POP")) {
             x.pop = hour.optInt("POP");
         }
+        if (hour != null && hour.has("REH")) {
+            x.humidity = hour.optInt("REH");
+        }
+        double wind = prefs.contains("weatherAt") ? prefs.getFloat("wind", 0f) : hour != null && hour.has("WSD") ? hour.optDouble("WSD") : Double.NaN;
+        x.feels = feelsLike(x.temp, wind, x.humidity >= 0 ? x.humidity : Double.NaN, n.getMonthValue());
         x.range = ForecastActivity.todayRange(forecast);
         x.days = WeeklyDays.build(forecast, WeeklyRepository.load(context), LocalDate.now(KmaLogic.KST));
         JSONObject air = AirRepository.load(context);
