@@ -32,8 +32,8 @@ final class LeafFlight {
      * gravity): chosen so nearly all fall down the screen in 5 to 10 s, very few
      * taking more than 12 s.
      */
-    private static final float TAU0_LEAVES = 0.18f;
-    private static final float TAU0_PETALS = 0.13f;
+    private static final float TAU0_LEAVES = 0.24f;
+    private static final float TAU0_PETALS = 0.19f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
 
@@ -67,6 +67,11 @@ final class LeafFlight {
     private float lastT = Float.NaN;
     private float sizeScale = 1.0f;
     private int spawned;
+    /** Where and when the last one came in (for coming in in groups). */
+    private float groupX;
+    private float groupY;
+    private float groupT = Float.NEGATIVE_INFINITY;
+    private static final float GROUP_WINDOW = 2.5f;
     private final float[] air = new float[3];
 
     /** Moves everything on to time t (seconds of effect time); sets it up on first use or when the scene changes. */
@@ -277,8 +282,8 @@ final class LeafFlight {
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
     private static final int WHIRLS = 3;
-    private static final float WHIRL_CORE = 90.0f;
-    private static final float WHIRL_SPEED = 42.0f;
+    private static final float WHIRL_CORE = 130.0f;
+    private static final float WHIRL_SPEED = 70.0f;
 
 
     /** 0 most of the time, rising smoothly to 1 once every period. */
@@ -299,6 +304,17 @@ final class LeafFlight {
             this.spawned++;
             this.generation[i]++;
             enterUpwind(i);
+            // 무리 지어: most come in close behind the one before, so they ride the
+            // wind together in a loose stream, as scattering petals do in animation.
+            if (t - this.groupT < GROUP_WINDOW && Math.floorMod(this.spawned, 4) != 0) {
+                double hs = Math.sin(this.spawned * 12.9898d) * 43758.5453d;
+                float jit = (float) (hs - Math.floor(hs)) - 0.5f;
+                this.x[i] = this.groupX + jit * 60.0f;
+                this.y[i] = this.groupY - Math.abs(jit) * 50.0f - 15.0f;
+            }
+            this.groupX = this.x[i];
+            this.groupY = this.y[i];
+            this.groupT = t;
             launch(i, seeds[i & 255]);
             // It has come from upwind, so it is already falling and drifting the way
             // the air takes it: let it find that before it comes into view.
