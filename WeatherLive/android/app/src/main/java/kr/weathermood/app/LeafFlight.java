@@ -235,7 +235,7 @@ final class LeafFlight {
         // Small eddies in the flow, quicker and stronger when the wind is up.
         float eddy = strength * strength;
         float along = strength * (WIND_BASE + 4.0f * (float) Math.sin(0.29f * t + py * 0.005f))
-                + strength * (25.0f * g1 + 16.0f * g2)
+                + strength * (32.0f * g1 + 20.0f * g2)
                 + eddy * 5.0f * (float) Math.sin(3.1f * t + px * 0.031f + py * 0.017f);
         // The heading wanders slowly, about 10 degrees either side.
         float veer = 0.17f * (float) Math.sin(0.11f * t + 1.3f) + 0.06f * (float) Math.sin(0.53f * t + px * 0.004f);
@@ -248,6 +248,24 @@ final class LeafFlight {
                 + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
         this.air[0] = along * c - across * sn;
         this.air[1] = along * sn + across * c;
+        // 흩날림: slow whirls of air drift across the screen with the wind. Petals and
+        // leaves caught in one are swept round it, then let go and carried on.
+        for (int k = 0; k < WHIRLS; k++) {
+            float period = 16.0f + 5.0f * k;
+            float phase = frac((t + 7.0f * k) / period);
+            float cx = (-0.2f + 1.4f * phase) * this.width + 70.0f * (float) Math.sin(0.4f * t + 2.0f * k);
+            float cy = (0.15f + 0.3f * k + 0.5f * phase) * this.height * 0.8f;
+            float dx = px - cx;
+            float dy = py - cy;
+            float r2 = dx * dx + dy * dy;
+            float core = WHIRL_CORE * WHIRL_CORE;
+            // Turning speed: zero at the middle, strongest at the core radius, fading beyond.
+            float swirl = WHIRL_SPEED * (k % 2 == 0 ? 1.0f : -1.0f) * 2.0f * WHIRL_CORE / (r2 / WHIRL_CORE + core / WHIRL_CORE)
+                    * (float) Math.sin(Math.PI * phase);
+            this.air[0] += -dy * swirl / WHIRL_CORE;
+            this.air[1] += dx * swirl / WHIRL_CORE;
+            this.air[2] += 0.5f * swirl * (float) Math.sin(1.7f * t + k);
+        }
         this.air[2] = along * TURB_SIDE * (0.65f * (float) Math.sin(0.37f * t + px * 0.007f + py * 0.004f)
                 + 0.35f * (float) Math.sin(2.7f * t + py * 0.019f + 1.0f));
     }
@@ -258,6 +276,9 @@ final class LeafFlight {
     private static final float WIND_BASE = 90.0f;
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
+    private static final int WHIRLS = 3;
+    private static final float WHIRL_CORE = 90.0f;
+    private static final float WHIRL_SPEED = 42.0f;
 
 
     /** 0 most of the time, rising smoothly to 1 once every period. */
