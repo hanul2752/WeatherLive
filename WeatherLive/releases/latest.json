@@ -1,7 +1,7 @@
 {
-  "versionCode": 191,
-  "versionName": "1.8.9",
-  "apk": "WeatherLive-1.8.9.apk",
-  "sha256": "c29f958d1e4871e44068d9ce59d14128b119874037d494a7db5f4b53f1296e97",
-  "notes": "낙엽이 좌우로 흔들리지 않고 10시→4시 대각선으로 바람 타고 흐름, 잎마다 빠르기 조금씩 다르게"
+  "versionCode": 192,
+  "versionName": "1.8.10",
+  "apk": "WeatherLive-1.8.10.apk",
+  "sha256": "6b3648047c674ff49ce96fd7748ea2ba07feecff83010ff4ac9fe01cfdae15aa",
+  "notes": "낙엽·꽃잎이 더 천천히, 완만한 대각선으로 바람 타고 흐름 (참고 영상에 맞춤)"
 }
