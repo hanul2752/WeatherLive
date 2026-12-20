@@ -32,7 +32,7 @@ final class LeafFlight {
      * gravity): chosen so nearly all fall down the screen in 5 to 10 s, very few
      * taking more than 12 s.
      */
-    private static final float TAU0_LEAVES = 0.20f;
+    private static final float TAU0_LEAVES = 0.30f;
     private static final float TAU0_PETALS = 0.19f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
@@ -293,7 +293,7 @@ final class LeafFlight {
     private static final float TURB_UP = 0.25f;
     private static final float TURB_SIDE = 0.3f;
     private static final int WHIRLS = 3;
-    private static final float LEAF_WIND = 1.6f;
+    private static final float LEAF_WIND = 1.0f;
     private static final float LEAF_ACROSS = 0.3f;
     private static final float WHIRL_CORE = 130.0f;
     private static final float WHIRL_SPEED = 70.0f;
