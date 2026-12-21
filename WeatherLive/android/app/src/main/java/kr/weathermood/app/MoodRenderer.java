@@ -1295,8 +1295,8 @@ final class MoodRenderer {
     private Bitmap moonTexture;
     private boolean moonAttempted;
     private final RectF moonTarget = new RectF();
-    /** The halo breathes: it spreads a little and draws back, once in about nine seconds. */
-    private static final float MOON_BREATH_RATE = 0.7f;
+    /** The halo breathes: one second spreading, one second drawing back (real time, whatever the speed setting). */
+    private static final long MOON_BREATH_MS = 2000L;
     private static final float MOON_BREATH_SPREAD = 0.10f;
     private static final float MOON_BREATH_GLOW = 0.12f;
     /** The drawn moon fills this share of its picture (the rest is a clear margin). */
@@ -1340,7 +1340,7 @@ final class MoodRenderer {
         }
         float x = (((float) Math.sin(this.t * 0.31f)) * 6.0f) + this.sceneWidth - 78.0f;
         float y = (((float) Math.sin(this.t * 0.43f)) * 5.0f) + 92.0f;
-        float breath = (float) Math.sin(this.t * MOON_BREATH_RATE);
+        float breath = (float) Math.sin(6.2832d * (this.clock.getAsLong() % MOON_BREATH_MS) / MOON_BREATH_MS);
         float glow = 1.0f - MOON_BREATH_GLOW + MOON_BREATH_GLOW * breath;
         float r = 34.0f;
         canvas.save();
