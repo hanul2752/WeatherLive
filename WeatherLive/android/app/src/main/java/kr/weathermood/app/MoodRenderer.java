@@ -1338,11 +1338,12 @@ final class MoodRenderer {
                 // Missing picture: the moon is drawn from shapes only.
             }
         }
-        float x = (((float) Math.sin(this.t * 0.31f)) * 6.0f) + this.sceneWidth - 78.0f;
-        float y = (((float) Math.sin(this.t * 0.43f)) * 5.0f) + 92.0f;
+        // The moon stays still: only its halo breathes.
+        float x = this.sceneWidth - 78.0f;
+        float y = 92.0f;
         float breath = (float) Math.sin(6.2832d * (this.clock.getAsLong() % MOON_BREATH_MS) / MOON_BREATH_MS);
         float glow = 1.0f - MOON_BREATH_GLOW + MOON_BREATH_GLOW * breath;
-        float r = 34.0f;
+        float r = 68.0f;
         canvas.save();
         canvas.translate(x, y);
         canvas.save();
