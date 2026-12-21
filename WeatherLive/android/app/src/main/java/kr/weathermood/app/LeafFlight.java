@@ -32,7 +32,7 @@ final class LeafFlight {
      * gravity): slow, so they drift across on the wind at about 0.13 screen heights
      * a second, as scattering petals do in the reference film the user chose.
      */
-    private static final float TAU0_LEAVES = 0.50f;
+    private static final float TAU0_LEAVES = 0.44f;
     private static final float TAU0_PETALS = 0.40f;
     private static final float STEP = 0.02f;
     private static final float DEPTH_BETA = 0.7f;
@@ -106,7 +106,7 @@ final class LeafFlight {
             // Turning dies away quickly, so each turns over only once or twice on its way across.
             this.beta[i] = isLeaves ? 0.55f + 0.6f * s[2] : 0.6f + 0.6f * s[2];
             this.mu[i] = 0.35f + 0.03f * s[4];
-            this.baseSize[i] = (isLeaves ? s[28] * 18.0f + 32.0f : s[28] * 12.0f + 18.0f) * this.sizeScale;
+            this.baseSize[i] = (isLeaves ? (s[28] * 18.0f + 32.0f) * LEAF_SIZE : s[28] * 12.0f + 18.0f) * this.sizeScale;
             // Drawn half as large again; the leaf fills about 80% of its picture.
             this.half[i] = this.baseSize[i] * 1.5f * 0.4f;
             this.tau[i] = (isLeaves ? TAU0_LEAVES : TAU0_PETALS) * (float) Math.sqrt(this.half[i] / 18.0f);
@@ -251,7 +251,7 @@ final class LeafFlight {
                 + 0.45f * (float) Math.sin(2.3f * t - py * 0.021f + 2.0f));
         // A steady stream from 10 o'clock carries petals and leaves across on the
         // diagonal, instead of swaying them from side to side.
-        along *= STREAM_WIND;
+        along *= STREAM_WIND * (this.leaves ? LEAF_FASTER : 1.0f);
         across *= STREAM_ACROSS;
         this.air[0] = along * c - across * sn;
         this.air[1] = along * sn + across * c;
@@ -267,6 +267,10 @@ final class LeafFlight {
     private static final float TURB_SIDE = 0.3f;
     private static final float STREAM_WIND = 0.9f;
     private static final float STREAM_ACROSS = 0.3f;
+    /** Leaves go 30% faster than petals along the same path: the wind on them and their fall are both scaled. */
+    private static final float LEAF_FASTER = 1.25f;
+    /** Leaves are drawn 30% larger than they used to be. */
+    private static final float LEAF_SIZE = 1.3f;
 
 
     /** 0 most of the time, rising smoothly to 1 once every period. */

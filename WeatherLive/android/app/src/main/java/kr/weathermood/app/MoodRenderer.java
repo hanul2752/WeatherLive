@@ -1033,8 +1033,8 @@ final class MoodRenderer {
                         i3 = 1;
                     } else {
                         i2 = i5;
-                        // Two in five leaves, fixed per leaf, so the mix stays even on screen.
-                        boolean ginkgo = equals2 && Math.floorMod(i6, 5) < 2;
+                        // One in five leaves (half as many as before), fixed per leaf, so the mix stays even on screen.
+                        boolean ginkgo = equals2 && Math.floorMod(i6, 5) < 1;
                         if (ginkgo && this.ginkgoAtlas != null) {
                             // 가을: about two in five leaves are golden ginkgo leaves.
                             canvas.scale(this.motion.scaleX, 1.0f);
