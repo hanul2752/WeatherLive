@@ -41,13 +41,17 @@ public final class WeatherRules {
         if (i >= 1 && i <= 3) {
             return "cloud";
         }
-        if (!z) {
-            return "none";
-        }
         if (d2 < 0.0d) {
             i2 = ((i2 + 5) % 12) + 1;
         }
-        return (i2 < 3 || i2 > 5) ? (i2 < 9 || i2 > 11) ? "sun" : "leaves" : "petals";
+        // Clear sky: petals in spring (March to May) and leaves in autumn (September to November), day or night.
+        if (i2 >= 3 && i2 <= 5) {
+            return "petals";
+        }
+        if (i2 >= 9 && i2 <= 11) {
+            return "leaves";
+        }
+        return z ? "sun" : "none";
     }
 
     private static int[] shuffled(long j, long j2) {
