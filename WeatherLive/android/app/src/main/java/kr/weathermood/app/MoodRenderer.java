@@ -855,6 +855,8 @@ final class MoodRenderer {
     }
 
     private static final float SOFT_TILT_REST = 0.3f;
+    private static final float[] PETAL_CURLS = {1.0f, 1.3f, 1.5f};
+    private static final float[] PETAL_SLIMS = {1.0f, 0.86f, 1.0f, 0.74f};
     private static final float SOFT_TILT = 0.8f;
     private static final int CURL_STRIPS = 10;
     /** How far the petal or leaf being drawn leans away from us (radians) and how much it is curled. */
@@ -985,6 +987,10 @@ final class MoodRenderer {
                 // How much it is curled: its own, flexing a little as it leans.
                 this.curlBend = ((equals2 ? 0.95f : 0.75f) + 0.45f * rnd(i6, 21))
                         * (1.0f + 0.22f * (float) Math.sin(1.3f * this.flight.turn(i6) + 6.2832f * rnd(i6, 22)));
+                if (!equals2) {
+                    // Petals differ: a third are curled as before, a third 30% more, a third 50% more.
+                    this.curlBend = Math.min(1.9f, this.curlBend * PETAL_CURLS[Math.floorMod(i6, 3)]);
+                }
                 float turn = this.motion.scaleY;
                 // A leaf has no side picture: it never gets thinner than 40% (no paper strips).
                 // A petal may, as its side view takes over (below).
@@ -1023,7 +1029,9 @@ final class MoodRenderer {
                         float side = this.petalView >= 0 ? this.petalSideMix : 0.0f;
                         canvas.save();
                         canvas.scale(this.motion.scaleX, 1.0f);
-                        if (side < 1.0f) drawSprite(canvas, this.petalAtlas, floorMod, rnd2, rnd2, alpha * (1.0f - side), true);
+                        // Petals differ in shape too: some as they are, some a little longer, some long and slim.
+                        float slim = PETAL_SLIMS[Math.floorMod(i6 / 3 + i6, 4)];
+                        if (side < 1.0f) drawSprite(canvas, this.petalAtlas, floorMod, rnd2 * slim, rnd2, alpha * (1.0f - side), true);
                         canvas.restore();
                         if (side > 0.0f) {
                             // The side view is already a turned petal: drawn without squashing.
