@@ -1,7 +1,7 @@
 {
-  "versionCode": 195,
-  "versionName": "1.8.13",
-  "apk": "WeatherLive-1.8.13.apk",
-  "sha256": "dce851723d65b3c8cb2fc0bd68182c74b1a2c5b7ac15107c81ac2c70b286b0da",
-  "notes": "꽃잎·낙엽과 함께 낮에는 햇빛, 밤에는 달이 나옴"
+  "versionCode": 196,
+  "versionName": "1.8.14",
+  "apk": "WeatherLive-1.8.14.apk",
+  "sha256": "6b7d66e5b9eccffb5b2edb1b317cc95efd0c5f4b3984a4caf1caf728982d1be6",
+  "notes": "달을 더 실제처럼 새로 그리고, 달빛이 살짝 퍼졌다 줄어듦"
 }
