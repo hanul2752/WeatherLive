@@ -1,7 +1,7 @@
 {
-  "versionCode": 196,
-  "versionName": "1.8.14",
-  "apk": "WeatherLive-1.8.14.apk",
-  "sha256": "6b7d66e5b9eccffb5b2edb1b317cc95efd0c5f4b3984a4caf1caf728982d1be6",
-  "notes": "달을 더 실제처럼 새로 그리고, 달빛이 살짝 퍼졌다 줄어듦"
+  "versionCode": 197,
+  "versionName": "1.8.15",
+  "apk": "WeatherLive-1.8.15.apk",
+  "sha256": "4ae04029bdfd188bc24b7c0a7eb11e374b784ab8c2cb56edea9423488abbd64f",
+  "notes": "달이 흔들리지 않고 제자리에, 크기는 두 배로"
 }
