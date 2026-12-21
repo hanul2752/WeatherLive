@@ -778,6 +778,15 @@ final class MoodRenderer {
                 // On a wide screen (unfolded) they keep their natural size and detail: the scene is
                 // not stretched, and the count grows with the screen area instead.
                 float k = this.sceneWidth / 400.0f;
+                // A clear sky behind them: the same sunlight as 맑음 by day, the moon at night.
+                if (isNight()) {
+                    moon(canvas, f);
+                } else {
+                    int sunAmount = this.quality.amount(EffectDensity.strength(Settings.effectValue(this.prefs, "amount", "sun")));
+                    if (sunAmount > 0) {
+                        sun(canvas, f, sunAmount);
+                    }
+                }
                 // Leaves: the slider's full amount is what 50% used to be (the range scaled down by half).
                 int botanicalAmount = this.quality.amount(effectValue);
                 if ("leaves".equals(str)) {

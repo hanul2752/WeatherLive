@@ -213,7 +213,8 @@ public class RenderPreviewTest {
             Settings.get(app).edit().putBoolean("auto", false).putBoolean("random", false).putString("effect", e)
                     .putFloat("observedTemp", e.equals("frost") ? -6f : 5f).putLong("observedAt", System.currentTimeMillis()).apply();
             java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(1000);
-            long wallBase = System.currentTimeMillis();
+            // WALL_SHIFT_H: hours added to the wall clock (to see the night look, e.g. the moon).
+            long wallBase = System.currentTimeMillis() + 3600000L * Long.parseLong(System.getenv().getOrDefault("WALL_SHIFT_H", "0"));
             Settings.get(app).edit().putBoolean("frostCold", false).apply();
             MoodRenderer r = new MoodRenderer(app, clock::get, () -> wallBase + clock.get());
             r.setRainBackground(bg, 0.5f, 0.5f, 1f);
