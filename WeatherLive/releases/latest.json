@@ -1,7 +1,7 @@
 {
-  "versionCode": 194,
-  "versionName": "1.8.12",
-  "apk": "WeatherLive-1.8.12.apk",
-  "sha256": "89101532cedb812d102068ca41a5429eb81914e2ac04771ebd72980e4b89ca26",
-  "notes": "은행잎을 깨끗한 황금색 부채 모양으로 새로 그림"
+  "versionCode": 195,
+  "versionName": "1.8.13",
+  "apk": "WeatherLive-1.8.13.apk",
+  "sha256": "dce851723d65b3c8cb2fc0bd68182c74b1a2c5b7ac15107c81ac2c70b286b0da",
+  "notes": "꽃잎·낙엽과 함께 낮에는 햇빛, 밤에는 달이 나옴"
 }
