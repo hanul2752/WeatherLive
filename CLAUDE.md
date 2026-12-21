@@ -103,4 +103,5 @@
 - 설정의 '기본값 복원'을 랜덤으로 할지 미정
 
 ## 배포 대기 목록 (마지막 배포: 1.8.13)
-- (없음)
+1. 달 새 그림(`assets/moon.webp`, 사용자가 고른 시안 B) + 달무리가 약 9초 주기로 살짝 퍼졌다 줄어듦(`MoodRenderer.moon`, MOON_BREATH_*).
+   그림 생성기는 프로젝트 파일 `moon_candidates/make_moon.py`. 그림이 없으면 예전 도형 달로 그림.

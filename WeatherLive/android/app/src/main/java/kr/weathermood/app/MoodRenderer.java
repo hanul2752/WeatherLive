@@ -491,6 +491,11 @@ final class MoodRenderer {
             this.petalAtlas.recycle();
             this.petalAtlas = null;
         }
+        if (this.moonTexture != null) {
+            this.moonTexture.recycle();
+            this.moonTexture = null;
+            this.moonAttempted = false;
+        }
         if (this.snowAtlas != null) {
             this.snowAtlas.recycle();
             this.snowAtlas = null;
@@ -1287,6 +1292,15 @@ final class MoodRenderer {
     private long nightCheckedAt = Long.MIN_VALUE;
     private boolean night;
     private Shader moonHalo;
+    private Bitmap moonTexture;
+    private boolean moonAttempted;
+    private final RectF moonTarget = new RectF();
+    /** The halo breathes: it spreads a little and draws back, once in about nine seconds. */
+    private static final float MOON_BREATH_RATE = 0.7f;
+    private static final float MOON_BREATH_SPREAD = 0.10f;
+    private static final float MOON_BREATH_GLOW = 0.12f;
+    /** The drawn moon fills this share of its picture (the rest is a clear margin). */
+    private static final float MOON_DISC_SHARE = 0.94f;
     private final Path moonDisc = new Path();
 
     /** Night = before sunrise or after sunset at the saved place (KST fallback: 19:00-06:00 without a place). */
@@ -1311,20 +1325,43 @@ final class MoodRenderer {
     /** A pale moon with a soft cool halo and faint seas, in the sun's place. */
     private void moon(Canvas canvas, float f) {
         if (this.moonHalo == null) {
-            this.moonHalo = new RadialGradient(0.0f, 0.0f, 1.0f, new int[]{0x66DCE6FF, 0x33B4C8F0, 0x14A0B4E0, 0x00A0B4E0}, new float[]{0.0f, 0.3f, 0.62f, 1.0f}, Shader.TileMode.CLAMP);
+            // Brightest at the moon's rim, falling off fast, with a wide faint veil around it (rim at 1/6 of the radius).
+            this.moonHalo = new RadialGradient(0.0f, 0.0f, 1.0f,
+                    new int[]{0x90DCE6FF, 0x90DCE6FF, 0x83DCE6FF, 0x5CDCE6FF, 0x3BDCE6FF, 0x22DCE6FF, 0x17DCE6FF, 0x10DCE6FF, 0x07DCE6FF, 0x03DCE6FF, 0x00DCE6FF},
+                    new float[]{0.0f, 0.158f, 0.167f, 0.2f, 0.25f, 0.333f, 0.417f, 0.5f, 0.667f, 0.833f, 1.0f}, Shader.TileMode.CLAMP);
+        }
+        if (!this.moonAttempted) {
+            this.moonAttempted = true;
+            try (InputStream open = this.context.getAssets().open("moon.webp")) {
+                this.moonTexture = BitmapFactory.decodeStream(open);
+            } catch (IOException e) {
+                // Missing picture: the moon is drawn from shapes only.
+            }
         }
         float x = (((float) Math.sin(this.t * 0.31f)) * 6.0f) + this.sceneWidth - 78.0f;
         float y = (((float) Math.sin(this.t * 0.43f)) * 5.0f) + 92.0f;
-        float glow = 0.9f + 0.1f * (float) Math.sin(this.t * 0.9f);
+        float breath = (float) Math.sin(this.t * MOON_BREATH_RATE);
+        float glow = 1.0f - MOON_BREATH_GLOW + MOON_BREATH_GLOW * breath;
         float r = 34.0f;
         canvas.save();
         canvas.translate(x, y);
         canvas.save();
-        canvas.scale(r * 5.0f, r * 5.0f);
+        float halo = r * 6.0f * (1.0f + MOON_BREATH_SPREAD * breath);
+        canvas.scale(halo, halo);
         color(-1, Math.min(1.0f, 1.4f * f) * glow);
         this.paint.setShader(this.moonHalo);
         canvas.drawCircle(0.0f, 0.0f, 1.0f, this.paint);
         canvas.restore();
+        if (this.moonTexture != null && !this.moonTexture.isRecycled()) {
+            this.paint.setShader(null);
+            color(-1, Math.min(1.0f, 1.8f * f));
+            this.paint.setFilterBitmap(true);
+            float half = r / MOON_DISC_SHARE;
+            this.moonTarget.set(-half, -half, half, half);
+            canvas.drawBitmap(this.moonTexture, null, this.moonTarget, this.paint);
+            canvas.restore();
+            return;
+        }
         this.moonDisc.rewind();
         this.moonDisc.addCircle(0.0f, 0.0f, r, Path.Direction.CW);
         canvas.save();
