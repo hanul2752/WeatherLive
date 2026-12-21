@@ -71,6 +71,11 @@
   사용자가 '기상청_태풍정보 조회서비스' 활용신청 완료(12/7). 실제 경로 그림 주소로는 아직 시험 못 함.
   그림 주소가 http면 weather.go.kr에 한해 https로 바꿔 받는다(안드로이드는 http 차단).
 - 영상 메뉴 순서: 레이더·위성·바람·낙뢰·태풍(저장 번호는 0 레이더, 1 위성, 2 낙뢰, 3 바람, 4 태풍).
+- 1.8.11: 꽃잎·낙엽을 휘어진 곡면으로 그림(`MoodRenderer.drawCurled`, 세로 띠 10개. `drawBitmapMesh`는 Robolectric에서 안 그려져 안 씀),
+  확 뒤집히지 않고 부드럽게 기울임(SOFT_TILT 0.3±0.8rad). 꽃잎 말림 3단계(`PETAL_CURLS`)·모양 3가지(`PETAL_SLIMS`).
+  낙엽: 은행잎 5장 중 1장, 30% 빠르게(LEAF_FASTER 1.25, TAU0_LEAVES 0.44), 30% 크게(LEAF_SIZE 1.3). 측정은 `LT=0.44 PT=0.40`.
+  맑은 날이면 낮밤 없이 3~5월 꽃잎·9~11월 낙엽(`WeatherRules.select`).
+  앱 그림 확인: `EFFECTS_DIR=폴더 EFFECTS=petals,leaves FRAMES=200,260 EFFECT_DIV=1`로 renderEffects(폴더는 미리 만들 것).
 - 1.8.10: 낙엽·꽃잎을 사용자 참고 영상(흩날리는 꽃잎 화면 녹화)에 맞춤. 둘 다 같은 바람 흐름(소용돌이·무리 코드 삭제),
   TAU0 낙엽 0.50·꽃잎 0.40, STREAM_WIND 0.9·STREAM_ACROSS 0.3, 바람 방향 수평 아래 24°, mu 0.35, 잎마다 ±12%, DRIFT 0.96·TYPICAL_SPEED 120.
   영상: 속도 0.10~0.15 화면높이/초, 수평 아래 33°. 앱: 0.13, 38~40°, 보이는 시간 약 3.6초, 큰 회전 중앙값 1.
@@ -93,10 +98,5 @@
 - '라이브 효과만' 모드는 나중에 결정
 - 설정의 '기본값 복원'을 랜덤으로 할지 미정
 
-## 배포 대기 목록 (마지막 배포: 1.8.10)
-1. 꽃잎·낙엽을 얇고 부드럽게: 납작한 판 대신 휘어진 곡면으로 그림(`MoodRenderer.drawCurled`, 세로 띠 10개를 기울여 그림. `drawBitmapMesh`는 Robolectric에서 안 그려져 쓰지 않음), 확 뒤집히지 않고 부드럽게 기울었다 돌아옴(SOFT_TILT 0.3±0.8rad, 뒷면·옆모습 안 나옴). 앱 그림 확인: `EFFECTS_DIR=폴더 EFFECTS=petals,leaves FRAMES=200,260 EFFECT_DIV=1`로 renderEffects
-2. 낙엽 은행잎 절반(5장 중 2장→1장, 줄인 만큼 단풍으로. 전체 개수 그대로)
-3. 낙엽 30% 빠르게(LEAF_FASTER 1.25, TAU0_LEAVES 0.44; 속도 0.131→0.167, 각도 38° 유지)
-4. 낙엽 30% 크게(LEAF_SIZE 1.3, `LeafFlight` baseSize). 측정은 `LT=0.44 PT=0.40`
-5. 꽃잎·낙엽 낮밤 구분 없앰(`WeatherRules.select`): 맑은 날이면 밤에도 3~5월 꽃잎, 9~11월 낙엽. 그 밖의 달은 그대로(낮 맑음, 밤 잔잔한 밤). 사용자 확인: 맑은 날에만.
-6. 꽃잎 다양하게(꽃잎만): 말림 3단계(지금·30% 더·50% 더, `PETAL_CURLS`), 모양 3가지(그대로·조금 길쭉 0.86·길쭉 0.74, `PETAL_SLIMS`)
+## 배포 대기 목록 (마지막 배포: 1.8.11)
+- (없음)

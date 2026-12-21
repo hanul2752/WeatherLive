@@ -1,7 +1,7 @@
 {
-  "versionCode": 192,
-  "versionName": "1.8.10",
-  "apk": "WeatherLive-1.8.10.apk",
-  "sha256": "6b3648047c674ff49ce96fd7748ea2ba07feecff83010ff4ac9fe01cfdae15aa",
-  "notes": "낙엽·꽃잎이 더 천천히, 완만한 대각선으로 바람 타고 흐름 (참고 영상에 맞춤)"
+  "versionCode": 193,
+  "versionName": "1.8.11",
+  "apk": "WeatherLive-1.8.11.apk",
+  "sha256": "ca01a227699aee83e7ed81d584a868d6f44eadb189ef1638c810f8591b381100",
+  "notes": "꽃잎·낙엽이 얇고 부드럽게 휘어짐, 꽃잎 모양 다양하게, 낙엽은 더 크고 빠르게·은행잎 절반, 맑은 날이면 밤에도 봄 꽃잎·가을 낙엽"
 }
