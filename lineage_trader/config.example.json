@@ -1,0 +1,52 @@
+{
+  "window_title": "Lineage",
+  "kill_key": "f12",
+  "pause_key": "f11",
+  "dry_run": true,
+  "threshold": 0.85,
+  "delay": {"min": 0.15, "max": 0.45},
+  "loop_sleep_sec": 5,
+
+  "shop": {
+    "enabled": true,
+    "reopen_interval_sec": 600,
+    "open_steps": [
+      {"do": "click_template", "template": "btn_shop.png"},
+      {"do": "wait", "sec": 0.8}
+    ],
+    "items": [
+      {
+        "name": "sample_item",
+        "price": 1000,
+        "qty": 1,
+        "steps": [
+          {"do": "click_template", "template": "item_sample.png"},
+          {"do": "type", "text": "{price}"},
+          {"do": "press", "key": "tab"},
+          {"do": "type", "text": "{qty}"},
+          {"do": "click_template", "template": "btn_add.png"}
+        ]
+      }
+    ],
+    "confirm_steps": [
+      {"do": "click_template", "template": "btn_open_shop.png"}
+    ]
+  },
+
+  "market": {
+    "enabled": true,
+    "poll_sec": 30,
+    "price_region": [0, 0, 120, 24],
+    "max_spend_per_cycle": 100000,
+    "watch": [
+      {
+        "name": "sample_item",
+        "buy_below": 900,
+        "sell_above": 1200,
+        "price_region": [0, 0, 120, 24],
+        "buy_steps": [{"do": "click_template", "template": "btn_buy.png"}],
+        "sell_steps": [{"do": "click_template", "template": "btn_sell.png"}]
+      }
+    ]
+  }
+}
