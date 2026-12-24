@@ -1,7 +1,7 @@
 {
-  "versionCode": 198,
-  "versionName": "1.8.16",
-  "apk": "WeatherLive-1.8.16.apk",
-  "sha256": "fde8bbeb0408415f8a16382cb03fc2e7fa405f0a36701ba56d0f7ece74eac5e3",
-  "notes": "눈이 바람을 타고 화면 아래까지 내려요. 맑은 겨울·여름 밤에도 달이 떠요. 인터넷이 끊겨도 마지막 날씨 자료가 남아요. 화면이 갱신돼도 보던 위치가 그대로예요."
+  "versionCode": 199,
+  "versionName": "1.8.17",
+  "apk": "WeatherLive-1.8.17.apk",
+  "sha256": "7a0a88381cdc341916433d2475081323a254dcc0bceaf5296b9f10dbb018d3a4",
+  "notes": "큰 눈송이의 크기를 원래대로 되돌렸어요."
 }
