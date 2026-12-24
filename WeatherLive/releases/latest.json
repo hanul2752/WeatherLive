@@ -1,7 +1,7 @@
 {
-  "versionCode": 200,
-  "versionName": "1.8.18",
-  "apk": "WeatherLive-1.8.18.apk",
-  "sha256": "f41ad71dd5c27d1d2b9132c6eb0d25e645696481296ec34c2b1d76cce78f339d",
-  "notes": "설정 버튼을 아래 메뉴줄 맨 끝으로 옮겼어요."
+  "versionCode": 201,
+  "versionName": "1.8.19",
+  "apk": "WeatherLive-1.8.19.apk",
+  "sha256": "2a2a209078d150d96028f9b471a54956a2c1fc16ad85f1bf670c4618e1f40021",
+  "notes": "맑은 날 렌즈 플레어가 더 진하고 다양해졌고, 햇빛과 함께 더 크게 움직여요."
 }
