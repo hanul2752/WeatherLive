@@ -3,8 +3,9 @@ package kr.weathermood.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.util.Random;
 import org.junit.Test;
+
+import java.util.Random;
 
 public class SnowFallTest {
     private static final float WIDTH = 400.0f;
@@ -43,7 +44,12 @@ public class SnowFallTest {
             snow.advance(t, COUNT, WIDTH, HEIGHT, seeds);
             for (int i = 0; i < COUNT; i++) {
                 snow.place(i, seeds[i], s);
-                assertTrue("in view", s.x >= -28.0f && s.x <= WIDTH + 28.0f && s.y >= -28.0f && s.y <= HEIGHT + 28.0f);
+                assertTrue(
+                        "in view",
+                        s.x >= -28.0f
+                                && s.x <= WIDTH + 28.0f
+                                && s.y >= -28.0f
+                                && s.y <= HEIGHT + 28.0f);
                 if (frame > 0 && s.born == lastBorn[i]) {
                     float dx = s.x - lastX[i];
                     float dy = s.y - lastY[i];
@@ -69,7 +75,8 @@ public class SnowFallTest {
         assertEven(rows);
         float speed = moved / seen / STEP / HEIGHT;
         float slant = (float) Math.toDegrees(Math.atan2(drifted, moved));
-        System.out.printf("snow: %.3f screen heights/s, %.1f degrees off straight down%n", speed, slant);
+        System.out.printf(
+                "snow: %.3f screen heights/s, %.1f degrees off straight down%n", speed, slant);
         assertTrue("gentle: " + speed, speed > 0.05f && speed < 0.13f);
         assertTrue("slanted a little: " + slant, slant > 5.0f && slant < 25.0f);
     }

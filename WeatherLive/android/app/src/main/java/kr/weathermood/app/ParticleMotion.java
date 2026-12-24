@@ -1,6 +1,5 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class ParticleMotion {
 
     public static final class Sample {
@@ -18,8 +17,7 @@ public final class ParticleMotion {
         public float y;
     }
 
-    private ParticleMotion() {
-    }
+    private ParticleMotion() {}
 
     private static float hash(int i) {
         int i2 = (i ^ (i >>> 16)) * 2146121005;
@@ -41,7 +39,8 @@ public final class ParticleMotion {
     }
 
     /** Petals (0) and leaves (1). Snow is moved by {@link SnowFall}. */
-    public static void sample(float f, float f2, int i, float[] fArr, int i2, boolean z, Sample sample) {
+    public static void sample(
+            float f, float f2, int i, float[] fArr, int i2, boolean z, Sample sample) {
         float f3;
         float f4;
         float f5;
@@ -76,8 +75,21 @@ public final class ParticleMotion {
         float hash2 = hash(i4 + 11);
         float hash3 = hash(i4 + 31) * 6.283185f;
         float sin = (float) Math.sin(min * 3.141592653589793d);
-        sample.y = (((f2 + 112.0f) * ((0.96f * min) + ((0.04f * min) * min))) - 56.0f) + (((3.0f * hash2) + 5.0f) * ((float) Math.sin((1.1f * f15) + hash3)) * sin);
-        sample.x = Math.min(464.0f, ((380.0f * hash) - 54.0f) + ((sample.y + 56.0f) / ((float) Math.tan(Math.toRadians((hash(i4 + 53) * 20.0f) + 50.0f)))));
+        sample.y =
+                (((f2 + 112.0f) * ((0.96f * min) + ((0.04f * min) * min))) - 56.0f)
+                        + (((3.0f * hash2) + 5.0f)
+                                * ((float) Math.sin((1.1f * f15) + hash3))
+                                * sin);
+        sample.x =
+                Math.min(
+                        464.0f,
+                        ((380.0f * hash) - 54.0f)
+                                + ((sample.y + 56.0f)
+                                        / ((float)
+                                                Math.tan(
+                                                        Math.toRadians(
+                                                                (hash(i4 + 53) * 20.0f)
+                                                                        + 50.0f)))));
         if (z3) {
             f6 = 480.0f * hash2;
             f7 = 180.0f;
@@ -87,7 +99,8 @@ public final class ParticleMotion {
         }
         sample.angle = (57.29578f * hash3) + ((hash2 > 0.5f ? 1 : -1) * (f6 + f7) * min);
         sample.scaleX = (Math.abs((float) Math.cos((0.67f * f15) + hash3)) * 0.45f) + 0.55f;
-        sample.scaleY = (Math.abs((float) Math.cos(((hash2 + 0.8f) * f15) + hash3)) * 0.84f) + 0.16f;
+        sample.scaleY =
+                (Math.abs((float) Math.cos(((hash2 + 0.8f) * f15) + hash3)) * 0.84f) + 0.16f;
         if (z3) {
             f8 = fArr[28] * 18.0f;
             f9 = 32.0f;

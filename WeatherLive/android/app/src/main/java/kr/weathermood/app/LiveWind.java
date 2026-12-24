@@ -1,6 +1,5 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class LiveWind {
 
     public static final class Point {
@@ -14,8 +13,7 @@ public final class LiveWind {
         public float start;
     }
 
-    private LiveWind() {
-    }
+    private LiveWind() {}
 
     private static float smooth(float f) {
         float max = Math.max(0.0f, Math.min(1.0f, f));
@@ -60,16 +58,28 @@ public final class LiveWind {
         if (f2 <= 0.53f) {
             float r1 = f2 / 0.53f;
             point.x = ((f6 + 132.0f) * r1) - 132.0f;
-            point.y = f7 + (((float) Math.sin((f2 / 0.53f) * 3.141592653589793d)) * ((((float) Math.sin((1.1f * f) + f5 + f4)) * 7.0f) + (((float) Math.sin((r1 * 5.0f) + (f * 0.7f) + f4)) * 9.0f)));
+            point.y =
+                    f7
+                            + (((float) Math.sin((f2 / 0.53f) * 3.141592653589793d))
+                                    * ((((float) Math.sin((1.1f * f) + f5 + f4)) * 7.0f)
+                                            + (((float) Math.sin((r1 * 5.0f) + (f * 0.7f) + f4))
+                                                    * 9.0f)));
             return;
         }
         float f9 = (f2 - 0.53f) / 0.47000003f;
         if (i2 == 2 && !z) {
             point.x = f6 + (38.0f * f9);
-            point.y = f7 + (((float) Math.sin((3.0f * f9) + f3)) * 8.0f * ((float) Math.sin(f9 * 3.141592653589793d)));
+            point.y =
+                    f7
+                            + (((float) Math.sin((3.0f * f9) + f3))
+                                    * 8.0f
+                                    * ((float) Math.sin(f9 * 3.141592653589793d)));
             return;
         }
-        float sin2 = 1.5707964f - ((6.2831855f * f9) * ((((float) Math.sin(((0.65f * f) + f4) + f5)) * 0.085f) + 0.96f));
+        float sin2 =
+                1.5707964f
+                        - ((6.2831855f * f9)
+                                * ((((float) Math.sin(((0.65f * f) + f4) + f5)) * 0.085f) + 0.96f));
         float smooth = (1.0f - (smooth(f9) * 0.94f)) * sin;
         double d = sin2;
         point.x = f6 + (((float) Math.cos(d)) * smooth);

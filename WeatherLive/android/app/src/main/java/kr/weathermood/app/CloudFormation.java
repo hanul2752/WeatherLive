@@ -1,13 +1,15 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 final class CloudFormation {
     static final int COUNT = 3;
-    private static final float[][] PATHS = {new float[]{0.189f, 0.185f, 0.25f, 0.25f, 0.36f, 0.5f, 0.16f}, new float[]{0.872f, 0.5f, 0.749f, 0.5f, 0.22f, 0.34f, 0.49f}, new float[]{0.121f, 0.889f, 0.325f, 0.748f, 0.22f, 0.4f, 0.79f}};
+    private static final float[][] PATHS = {
+        new float[] {0.189f, 0.185f, 0.25f, 0.25f, 0.36f, 0.5f, 0.16f},
+        new float[] {0.872f, 0.5f, 0.749f, 0.5f, 0.22f, 0.34f, 0.49f},
+        new float[] {0.121f, 0.889f, 0.325f, 0.748f, 0.22f, 0.4f, 0.79f}
+    };
     static final float SPEED = 1.5f;
 
-    CloudFormation() {
-    }
+    CloudFormation() {}
 
     static final class Sample {
         float alpha;
@@ -15,8 +17,7 @@ final class CloudFormation {
         float x;
         float y;
 
-        Sample() {
-        }
+        Sample() {}
     }
 
     static void sample(float f, int i, Sample sample) {

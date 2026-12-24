@@ -1,6 +1,5 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class WindVortex {
 
     public static final class Point {
@@ -8,8 +7,7 @@ public final class WindVortex {
         public float y;
     }
 
-    private WindVortex() {
-    }
+    private WindVortex() {}
 
     public static float radius(int i, float f) {
         float f2;
@@ -30,9 +28,17 @@ public final class WindVortex {
     }
 
     public static void point(float f, int i, int i2, float f2, float f3, Point point) {
-        float sin = (((i & 1) == 0 ? 1 : -1) * f * (((i % 4) * 0.1f) + 1.7f)) + (((((float) Math.sin((0.7f * f) + ((float) i))) * 0.2f) + 1.1f) * 6.2831855f * f2) + i;
+        float sin =
+                (((i & 1) == 0 ? 1 : -1) * f * (((i % 4) * 0.1f) + 1.7f))
+                        + (((((float) Math.sin((0.7f * f) + ((float) i))) * 0.2f) + 1.1f)
+                                * 6.2831855f
+                                * f2)
+                        + i;
         float f4 = f3 / 42.0f;
-        float sin2 = ((f2 * 39.0f) + 3.0f) * f4 * ((((float) Math.sin((f * 1.1f) + ((float) i))) * 0.18f) + 1.0f);
+        float sin2 =
+                ((f2 * 39.0f) + 3.0f)
+                        * f4
+                        * ((((float) Math.sin((f * 1.1f) + ((float) i))) * 0.18f) + 1.0f);
         double d = sin;
         point.x = ((float) Math.cos(d)) * sin2 * 1.22f;
         point.y = (sin2 * ((float) Math.sin(d)) * 0.73f) + (i2 * 3 * f4);

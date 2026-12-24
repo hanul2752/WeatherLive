@@ -22,14 +22,20 @@ final class SnowFall {
     // ---- Settings to tune ----
     /** Sinking speed at middle distance, units a second. */
     private static final float SINK = 64.0f;
+
     /** The breeze: its steady part, and how much it swells and dies away. */
     private static final float BREEZE = 14.0f;
+
     private static final float GUST = 10.0f;
+
     /** Speed of the air in the eddies. */
     private static final float EDDY = 7.0f;
+
     /** Sideways push of a lopsided flake: least, and how much more some get. */
     private static final float SPIRAL = 6.0f;
+
     private static final float SPIRAL_MORE = 6.0f;
+
     /** How long a flake takes to follow a change in the air, seconds. */
     private static final float LAG = 0.35f;
 
@@ -41,8 +47,10 @@ final class SnowFall {
     private final float[] y = new float[MAX];
     private final float[] vx = new float[MAX];
     private final float[] vy = new float[MAX];
+
     /** Where the lopsided side points now, radians. */
     private final float[] side = new float[MAX];
+
     private final float[] angle = new float[MAX];
     private final float[] born = new float[MAX];
     private final int[] generation = new int[MAX];
@@ -56,8 +64,11 @@ final class SnowFall {
     /** Moves every flake on to time t; sets them up on first use or when the scene changes. */
     void advance(float t, int n, float sceneWidth, float sceneHeight, float[][] seeds) {
         n = Math.min(MAX, n);
-        if (n != this.count || sceneWidth != this.width || sceneHeight != this.height
-                || Float.isNaN(this.lastT) || t < this.lastT) {
+        if (n != this.count
+                || sceneWidth != this.width
+                || sceneHeight != this.height
+                || Float.isNaN(this.lastT)
+                || t < this.lastT) {
             setUp(t, n, sceneWidth, sceneHeight, seeds);
             return;
         }
@@ -84,7 +95,10 @@ final class SnowFall {
         sample.angle = this.angle[i];
         sample.scaleX = 1.0f;
         sample.scaleY = 1.0f;
-        sample.size = (seed[28] * 8.0f + 6.0f) * (random(i, this.generation[i], 0) * 0.16f + 0.88f) * sample.perspective;
+        sample.size =
+                (seed[28] * 8.0f + 6.0f)
+                        * (random(i, this.generation[i], 0) * 0.16f + 0.88f)
+                        * sample.perspective;
         sample.fade = 1.0f;
     }
 
@@ -108,12 +122,16 @@ final class SnowFall {
 
     private void fall(int i, float t, float dt, float[] seed) {
         float near = nearness(seed[7]);
-        // The air where the flake really is: a far flake's place on the screen stands for a wider space.
+        // The air where the flake really is: a far flake's place on the screen stands for a wider
+        // space.
         wind(this.x[i] / near, this.y[i] / near, t);
 
         // It turns at its own pace, one way or the other, now a little faster, now slower.
         float way = seed[5] < 0.5f ? -1.0f : 1.0f;
-        float turning = way * (0.9f + 1.1f * seed[6]) * (1.0f + 0.4f * (float) Math.sin(0.43f * t + TWO_PI * seed[8]));
+        float turning =
+                way
+                        * (0.9f + 1.1f * seed[6])
+                        * (1.0f + 0.4f * (float) Math.sin(0.43f * t + TWO_PI * seed[8]));
         this.side[i] += turning * dt;
         this.angle[i] += way * (8.0f + 14.0f * seed[9]) * dt;
         float push = (SPIRAL + SPIRAL_MORE * seed[10]) * near;
@@ -132,8 +150,11 @@ final class SnowFall {
     private void wind(float px, float py, float t) {
         // A swell in the breeze crosses the screen from left to right.
         float passing = t - px / 160.0f;
-        float swell = 0.6f * (float) Math.sin(0.52f * passing) + 0.4f * (float) Math.sin(0.31f * passing + 1.7f);
-        // Two crossing sets of eddies; each pushes only along its own waves, so the air is never squeezed.
+        float swell =
+                0.6f * (float) Math.sin(0.52f * passing)
+                        + 0.4f * (float) Math.sin(0.31f * passing + 1.7f);
+        // Two crossing sets of eddies; each pushes only along its own waves, so the air is never
+        // squeezed.
         float a = (float) Math.sin(0.011f * px + 0.007f * py - 0.35f * t);
         float b = (float) Math.sin(0.006f * px - 0.014f * py + 0.27f * t + 2.1f);
         this.air[0] = BREEZE + GUST * swell + EDDY * (-0.54f * a + 0.92f * b);

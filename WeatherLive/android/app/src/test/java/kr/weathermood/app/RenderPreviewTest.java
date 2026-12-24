@@ -6,12 +6,7 @@ import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.time.ZonedDateTime;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -23,63 +18,126 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.time.ZonedDateTime;
+
 /** Renders the widgets and the 오늘 screen to PNG files; skipped unless PREVIEW_DIR (output) and LIVE_DIR (saved responses) are set. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class RenderPreviewTest {
     private static void save(Bitmap b, String name) throws Exception {
-        try (FileOutputStream out = new FileOutputStream(new File(System.getenv("PREVIEW_DIR"), name))) {
+        try (FileOutputStream out =
+                new FileOutputStream(new File(System.getenv("PREVIEW_DIR"), name))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
     }
 
     private static Application seed(String effect) throws Exception {
-        // QUALIFIERS: render as another device, e.g. "+w933dp-h704dp-land" (merged into the test's own).
+        // QUALIFIERS: render as another device, e.g. "+w933dp-h704dp-land" (merged into the test's
+        // own).
         if (System.getenv("QUALIFIERS") != null) {
             org.robolectric.RuntimeEnvironment.setQualifiers(System.getenv("QUALIFIERS"));
         }
         if (System.getenv("FONT_SCALE") != null) {
-            org.robolectric.RuntimeEnvironment.setFontScale(Float.parseFloat(System.getenv("FONT_SCALE")));
+            org.robolectric.RuntimeEnvironment.setFontScale(
+                    Float.parseFloat(System.getenv("FONT_SCALE")));
         }
         Application app = RuntimeEnvironment.getApplication();
         String live = System.getenv("LIVE_DIR");
-        JSONObject body = new JSONObject(new String(Files.readAllBytes(Paths.get(live, "vilage.json")), StandardCharsets.UTF_8));
-        JSONArray items = body.getJSONObject("response").getJSONObject("body").getJSONObject("items").getJSONArray("item");
+        JSONObject body =
+                new JSONObject(
+                        new String(
+                                Files.readAllBytes(Paths.get(live, "vilage.json")),
+                                StandardCharsets.UTF_8));
+        JSONArray items =
+                body.getJSONObject("response")
+                        .getJSONObject("body")
+                        .getJSONObject("items")
+                        .getJSONArray("item");
         String bd = items.getJSONObject(0).getString("baseDate");
         String bt = items.getJSONObject(0).getString("baseTime");
-        ZonedDateTime base = ZonedDateTime.of(Integer.parseInt(bd.substring(0, 4)), Integer.parseInt(bd.substring(4, 6)), Integer.parseInt(bd.substring(6, 8)),
-                Integer.parseInt(bt.substring(0, 2)), 0, 0, 0, KmaLogic.KST);
-        JSONObject forecast = ForecastRepository.build(items, base, new int[]{60, 127});
-        Files.write(ForecastRepository.file(app).toPath(), forecast.toString().getBytes(StandardCharsets.UTF_8));
-        JSONObject air = new JSONObject().put("lat", 37.56).put("lon", 126.9).put("fetchedAt", System.currentTimeMillis())
-                .put("air", new JSONObject().put("khaiGrade", System.getenv().getOrDefault("AIR_GRADE", "1")).put("pm10Value", "18").put("pm25Value", "9")).put("airError", "").put("uvError", "");
+        ZonedDateTime base =
+                ZonedDateTime.of(
+                        Integer.parseInt(bd.substring(0, 4)),
+                        Integer.parseInt(bd.substring(4, 6)),
+                        Integer.parseInt(bd.substring(6, 8)),
+                        Integer.parseInt(bt.substring(0, 2)),
+                        0,
+                        0,
+                        0,
+                        KmaLogic.KST);
+        JSONObject forecast = ForecastRepository.build(items, base, new int[] {60, 127});
+        Files.write(
+                ForecastRepository.file(app).toPath(),
+                forecast.toString().getBytes(StandardCharsets.UTF_8));
+        JSONObject air =
+                new JSONObject()
+                        .put("lat", 37.56)
+                        .put("lon", 126.9)
+                        .put("fetchedAt", System.currentTimeMillis())
+                        .put(
+                                "air",
+                                new JSONObject()
+                                        .put(
+                                                "khaiGrade",
+                                                System.getenv().getOrDefault("AIR_GRADE", "1"))
+                                        .put("pm10Value", "18")
+                                        .put("pm25Value", "9"))
+                        .put("airError", "")
+                        .put("uvError", "");
         if (System.getenv("AIR_ERROR") != null) {
             air.remove("air");
             air.put("airError", System.getenv("AIR_ERROR"));
         }
-        Files.write(AirRepository.file(app).toPath(), air.toString().getBytes(StandardCharsets.UTF_8));
+        Files.write(
+                AirRepository.file(app).toPath(), air.toString().getBytes(StandardCharsets.UTF_8));
         // NATIONAL_JSON: a saved national.json for the map tab (otherwise none).
         if (System.getenv("NATIONAL_JSON") != null) {
-            Files.copy(Paths.get(System.getenv("NATIONAL_JSON")), NationalRepository.file(app).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(
+                    Paths.get(System.getenv("NATIONAL_JSON")),
+                    NationalRepository.file(app).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
         // TYPHOON_JSON: a saved typhoon.json to show (otherwise none).
         if (System.getenv("TYPHOON_JSON") != null) {
-            Files.copy(Paths.get(System.getenv("TYPHOON_JSON")), TyphoonRepository.file(app).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(
+                    Paths.get(System.getenv("TYPHOON_JSON")),
+                    TyphoonRepository.file(app).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } else {
             Files.deleteIfExists(TyphoonRepository.file(app).toPath());
         }
-        Settings.get(app).edit().clear()
-                .putString("apiKey", "test").putFloat("lat", 37.56f).putFloat("lon", 126.91f).putInt("nx", 60).putInt("ny", 127)
-                .putString("placeName", "마포구").putString("placeAdmin", "서울특별시")
-                .putFloat("placeLat", 37.56f).putFloat("placeLon", 126.91f)
-                .putLong("weatherAt", System.currentTimeMillis()).putFloat("observedTemp", 6.2f).putFloat("temp", 6.2f)
-                .putInt("code", effect.equals("rain") ? 61 : 0).putFloat("wind", 3.4f)
-                .putBoolean("auto", false).putString("effect", effect)
+        Settings.get(app)
+                .edit()
+                .clear()
+                .putString("apiKey", "test")
+                .putFloat("lat", 37.56f)
+                .putFloat("lon", 126.91f)
+                .putInt("nx", 60)
+                .putInt("ny", 127)
+                .putString("placeName", "마포구")
+                .putString("placeAdmin", "서울특별시")
+                .putFloat("placeLat", 37.56f)
+                .putFloat("placeLon", 126.91f)
+                .putLong("weatherAt", System.currentTimeMillis())
+                .putFloat("observedTemp", 6.2f)
+                .putFloat("temp", 6.2f)
+                .putInt("code", effect.equals("rain") ? 61 : 0)
+                .putFloat("wind", 3.4f)
+                .putBoolean("auto", false)
+                .putString("effect", effect)
                 .putLong("updateCheckedAt", System.currentTimeMillis())
                 .apply();
         if (System.getenv("TEXT_STEP") != null) {
-            Settings.get(app).edit().putInt("textStep", Integer.parseInt(System.getenv("TEXT_STEP"))).apply();
+            Settings.get(app)
+                    .edit()
+                    .putInt("textStep", Integer.parseInt(System.getenv("TEXT_STEP")))
+                    .apply();
         }
         return app;
     }
@@ -90,18 +148,29 @@ public class RenderPreviewTest {
         Application app = seed("rain");
         WidgetRenderer r = new WidgetRenderer(app);
         float d = app.getResources().getDisplayMetrics().density;
-        save(r.render(WidgetRenderer.SMALL, Math.round(170 * d), Math.round(90 * d)), "widget_small.png");
-        save(r.render(WidgetRenderer.MEDIUM, Math.round(360 * d), Math.round(90 * d)), "widget_medium.png");
-        save(r.render(WidgetRenderer.LARGE, Math.round(360 * d), Math.round(190 * d)), "widget_large.png");
+        save(
+                r.render(WidgetRenderer.SMALL, Math.round(170 * d), Math.round(90 * d)),
+                "widget_small.png");
+        save(
+                r.render(WidgetRenderer.MEDIUM, Math.round(360 * d), Math.round(90 * d)),
+                "widget_medium.png");
+        save(
+                r.render(WidgetRenderer.LARGE, Math.round(360 * d), Math.round(190 * d)),
+                "widget_large.png");
         Settings.get(app).edit().putBoolean("wallpaperEnabled", true).apply();
-        save(r.render(WidgetRenderer.LARGE, Math.round(360 * d), Math.round(190 * d)), "widget_large_glass.png");
+        save(
+                r.render(WidgetRenderer.LARGE, Math.round(360 * d), Math.round(190 * d)),
+                "widget_large_glass.png");
     }
 
     @Test
     public void renderMedia() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("sun");
-        org.robolectric.Shadows.shadowOf(app).grantPermissions("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION");
+        org.robolectric.Shadows.shadowOf(app)
+                .grantPermissions(
+                        "android.permission.ACCESS_COARSE_LOCATION",
+                        "android.permission.ACCESS_FINE_LOCATION");
         ForecastActivity a = Robolectric.buildActivity(ForecastActivity.class).setup().get();
         ViewGroupClick.click(a.getWindow().getDecorView(), "영상");
         ShadowLooper.idleMainLooper();
@@ -120,20 +189,42 @@ public class RenderPreviewTest {
     public void renderWind() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null);
         Application app = RuntimeEnvironment.getApplication();
-        Object[][] c = {{"서울", 37.57, 126.98, 315, 4.0}, {"인천", 37.46, 126.71, 300, 2.0}, {"춘천", 37.88, 127.73, 290, 2.0}, {"강릉", 37.75, 128.88, 270, 2.0},
-                {"대전", 36.35, 127.38, 320, 2.0}, {"청주", 36.64, 127.49, 310, 1.0}, {"전주", 35.82, 127.15, 330, 2.0}, {"광주", 35.16, 126.85, 340, 1.0},
-                {"대구", 35.87, 128.6, 290, 1.0}, {"부산", 35.18, 129.08, 300, 2.0}, {"울산", 35.54, 129.31, 290, 2.0}, {"제주", 33.5, 126.53, 350, 3.0},
-                {"목포", 34.81, 126.39, 345, 1.0}, {"안동", 36.57, 128.73, 285, 3.0}, {"포항", 36.02, 129.37, 280, 3.0}, {"울릉도", 37.51, 130.86, 270, 3.0}};
+        Object[][] c = {
+            {"서울", 37.57, 126.98, 315, 4.0},
+            {"인천", 37.46, 126.71, 300, 2.0},
+            {"춘천", 37.88, 127.73, 290, 2.0},
+            {"강릉", 37.75, 128.88, 270, 2.0},
+            {"대전", 36.35, 127.38, 320, 2.0},
+            {"청주", 36.64, 127.49, 310, 1.0},
+            {"전주", 35.82, 127.15, 330, 2.0},
+            {"광주", 35.16, 126.85, 340, 1.0},
+            {"대구", 35.87, 128.6, 290, 1.0},
+            {"부산", 35.18, 129.08, 300, 2.0},
+            {"울산", 35.54, 129.31, 290, 2.0},
+            {"제주", 33.5, 126.53, 350, 3.0},
+            {"목포", 34.81, 126.39, 345, 1.0},
+            {"안동", 36.57, 128.73, 285, 3.0},
+            {"포항", 36.02, 129.37, 280, 3.0},
+            {"울릉도", 37.51, 130.86, 270, 3.0}
+        };
         JSONArray cities = new JSONArray();
         for (Object[] o : c) {
-            cities.put(new JSONObject().put("name", o[0]).put("lat", o[1]).put("lon", o[2]).put("vec", o[3]).put("wsd", o[4]));
+            cities.put(
+                    new JSONObject()
+                            .put("name", o[0])
+                            .put("lat", o[1])
+                            .put("lon", o[2])
+                            .put("vec", o[3])
+                            .put("wsd", o[4]));
         }
         float dens = app.getResources().getDisplayMetrics().density;
         int w = Math.round(380 * dens);
         int h = Math.round(560 * dens);
         WindMapView v = new WindMapView(app);
         v.setCities(cities);
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(b);
@@ -150,18 +241,32 @@ public class RenderPreviewTest {
         assumeTrue(System.getenv("PREVIEW_DIR") != null);
         Application app = RuntimeEnvironment.getApplication();
         JSONArray cities = new JSONArray();
-        Object[][] c = {{"서울", 37.57, 126.98, 315, 4.0}, {"부산", 35.18, 129.08, 300, 2.0}, {"제주", 33.5, 126.53, 350, 3.0}, {"강릉", 37.75, 128.88, 270, 2.0}};
+        Object[][] c = {
+            {"서울", 37.57, 126.98, 315, 4.0},
+            {"부산", 35.18, 129.08, 300, 2.0},
+            {"제주", 33.5, 126.53, 350, 3.0},
+            {"강릉", 37.75, 128.88, 270, 2.0}
+        };
         for (Object[] o : c) {
-            cities.put(new JSONObject().put("name", o[0]).put("lat", o[1]).put("lon", o[2]).put("vec", o[3]).put("wsd", o[4]));
+            cities.put(
+                    new JSONObject()
+                            .put("name", o[0])
+                            .put("lat", o[1])
+                            .put("lon", o[2])
+                            .put("vec", o[3])
+                            .put("wsd", o[4]));
         }
         float dens = app.getResources().getDisplayMetrics().density;
         int w = Math.round(380 * dens);
         int h = Math.round(560 * dens);
         WindMapView v = new WindMapView(app);
         v.setCities(cities);
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
-        java.lang.reflect.Method level = WindMapView.class.getDeclaredMethod("fadeLevel", int.class);
+        java.lang.reflect.Method level =
+                WindMapView.class.getDeclaredMethod("fadeLevel", int.class);
         level.setAccessible(true);
         java.lang.reflect.Field pxField = WindMapView.class.getDeclaredField("px");
         pxField.setAccessible(true);
@@ -181,7 +286,9 @@ public class RenderPreviewTest {
                 last[p] = now;
             }
             if (frame >= 150 && frame % 3 == 0) {
-                save(Bitmap.createScaledBitmap(b, w / 3, h / 3, true), String.format(java.util.Locale.ROOT, "windf_%03d.png", frame));
+                save(
+                        Bitmap.createScaledBitmap(b, w / 3, h / 3, true),
+                        String.format(java.util.Locale.ROOT, "windf_%03d.png", frame));
             }
         }
         org.junit.Assert.assertEquals("streaks that vanished in one frame", 0, jumps);
@@ -195,26 +302,50 @@ public class RenderPreviewTest {
         float dens = app.getResources().getDisplayMetrics().density;
         // EFFECT_SIZE "wxh" in dp (default a phone), EFFECT_BG a photo to draw over.
         String[] size = System.getenv().getOrDefault("EFFECT_SIZE", "390x844").split("x");
-        // EFFECT_DIV: 2 (default) draws at half the pixels; 1 at full size (needed to see wide-screen sizing).
+        // EFFECT_DIV: 2 (default) draws at half the pixels; 1 at full size (needed to see
+        // wide-screen sizing).
         float div = Float.parseFloat(System.getenv().getOrDefault("EFFECT_DIV", "2"));
         int w = Math.round(Integer.parseInt(size[0]) * dens / div);
         int h = Math.round(Integer.parseInt(size[1]) * dens / div);
         Bitmap bg = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas bc = new Canvas(bg);
-        android.graphics.Paint gp = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        android.graphics.Paint gp =
+                new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
         if (System.getenv("EFFECT_BG") != null) {
             Bitmap photo = android.graphics.BitmapFactory.decodeFile(System.getenv("EFFECT_BG"));
             bc.drawBitmap(photo, null, new android.graphics.Rect(0, 0, w, h), gp);
         } else {
-            gp.setShader(new android.graphics.LinearGradient(0, 0, 0, h, new int[]{0xFF4E6A86, 0xFF7E93A6, 0xFF3A4636}, null, android.graphics.Shader.TileMode.CLAMP));
+            gp.setShader(
+                    new android.graphics.LinearGradient(
+                            0,
+                            0,
+                            0,
+                            h,
+                            new int[] {0xFF4E6A86, 0xFF7E93A6, 0xFF3A4636},
+                            null,
+                            android.graphics.Shader.TileMode.CLAMP));
             bc.drawRect(0, 0, w, h, gp);
         }
-        for (String e : System.getenv().getOrDefault("EFFECTS", String.join(",", WeatherRules.EFFECTS)).split(",")) {
-            Settings.get(app).edit().putBoolean("auto", false).putBoolean("random", false).putString("effect", e)
-                    .putFloat("observedTemp", e.equals("frost") ? -6f : 5f).putLong("observedAt", System.currentTimeMillis()).apply();
-            java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(1000);
+        for (String e :
+                System.getenv()
+                        .getOrDefault("EFFECTS", String.join(",", WeatherRules.EFFECTS))
+                        .split(",")) {
+            Settings.get(app)
+                    .edit()
+                    .putBoolean("auto", false)
+                    .putBoolean("random", false)
+                    .putString("effect", e)
+                    .putFloat("observedTemp", e.equals("frost") ? -6f : 5f)
+                    .putLong("observedAt", System.currentTimeMillis())
+                    .apply();
+            java.util.concurrent.atomic.AtomicLong clock =
+                    new java.util.concurrent.atomic.AtomicLong(1000);
             // WALL_SHIFT_H: hours added to the wall clock (to see the night look, e.g. the moon).
-            long wallBase = System.currentTimeMillis() + 3600000L * Long.parseLong(System.getenv().getOrDefault("WALL_SHIFT_H", "0"));
+            long wallBase =
+                    System.currentTimeMillis()
+                            + 3600000L
+                                    * Long.parseLong(
+                                            System.getenv().getOrDefault("WALL_SHIFT_H", "0"));
             Settings.get(app).edit().putBoolean("frostCold", false).apply();
             MoodRenderer r = new MoodRenderer(app, clock::get, () -> wallBase + clock.get());
             r.setRainBackground(bg, 0.5f, 0.5f, 1f);
@@ -236,7 +367,9 @@ public class RenderPreviewTest {
                     Thread.sleep(400); // let frame chunks load
                 }
                 if (frames.contains("," + i + ",")) {
-                    try (FileOutputStream f = new FileOutputStream(new File(System.getenv("EFFECTS_DIR"), e + "_" + i + ".png"))) {
+                    try (FileOutputStream f =
+                            new FileOutputStream(
+                                    new File(System.getenv("EFFECTS_DIR"), e + "_" + i + ".png"))) {
                         b.compress(Bitmap.CompressFormat.PNG, 100, f);
                     }
                 }
@@ -249,9 +382,15 @@ public class RenderPreviewTest {
     @Test
     public void snowLeavesAfterSwitch() throws Exception {
         Application app = RuntimeEnvironment.getApplication();
-        Settings.get(app).edit().putBoolean("auto", false).putBoolean("random", false).putString("effect", "snow").apply();
+        Settings.get(app)
+                .edit()
+                .putBoolean("auto", false)
+                .putBoolean("random", false)
+                .putString("effect", "snow")
+                .apply();
         int w = 200, h = 430;
-        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(1000);
+        java.util.concurrent.atomic.AtomicLong clock =
+                new java.util.concurrent.atomic.AtomicLong(1000);
         MoodRenderer r = new MoodRenderer(app, clock::get, System::currentTimeMillis);
         r.settle();
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -290,7 +429,10 @@ public class RenderPreviewTest {
         for (int y = 0; y < b.getHeight(); y++) {
             for (int x = 0; x < b.getWidth(); x++) {
                 int p = b.getPixel(x, y);
-                if (android.graphics.Color.alpha(p) > 40 && android.graphics.Color.red(p) > 230 && android.graphics.Color.blue(p) > 230 && android.graphics.Color.green(p) > 230) {
+                if (android.graphics.Color.alpha(p) > 40
+                        && android.graphics.Color.red(p) > 230
+                        && android.graphics.Color.blue(p) > 230
+                        && android.graphics.Color.green(p) > 230) {
                     n++;
                 }
             }
@@ -302,11 +444,17 @@ public class RenderPreviewTest {
     public void renderSnow() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null);
         Application app = RuntimeEnvironment.getApplication();
-        Settings.get(app).edit().putBoolean("auto", false).putBoolean("random", false).putString("effect", "snow").apply();
+        Settings.get(app)
+                .edit()
+                .putBoolean("auto", false)
+                .putBoolean("random", false)
+                .putString("effect", "snow")
+                .apply();
         float dens = app.getResources().getDisplayMetrics().density;
         int w = Math.round(390 * dens / 2);
         int h = Math.round(844 * dens / 2);
-        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(1000);
+        java.util.concurrent.atomic.AtomicLong clock =
+                new java.util.concurrent.atomic.AtomicLong(1000);
         MoodRenderer r = new MoodRenderer(app, clock::get, System::currentTimeMillis);
         r.settle();
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -325,12 +473,15 @@ public class RenderPreviewTest {
     @Test
     public void renderWallpaperSetup() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null);
-        WallpaperSetupActivity a = Robolectric.buildActivity(WallpaperSetupActivity.class).setup().get();
+        WallpaperSetupActivity a =
+                Robolectric.buildActivity(WallpaperSetupActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         View root = a.getWindow().getDecorView();
         int w = root.getResources().getDisplayMetrics().widthPixels;
         int h = root.getResources().getDisplayMetrics().heightPixels;
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
@@ -344,31 +495,56 @@ public class RenderPreviewTest {
         PhotoPositionView v = new PhotoPositionView(app);
         v.setPhoto(Bitmap.createBitmap(800, 1200, Bitmap.Config.ARGB_8888));
         v.useDraft(0.5f, 0.5f, 1.0f);
-        v.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        v.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, 400, 800);
         android.widget.FrameLayout parent = new android.widget.FrameLayout(app);
         parent.addView(v);
         final int[] calls = {0};
         v.setZoomListener(() -> calls[0]++);
         long t = android.os.SystemClock.uptimeMillis();
-        android.view.MotionEvent.PointerProperties[] props = new android.view.MotionEvent.PointerProperties[2];
+        android.view.MotionEvent.PointerProperties[] props =
+                new android.view.MotionEvent.PointerProperties[2];
         for (int i = 0; i < 2; i++) {
             props[i] = new android.view.MotionEvent.PointerProperties();
             props[i].id = i;
             props[i].toolType = android.view.MotionEvent.TOOL_TYPE_FINGER;
         }
-        v.onTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 200, 380, 0));
+        v.onTouchEvent(
+                android.view.MotionEvent.obtain(
+                        t, t, android.view.MotionEvent.ACTION_DOWN, 200, 380, 0));
         float gap = 300;
         for (int step = 0; step <= 12; step++) {
-            android.view.MotionEvent.PointerCoords[] coords = new android.view.MotionEvent.PointerCoords[2];
+            android.view.MotionEvent.PointerCoords[] coords =
+                    new android.view.MotionEvent.PointerCoords[2];
             coords[0] = new android.view.MotionEvent.PointerCoords();
             coords[1] = new android.view.MotionEvent.PointerCoords();
             coords[0].x = 200;
             coords[0].y = 400 - gap;
             coords[1].x = 200;
             coords[1].y = 400 + gap;
-            int action = step == 0 ? (android.view.MotionEvent.ACTION_POINTER_DOWN | (1 << android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT)) : android.view.MotionEvent.ACTION_MOVE;
-            v.onTouchEvent(android.view.MotionEvent.obtain(t, t + 20 * (step + 1), action, 2, props, coords, 0, 0, 1, 1, 0, 0, 0, 0));
+            int action =
+                    step == 0
+                            ? (android.view.MotionEvent.ACTION_POINTER_DOWN
+                                    | (1 << android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT))
+                            : android.view.MotionEvent.ACTION_MOVE;
+            v.onTouchEvent(
+                    android.view.MotionEvent.obtain(
+                            t,
+                            t + 20 * (step + 1),
+                            action,
+                            2,
+                            props,
+                            coords,
+                            0,
+                            0,
+                            1,
+                            1,
+                            0,
+                            0,
+                            0,
+                            0));
             gap += 40;
         }
         System.out.println("zoom after pinch " + v.zoom() + " listener calls " + calls[0]);
@@ -377,11 +553,16 @@ public class RenderPreviewTest {
         long u = t + 2000;
         for (int tap = 0; tap < 2; tap++) {
             long d = u + tap * 120;
-            v.onTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, 200, 400, 0));
-            v.onTouchEvent(android.view.MotionEvent.obtain(d, d + 40, android.view.MotionEvent.ACTION_UP, 200, 400, 0));
+            v.onTouchEvent(
+                    android.view.MotionEvent.obtain(
+                            d, d, android.view.MotionEvent.ACTION_DOWN, 200, 400, 0));
+            v.onTouchEvent(
+                    android.view.MotionEvent.obtain(
+                            d, d + 40, android.view.MotionEvent.ACTION_UP, 200, 400, 0));
             ShadowLooper.idleMainLooper();
         }
-        System.out.println("zoom after double tap " + v.zoom() + " anchor " + v.anchorX() + "," + v.anchorY());
+        System.out.println(
+                "zoom after double tap " + v.zoom() + " anchor " + v.anchorX() + "," + v.anchorY());
         org.junit.Assert.assertEquals(1.0f, v.zoom(), 0.001f);
         org.junit.Assert.assertEquals(0.5f, v.anchorX(), 0.001f);
     }
@@ -393,14 +574,23 @@ public class RenderPreviewTest {
         JSONArray cities = new JSONArray();
         int i = 0;
         for (Object[] c : NationalRepository.CITIES) {
-            cities.put(new JSONObject().put("name", c[0]).put("lat", c[1]).put("lon", c[2]).put("temp", 8 + (i++ % 7)).put("sky", 1).put("pty", 0));
+            cities.put(
+                    new JSONObject()
+                            .put("name", c[0])
+                            .put("lat", c[1])
+                            .put("lon", c[2])
+                            .put("temp", 8 + (i++ % 7))
+                            .put("sky", 1)
+                            .put("pty", 0));
         }
         float dens = app.getResources().getDisplayMetrics().density;
         int w = Math.round(380 * dens);
         int h = Math.round(560 * dens);
         NationalMapView v = new NationalMapView(app);
         v.setCities(cities);
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF0E1622);
@@ -412,7 +602,9 @@ public class RenderPreviewTest {
         View root = a.getWindow().getDecorView();
         int w = root.getResources().getDisplayMetrics().widthPixels;
         int h = root.getResources().getDisplayMetrics().heightPixels;
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
@@ -420,7 +612,8 @@ public class RenderPreviewTest {
     }
 
     private static boolean clickText(View v, String text) {
-        if (v instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) v).getText())) {
+        if (v instanceof android.widget.TextView
+                && text.contentEquals(((android.widget.TextView) v).getText())) {
             v.performClick();
             return true;
         }
@@ -437,7 +630,8 @@ public class RenderPreviewTest {
     /** Clicks the first view whose content description is the given text. */
     static final class ViewGroupClick {
         static boolean click(View v, String desc) {
-            if (desc.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) {
+            if (desc.contentEquals(
+                    v.getContentDescription() == null ? "" : v.getContentDescription())) {
                 v.performClick();
                 return true;
             }
@@ -458,13 +652,37 @@ public class RenderPreviewTest {
     public void renderWidgetKinds() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");
-        Settings.get(app).edit().putBoolean("wallpaperEnabled", true).putInt("widgetOpacity", Integer.parseInt(System.getenv().getOrDefault("OPACITY", "60"))).apply();
+        Settings.get(app)
+                .edit()
+                .putBoolean("wallpaperEnabled", true)
+                .putInt(
+                        "widgetOpacity",
+                        Integer.parseInt(System.getenv().getOrDefault("OPACITY", "60")))
+                .apply();
         WidgetRenderer r = new WidgetRenderer(app);
-        int[] kinds = {WidgetProvider.CLOCK_NOW, WidgetProvider.HOURS, WidgetProvider.DAYS, WidgetProvider.CLOCK_HOURS, WidgetProvider.CLOCK_DAYS};
+        int[] kinds = {
+            WidgetProvider.CLOCK_NOW,
+            WidgetProvider.HOURS,
+            WidgetProvider.DAYS,
+            WidgetProvider.CLOCK_HOURS,
+            WidgetProvider.CLOCK_DAYS
+        };
         String[] names = {"w_clock_now", "w_hours", "w_days", "w_clock_hours", "w_clock_days"};
         for (int i = 0; i < kinds.length; i++) {
-            boolean tall = kinds[i] == WidgetProvider.CLOCK_HOURS || kinds[i] == WidgetProvider.CLOCK_DAYS;
-            Bitmap b = widgetImage(app, r, kinds[i], 360, tall ? Integer.parseInt(System.getenv().getOrDefault("TALL_DP", "200")) : 110, 0xFF3A5A70, false);
+            boolean tall =
+                    kinds[i] == WidgetProvider.CLOCK_HOURS || kinds[i] == WidgetProvider.CLOCK_DAYS;
+            Bitmap b =
+                    widgetImage(
+                            app,
+                            r,
+                            kinds[i],
+                            360,
+                            tall
+                                    ? Integer.parseInt(
+                                            System.getenv().getOrDefault("TALL_DP", "200"))
+                                    : 110,
+                            0xFF3A5A70,
+                            false);
             save(b, names[i] + ".png");
         }
     }
@@ -477,29 +695,86 @@ public class RenderPreviewTest {
         assumeTrue(out != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("sun");
         String live = System.getenv("LIVE_DIR");
-        JSONObject land = new JSONObject(new String(Files.readAllBytes(Paths.get(live, "land.json")), StandardCharsets.UTF_8))
-                .getJSONObject("response").getJSONObject("body").getJSONObject("items").getJSONArray("item").getJSONObject(0);
-        JSONObject ta = new JSONObject(new String(Files.readAllBytes(Paths.get(live, "ta.json")), StandardCharsets.UTF_8))
-                .getJSONObject("response").getJSONObject("body").getJSONObject("items").getJSONArray("item").getJSONObject(0);
-        String today = java.time.LocalDate.now(KmaLogic.KST).format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
-        Files.write(WeeklyRepository.file(app).toPath(), new JSONObject().put("tmFc", today + "0600").put("fetchedAt", System.currentTimeMillis())
-                .put("land", land).put("ta", ta).toString().getBytes(StandardCharsets.UTF_8));
-        Settings.get(app).edit().putBoolean("wallpaperEnabled", true).putInt("widgetOpacity", 85).putInt("code", 0).apply();
+        JSONObject land =
+                new JSONObject(
+                                new String(
+                                        Files.readAllBytes(Paths.get(live, "land.json")),
+                                        StandardCharsets.UTF_8))
+                        .getJSONObject("response")
+                        .getJSONObject("body")
+                        .getJSONObject("items")
+                        .getJSONArray("item")
+                        .getJSONObject(0);
+        JSONObject ta =
+                new JSONObject(
+                                new String(
+                                        Files.readAllBytes(Paths.get(live, "ta.json")),
+                                        StandardCharsets.UTF_8))
+                        .getJSONObject("response")
+                        .getJSONObject("body")
+                        .getJSONObject("items")
+                        .getJSONArray("item")
+                        .getJSONObject(0);
+        String today =
+                java.time.LocalDate.now(KmaLogic.KST)
+                        .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        Files.write(
+                WeeklyRepository.file(app).toPath(),
+                new JSONObject()
+                        .put("tmFc", today + "0600")
+                        .put("fetchedAt", System.currentTimeMillis())
+                        .put("land", land)
+                        .put("ta", ta)
+                        .toString()
+                        .getBytes(StandardCharsets.UTF_8));
+        Settings.get(app)
+                .edit()
+                .putBoolean("wallpaperEnabled", true)
+                .putInt("widgetOpacity", 85)
+                .putInt("code", 0)
+                .apply();
         WidgetRenderer r = new WidgetRenderer(app);
-        Object[][] list = {{WidgetProvider.SMALL, "small", 180, 90}, {WidgetProvider.HOURS, "hours", 340, 105}, {WidgetProvider.DAYS, "days", 340, 105},
-                {WidgetProvider.CLOCK_NOW, "clock_now", 340, 105}, {WidgetProvider.CLOCK_HOURS, "clock_hours", 340, 200},
-                {WidgetProvider.CLOCK_DAYS, "clock_days", 340, 200}};
+        Object[][] list = {
+            {WidgetProvider.SMALL, "small", 180, 90},
+            {WidgetProvider.HOURS, "hours", 340, 105},
+            {WidgetProvider.DAYS, "days", 340, 105},
+            {WidgetProvider.CLOCK_NOW, "clock_now", 340, 105},
+            {WidgetProvider.CLOCK_HOURS, "clock_hours", 340, 200},
+            {WidgetProvider.CLOCK_DAYS, "clock_days", 340, 200}
+        };
         for (Object[] o : list) {
-            Bitmap b = widgetImage(app, r, (Integer) o[0], (Integer) o[2], (Integer) o[3], 0x00000000, true);
-            Bitmap small = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * 0.62f), Math.round(b.getHeight() * 0.62f), true);
-            try (FileOutputStream f = new FileOutputStream(new File(out, "widget_preview_" + o[1] + ".png"))) {
+            Bitmap b =
+                    widgetImage(
+                            app,
+                            r,
+                            (Integer) o[0],
+                            (Integer) o[2],
+                            (Integer) o[3],
+                            0x00000000,
+                            true);
+            Bitmap small =
+                    Bitmap.createScaledBitmap(
+                            b,
+                            Math.round(b.getWidth() * 0.62f),
+                            Math.round(b.getHeight() * 0.62f),
+                            true);
+            try (FileOutputStream f =
+                    new FileOutputStream(new File(out, "widget_preview_" + o[1] + ".png"))) {
                 small.compress(Bitmap.CompressFormat.PNG, 100, f);
             }
         }
     }
 
     /** One widget drawn through its real layout, with its list rows drawn where the lists are. */
-    private static Bitmap widgetImage(Application app, WidgetRenderer r, int kind, int wDp, int hDp, int backdrop, boolean fixedClock) throws Exception {
+    private static Bitmap widgetImage(
+            Application app,
+            WidgetRenderer r,
+            int kind,
+            int wDp,
+            int hDp,
+            int backdrop,
+            boolean fixedClock)
+            throws Exception {
         float d = app.getResources().getDisplayMetrics().density;
         int w = Math.round(wDp * d);
         int h = Math.round(hDp * d);
@@ -512,7 +787,8 @@ public class RenderPreviewTest {
             return b;
         }
         android.widget.RemoteViews rv = WidgetProvider.build(app, kind, 1, r, w, h);
-        android.app.Activity act = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        android.app.Activity act =
+                Robolectric.buildActivity(android.app.Activity.class).setup().get();
         android.widget.FrameLayout host = new android.widget.FrameLayout(act);
         act.setContentView(host);
         ShadowLooper.idleMainLooper();
@@ -527,7 +803,9 @@ public class RenderPreviewTest {
             date.setFormat24Hour("'12월 1일 (화) 오후'");
         }
         ShadowLooper.idleMainLooper();
-        host.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        host.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         host.layout(0, 0, w, h);
         host.draw(c);
         for (int li = 0; li < 1; li++) {
@@ -538,22 +816,34 @@ public class RenderPreviewTest {
             android.widget.LinearLayout rows = new android.widget.LinearLayout(app);
             rows.setOrientation(android.widget.LinearLayout.VERTICAL);
             JSONObject forecast = ForecastRepository.load(app);
-            boolean days = kind == WidgetProvider.DAYS || kind == WidgetProvider.CLOCK_DAYS || li == 1;
+            boolean days =
+                    kind == WidgetProvider.DAYS || kind == WidgetProvider.CLOCK_DAYS || li == 1;
             boolean paged = kind == WidgetProvider.HOURS || kind == WidgetProvider.DAYS;
             boolean half = kind == WidgetProvider.CLOCK_HOURS || kind == WidgetProvider.CLOCK_DAYS;
-            float pageDp = paged || half ? list.getHeight() / app.getResources().getDisplayMetrics().density : 0;
+            float pageDp =
+                    paged || half
+                            ? list.getHeight() / app.getResources().getDisplayMetrics().density
+                            : 0;
             if (days) {
-                for (WeeklyDays.Day[] row : WidgetRows.dayRows(WeeklyDays.build(forecast, WeeklyRepository.load(app), today))) {
-                    rows.addView(WidgetRows.dayRow(app, row, today, pageDp, half, (wDp - 24) / 7f).apply(app, rows));
+                for (WeeklyDays.Day[] row :
+                        WidgetRows.dayRows(
+                                WeeklyDays.build(forecast, WeeklyRepository.load(app), today))) {
+                    rows.addView(
+                            WidgetRows.dayRow(app, row, today, pageDp, half, (wDp - 24) / 7f)
+                                    .apply(app, rows));
                 }
             } else {
                 String now = WidgetRows.nowStamp();
                 for (JSONObject[] row : WidgetRows.hourRows(forecast, now)) {
-                    rows.addView(WidgetRows.hourRow(app, row, now, pageDp, half, (wDp - 24) / 7f).apply(app, rows));
+                    rows.addView(
+                            WidgetRows.hourRow(app, row, now, pageDp, half, (wDp - 24) / 7f)
+                                    .apply(app, rows));
                 }
             }
             int lw = list.getWidth();
-            rows.measure(View.MeasureSpec.makeMeasureSpec(lw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            rows.measure(
+                    View.MeasureSpec.makeMeasureSpec(lw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             rows.layout(0, 0, lw, rows.getMeasuredHeight());
             float top = 0;
             for (View p = list; p != host; p = (View) p.getParent()) {
@@ -600,7 +890,10 @@ public class RenderPreviewTest {
     public void renderSettings() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("sun");
-        org.robolectric.Shadows.shadowOf(app).grantPermissions("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION");
+        org.robolectric.Shadows.shadowOf(app)
+                .grantPermissions(
+                        "android.permission.ACCESS_COARSE_LOCATION",
+                        "android.permission.ACCESS_FINE_LOCATION");
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         if (System.getenv("LIVE_TAB") != null) {
@@ -610,14 +903,19 @@ public class RenderPreviewTest {
         View root = a.getWindow().getDecorView();
         int w = root.getResources().getDisplayMetrics().widthPixels;
         int h = 9000;
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
         // Draw the scrolling content at full length.
         android.view.ViewGroup content = a.findViewById(android.R.id.content);
         View inner = content.getChildAt(0);
-        while (inner instanceof android.view.ViewGroup && !(inner instanceof android.widget.ScrollView) && ((android.view.ViewGroup) inner).getChildCount() > 0) {
+        while (inner instanceof android.view.ViewGroup
+                && !(inner instanceof android.widget.ScrollView)
+                && ((android.view.ViewGroup) inner).getChildCount() > 0) {
             View next = null;
             for (int i = 0; i < ((android.view.ViewGroup) inner).getChildCount(); i++) {
-                if (((android.view.ViewGroup) inner).getChildAt(i) instanceof android.widget.ScrollView) {
+                if (((android.view.ViewGroup) inner).getChildAt(i)
+                        instanceof android.widget.ScrollView) {
                     next = ((android.view.ViewGroup) inner).getChildAt(i);
                 }
             }
@@ -626,8 +924,13 @@ public class RenderPreviewTest {
             }
             inner = next;
         }
-        View target = inner instanceof android.widget.ScrollView ? ((android.widget.ScrollView) inner).getChildAt(0) : content;
-        target.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        View target =
+                inner instanceof android.widget.ScrollView
+                        ? ((android.widget.ScrollView) inner).getChildAt(0)
+                        : content;
+        target.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         target.layout(0, 0, w, target.getMeasuredHeight());
         Bitmap b = Bitmap.createBitmap(w, target.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF0E1622);
@@ -640,15 +943,37 @@ public class RenderPreviewTest {
     public void renderPlaces() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("sun");
-        org.robolectric.Shadows.shadowOf(app).grantPermissions("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION");
-        Settings.get(app).edit().putString("places", new JSONArray()
-                .put(new JSONObject().put("id", "p1").put("name", "해운대구").put("admin", "부산광역시").put("lat", 35.16).put("lon", 129.16))
-                .put(new JSONObject().put("id", "p2").put("name", "제주시").put("admin", "제주특별자치도").put("lat", 33.5).put("lon", 126.53)).toString()).apply();
+        org.robolectric.Shadows.shadowOf(app)
+                .grantPermissions(
+                        "android.permission.ACCESS_COARSE_LOCATION",
+                        "android.permission.ACCESS_FINE_LOCATION");
+        Settings.get(app)
+                .edit()
+                .putString(
+                        "places",
+                        new JSONArray()
+                                .put(
+                                        new JSONObject()
+                                                .put("id", "p1")
+                                                .put("name", "해운대구")
+                                                .put("admin", "부산광역시")
+                                                .put("lat", 35.16)
+                                                .put("lon", 129.16))
+                                .put(
+                                        new JSONObject()
+                                                .put("id", "p2")
+                                                .put("name", "제주시")
+                                                .put("admin", "제주특별자치도")
+                                                .put("lat", 33.5)
+                                                .put("lon", 126.53))
+                                .toString())
+                .apply();
         byte[] f = Files.readAllBytes(ForecastRepository.file(app).toPath());
         Files.write(new File(app.getFilesDir(), "forecast-p1.json").toPath(), f);
         ForecastActivity a = Robolectric.buildActivity(ForecastActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
-        java.lang.reflect.Method swipe = ForecastActivity.class.getDeclaredMethod("swipePlace", float.class);
+        java.lang.reflect.Method swipe =
+                ForecastActivity.class.getDeclaredMethod("swipePlace", float.class);
         swipe.setAccessible(true);
         swipe.invoke(a, -200f);
         ShadowLooper.idleMainLooper();
@@ -670,7 +995,9 @@ public class RenderPreviewTest {
         View root = d.getWindow().getDecorView();
         int w = root.getResources().getDisplayMetrics().widthPixels;
         int h = root.getResources().getDisplayMetrics().heightPixels;
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF0E1622);
@@ -683,17 +1010,22 @@ public class RenderPreviewTest {
     public void renderToday() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");
-        org.robolectric.Shadows.shadowOf(app).grantPermissions("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION");
+        org.robolectric.Shadows.shadowOf(app)
+                .grantPermissions(
+                        "android.permission.ACCESS_COARSE_LOCATION",
+                        "android.permission.ACCESS_FINE_LOCATION");
         if (System.getenv("WALLPAPER_LOST") != null) {
             Settings.get(app).edit().putBoolean("wallpaperEnabled", true).apply();
-            Files.write(MoodWallpaperService.photoFile(app).toPath(), new byte[]{1});
+            Files.write(MoodWallpaperService.photoFile(app).toPath(), new byte[] {1});
         }
         ForecastActivity a = Robolectric.buildActivity(ForecastActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         View root = a.getWindow().getDecorView();
         int w = root.getResources().getDisplayMetrics().widthPixels;
         int h = root.getResources().getDisplayMetrics().heightPixels;
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, w, h);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
@@ -705,7 +1037,10 @@ public class RenderPreviewTest {
     public void renderTabs() throws Exception {
         assumeTrue(System.getenv("PREVIEW_DIR") != null && System.getenv("LIVE_DIR") != null);
         Application app = seed("rain");
-        org.robolectric.Shadows.shadowOf(app).grantPermissions("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION");
+        org.robolectric.Shadows.shadowOf(app)
+                .grantPermissions(
+                        "android.permission.ACCESS_COARSE_LOCATION",
+                        "android.permission.ACCESS_FINE_LOCATION");
         ForecastActivity a = Robolectric.buildActivity(ForecastActivity.class).setup().get();
         View root = a.getWindow().getDecorView();
         String[] tabs = {"오늘", "주간", "전국", "대기", "영상"};
@@ -721,7 +1056,9 @@ public class RenderPreviewTest {
             ShadowLooper.idleMainLooper();
             int w = root.getResources().getDisplayMetrics().widthPixels;
             int h = root.getResources().getDisplayMetrics().heightPixels;
-            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            root.measure(
+                    View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, w, h);
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             root.draw(new Canvas(b));
