@@ -1,7 +1,7 @@
 {
-  "versionCode": 199,
-  "versionName": "1.8.17",
-  "apk": "WeatherLive-1.8.17.apk",
-  "sha256": "7a0a88381cdc341916433d2475081323a254dcc0bceaf5296b9f10dbb018d3a4",
-  "notes": "큰 눈송이의 크기를 원래대로 되돌렸어요."
+  "versionCode": 200,
+  "versionName": "1.8.18",
+  "apk": "WeatherLive-1.8.18.apk",
+  "sha256": "f41ad71dd5c27d1d2b9132c6eb0d25e645696481296ec34c2b1d76cce78f339d",
+  "notes": "설정 버튼을 아래 메뉴줄 맨 끝으로 옮겼어요."
 }
