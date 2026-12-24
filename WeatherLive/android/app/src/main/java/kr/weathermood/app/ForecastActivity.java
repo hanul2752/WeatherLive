@@ -552,7 +552,7 @@ public class ForecastActivity extends Activity {
             map.setCities(data.optJSONArray("cities"));
             card.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.0f));
             String at =
-                    Instant.ofEpochMilli(data.optLong("fetchedAt"))
+                    Instant.ofEpochMilli(NationalRepository.dataTime(data))
                             .atZone(KmaLogic.KST)
                             .format(DateTimeFormatter.ofPattern("MM/dd HH:mm"));
             String error = data.optString("error", "");
@@ -931,7 +931,7 @@ public class ForecastActivity extends Activity {
     private void windCard(LinearLayout card) {
         JSONObject data = NationalRepository.load(this);
         org.json.JSONArray cities = data == null ? null : data.optJSONArray("cities");
-        String key = data == null ? "" : String.valueOf(data.optLong("fetchedAt"));
+        String key = data == null ? "" : String.valueOf(NationalRepository.dataTime(data));
         if (wind == null || !key.equals(windKey)) {
             wind = new WindMapView(this);
             windKey = key;
@@ -961,7 +961,7 @@ public class ForecastActivity extends Activity {
         }
         card.addView(wind, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         String when =
-                Instant.ofEpochMilli(data.optLong("fetchedAt"))
+                Instant.ofEpochMilli(NationalRepository.dataTime(data))
                         .atZone(KmaLogic.KST)
                         .format(DateTimeFormatter.ofPattern("MM/dd HH:mm"));
         TextView src =

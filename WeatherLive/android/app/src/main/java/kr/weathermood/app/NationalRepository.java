@@ -107,6 +107,7 @@ final class NationalRepository {
                                 String firstError = "";
                                 for (Future<JSONObject> job : jobs) {
                                     JSONObject c = job.get(60, TimeUnit.SECONDS);
+                                    keepCity(current, c, now.toEpochMilli());
                                     cities.put(c);
                                     if (firstError.isEmpty() && !c.optString("error").isEmpty()) {
                                         firstError = c.optString("error");
@@ -138,6 +139,46 @@ final class NationalRepository {
                         },
                         "national")
                 .start();
+    }
+
+    /**
+     * Marks a city with the time of its values. When the request failed, the last good values of
+     * the same city stay, with their own time, for up to a day.
+     */
+    static void keepCity(JSONObject last, JSONObject c, long now) throws JSONException {
+        if (c.has("temp")) {
+            c.put("at", now);
+            return;
+        }
+        JSONArray cities = last == null ? null : last.optJSONArray("cities");
+        for (int i = 0; cities != null && i < cities.length(); i++) {
+            JSONObject old = cities.getJSONObject(i);
+            if (!old.optString("name").equals(c.optString("name")) || !old.has("temp")) {
+                continue;
+            }
+            long at = old.optLong("at", last.optLong("fetchedAt"));
+            if (now - at > ExtrasRepository.KEEP_MS) {
+                return;
+            }
+            for (String field : new String[] {"temp", "pty", "vec", "wsd", "sky"}) {
+                c.put(field, old.opt(field));
+            }
+            c.put("at", at);
+            return;
+        }
+    }
+
+    /** Time of the newest city values; stays the same while only kept values are shown. */
+    static long dataTime(JSONObject data) {
+        long newest = 0;
+        JSONArray cities = data.optJSONArray("cities");
+        for (int i = 0; cities != null && i < cities.length(); i++) {
+            JSONObject c = cities.optJSONObject(i);
+            if (c != null) {
+                newest = Math.max(newest, c.optLong("at"));
+            }
+        }
+        return newest > 0 ? newest : data.optLong("fetchedAt");
     }
 
     static JSONObject city(String key, String name, double lat, double lon, Instant now)

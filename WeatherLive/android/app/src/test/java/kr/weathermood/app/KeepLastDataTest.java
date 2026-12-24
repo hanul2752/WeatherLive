@@ -64,6 +64,35 @@ public class KeepLastDataTest {
     }
 
     @Test
+    public void nationwideCityKeepsLastValues() throws Exception {
+        // Saved by an older version: no time per city.
+        JSONObject seoul = new JSONObject().put("name", "서울").put("temp", 3.5).put("sky", 4);
+        JSONObject last =
+                new JSONObject().put("fetchedAt", NOW).put("cities", new JSONArray().put(seoul));
+        JSONObject failed = new JSONObject().put("name", "서울").put("error", "연결 실패");
+        NationalRepository.keepCity(last, failed, NOW + HOUR);
+        assertEquals(3.5, failed.getDouble("temp"), 0);
+        assertEquals("cloud", NationalRepository.icon(failed));
+        assertFalse(failed.has("vec"));
+        JSONObject data =
+                new JSONObject()
+                        .put("fetchedAt", NOW + HOUR)
+                        .put("cities", new JSONArray().put(failed));
+        assertEquals(NOW, NationalRepository.dataTime(data));
+
+        JSONObject busan = new JSONObject().put("name", "부산");
+        NationalRepository.keepCity(last, busan, NOW + HOUR);
+        assertFalse(busan.has("temp"));
+        JSONObject late = new JSONObject().put("name", "서울");
+        NationalRepository.keepCity(data, late, NOW + 25 * HOUR);
+        assertFalse(late.has("temp"));
+        JSONObject fresh = new JSONObject().put("name", "서울").put("temp", 1.0);
+        NationalRepository.keepCity(last, fresh, NOW + HOUR);
+        assertEquals(1.0, fresh.getDouble("temp"), 0);
+        assertEquals(NOW + HOUR, fresh.getLong("at"));
+    }
+
+    @Test
     public void stationLookupIsTriedAgain() throws Exception {
         assertTrue(AirRepository.needsLookup(null, NOW));
         assertTrue(AirRepository.needsLookup(JSONObject.NULL, NOW));
