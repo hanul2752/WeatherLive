@@ -1613,6 +1613,11 @@ final class MoodRenderer {
     private static final float SUN_CORE = 0.8f;
     private static final float SUN_BLOOM_SIZE = 0.8f;
 
+    /** How far the sun drifts each way (scene units, 400 = phone width); the flares follow it. */
+    private static final float SUN_SWAY_X = 32.0f;
+
+    private static final float SUN_SWAY_Y = 25.0f;
+
     private long nightCheckedAt = Long.MIN_VALUE;
     private boolean night;
     private Shader moonHalo;
@@ -1770,8 +1775,8 @@ final class MoodRenderer {
                 // Missing texture: the sun is drawn from shaders only.
             }
         }
-        float sin = (((float) Math.sin(this.t * 0.31f)) * 13.0f) + this.sceneWidth - 66.0f;
-        float sin2 = (((float) Math.sin(this.t * 0.43f)) * 10.0f) + 38.0f;
+        float sin = (((float) Math.sin(this.t * 0.31f)) * SUN_SWAY_X) + this.sceneWidth - 66.0f;
+        float sin2 = (((float) Math.sin(this.t * 0.43f)) * SUN_SWAY_Y) + 38.0f;
         float pow = (float) Math.pow(Math.max(0.0d, Math.sin((this.t * 1.65f) + 0.35f)), 10.0d);
         float f4 = i;
         float sin3 =
