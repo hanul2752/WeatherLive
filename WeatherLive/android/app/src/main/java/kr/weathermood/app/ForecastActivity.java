@@ -181,7 +181,17 @@ public class ForecastActivity extends Activity {
         middle.setGravity(Gravity.CENTER);
         middle.setPadding(dp(8), 0, dp(8), 0);
         middle.addView(pill, new LinearLayout.LayoutParams(-2, dp(40)));
-        bar.addView(middle, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        mlp.rightMargin = dp(44); // as wide as the + button, so the place stays in the middle
+        bar.addView(middle, mlp);
+        column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        // Second line: the place dots in the middle, settings on the right. Settings stay out of
+        // the first line because the sun is drawn in the top right corner and hid the white text.
+        FrameLayout line = new FrameLayout(this);
+        line.setPadding(dp(16), 0, dp(16), 0);
+        dots = new LinearLayout(this);
+        dots.setGravity(Gravity.CENTER);
+        line.addView(dots, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         // Settings: a labelled pill (앱 설정 and 날씨라이브 effects inside).
         LinearLayout menu = new LinearLayout(this);
         menu.setGravity(Gravity.CENTER_VERTICAL);
@@ -197,12 +207,8 @@ public class ForecastActivity extends Activity {
         menuText.setPadding(dp(6), 0, 0, 0);
         menu.addView(menuText);
         menu.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
-        bar.addView(menu, new LinearLayout.LayoutParams(-2, dp(44)));
-        column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        dots = new LinearLayout(this);
-        dots.setGravity(Gravity.CENTER);
-        dots.setPadding(0, dp(8), 0, 0);
-        column.addView(dots, new LinearLayout.LayoutParams(-1, -2));
+        line.addView(menu, new FrameLayout.LayoutParams(-2, dp(44), Gravity.END));
+        column.addView(line, new LinearLayout.LayoutParams(-1, -2));
         updateBar = button("");
         updateBar.setTextSize(14);
         updateBar.setOnClickListener(
