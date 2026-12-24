@@ -2,6 +2,11 @@ package kr.weathermood.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -16,10 +21,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.time.ZonedDateTime;
-import java.util.concurrent.atomic.AtomicBoolean;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Mid-term forecast (기상청 중기예보 조회서비스): land forecast (sky and rain
@@ -29,10 +30,10 @@ import org.json.JSONObject;
 final class WeeklyRepository {
     private static final String BASE = "https://apis.data.go.kr/1360000/MidFcstInfoService/";
     private static final long REFRESH_MS = 3 * 60 * 60 * 1000L;
-    private static final java.util.Set<String> busy = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> busy =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private WeeklyRepository() {
-    }
+    private WeeklyRepository() {}
 
     static File file(Context context) {
         return new File(context.getFilesDir(), "weekly.json");
@@ -52,7 +53,8 @@ final class WeeklyRepository {
 
     private static JSONObject read(File f) {
         try {
-            return new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            return new JSONObject(
+                    new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         } catch (IOException | JSONException e) {
             return null;
         }
@@ -73,14 +75,19 @@ final class WeeklyRepository {
         String best = null;
         String bestName = null;
         double bestKm = Double.MAX_VALUE;
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(context.getAssets().open("kma-mid-ta-regions.csv"), StandardCharsets.UTF_8))) {
+        try (BufferedReader in =
+                new BufferedReader(
+                        new InputStreamReader(
+                                context.getAssets().open("kma-mid-ta-regions.csv"),
+                                StandardCharsets.UTF_8))) {
             String line = in.readLine();
             while ((line = in.readLine()) != null) {
                 String[] f = line.split(",");
                 if (f.length < 4) {
                     continue;
                 }
-                double km = distanceKm(lat, lon, Double.parseDouble(f[2]), Double.parseDouble(f[3]));
+                double km =
+                        distanceKm(lat, lon, Double.parseDouble(f[2]), Double.parseDouble(f[3]));
                 if (km < bestKm) {
                     bestKm = km;
                     best = f[0];
@@ -91,7 +98,7 @@ final class WeeklyRepository {
         if (best == null) {
             throw new IOException("주간예보 지역을 찾지 못했습니다");
         }
-        return new String[]{best, bestName};
+        return new String[] {best, bestName};
     }
 
     /** Land forecast region (광역) for a temperature city code. */
@@ -170,81 +177,129 @@ final class WeeklyRepository {
         ZonedDateTime tmFc = issue(Instant.now());
         String stamp = KmaLogic.date(tmFc) + KmaLogic.time(tmFc);
         JSONObject current = load(app, place);
-        if (!force && current != null && current.optString("tmFc").equals(stamp)
-                && Math.abs(current.optDouble("lat") - lat) < 0.05 && Math.abs(current.optDouble("lon") - lon) < 0.05
+        if (!force
+                && current != null
+                && current.optString("tmFc").equals(stamp)
+                && Math.abs(current.optDouble("lat") - lat) < 0.05
+                && Math.abs(current.optDouble("lon") - lon) < 0.05
                 && System.currentTimeMillis() - current.optLong("fetchedAt") < REFRESH_MS) {
             return;
         }
         if (!busy.add(place.id)) {
             return;
         }
-        new Thread(() -> {
-            try {
-                String key = ApiKeys.key(prefs, ApiKeys.MID);
-                String[] city = nearestCity(app, lat, lon);
-                String land = landRegion(city[0]);
-                ZonedDateTime used = tmFc;
-                JSONObject landItem;
-                try {
-                    landItem = item(key, "getMidLandFcst", "regId", land, used);
-                } catch (KmaRequest.Failure e) {
-                    if (!"03".equals(e.code)) {
-                        throw e;
-                    }
-                    used = used.minusHours(12);
-                    landItem = item(key, "getMidLandFcst", "regId", land, used);
-                }
-                JSONObject taItem = item(key, "getMidTa", "regId", city[0], used);
-                String outlook = "";
-                try {
-                    outlook = item(key, "getMidFcst", "stnId", outlookStation(land), used).optString("wfSv", "");
-                } catch (IOException e) {
-                    // The outlook text is optional; keep the numbers.
-                }
-                JSONObject result = new JSONObject()
-                        .put("tmFc", KmaLogic.date(used) + KmaLogic.time(used))
-                        .put("fetchedAt", System.currentTimeMillis())
-                        .put("lat", lat).put("lon", lon)
-                        .put("city", city[1]).put("taRegId", city[0]).put("landRegId", land)
-                        .put("land", landItem).put("ta", taItem).put("outlook", outlook);
-                File out = file(app, place);
-                File tmp = new File(out.getPath() + ".tmp");
-                try (FileOutputStream stream = new FileOutputStream(tmp)) {
-                    stream.write(result.toString().getBytes(StandardCharsets.UTF_8));
-                }
-                if (!tmp.renameTo(out)) {
-                    throw new IOException("주간예보를 저장하지 못했습니다");
-                }
-                prefs.edit().putLong("weeklyAt", System.currentTimeMillis()).remove(place.key("weeklyError")).apply();
-                if (place.here()) {
-                    WidgetProvider.updateAll(app);
-                }
-            } catch (Exception e) {
-                String message = e instanceof IOException ? e.getMessage() : "주간예보 응답 형식을 확인해 주세요";
-                prefs.edit().putString(place.key("weeklyError"), message).putLong("weeklyErrorAt", System.currentTimeMillis()).apply();
-            } finally {
-                busy.remove(place.id);
-            }
-        }, "weekly").start();
+        new Thread(
+                        () -> {
+                            try {
+                                String key = ApiKeys.key(prefs, ApiKeys.MID);
+                                String[] city = nearestCity(app, lat, lon);
+                                String land = landRegion(city[0]);
+                                ZonedDateTime used = tmFc;
+                                JSONObject landItem;
+                                try {
+                                    landItem = item(key, "getMidLandFcst", "regId", land, used);
+                                } catch (KmaRequest.Failure e) {
+                                    if (!"03".equals(e.code)) {
+                                        throw e;
+                                    }
+                                    used = used.minusHours(12);
+                                    landItem = item(key, "getMidLandFcst", "regId", land, used);
+                                }
+                                JSONObject taItem = item(key, "getMidTa", "regId", city[0], used);
+                                String outlook = "";
+                                try {
+                                    outlook =
+                                            item(
+                                                            key,
+                                                            "getMidFcst",
+                                                            "stnId",
+                                                            outlookStation(land),
+                                                            used)
+                                                    .optString("wfSv", "");
+                                } catch (IOException e) {
+                                    // The outlook text is optional; keep the numbers.
+                                }
+                                JSONObject result =
+                                        new JSONObject()
+                                                .put(
+                                                        "tmFc",
+                                                        KmaLogic.date(used) + KmaLogic.time(used))
+                                                .put("fetchedAt", System.currentTimeMillis())
+                                                .put("lat", lat)
+                                                .put("lon", lon)
+                                                .put("city", city[1])
+                                                .put("taRegId", city[0])
+                                                .put("landRegId", land)
+                                                .put("land", landItem)
+                                                .put("ta", taItem)
+                                                .put("outlook", outlook);
+                                File out = file(app, place);
+                                File tmp = new File(out.getPath() + ".tmp");
+                                try (FileOutputStream stream = new FileOutputStream(tmp)) {
+                                    stream.write(
+                                            result.toString().getBytes(StandardCharsets.UTF_8));
+                                }
+                                if (!tmp.renameTo(out)) {
+                                    throw new IOException("주간예보를 저장하지 못했습니다");
+                                }
+                                prefs.edit()
+                                        .putLong("weeklyAt", System.currentTimeMillis())
+                                        .remove(place.key("weeklyError"))
+                                        .apply();
+                                if (place.here()) {
+                                    WidgetProvider.updateAll(app);
+                                }
+                            } catch (Exception e) {
+                                String message =
+                                        e instanceof IOException
+                                                ? e.getMessage()
+                                                : "주간예보 응답 형식을 확인해 주세요";
+                                prefs.edit()
+                                        .putString(place.key("weeklyError"), message)
+                                        .putLong("weeklyErrorAt", System.currentTimeMillis())
+                                        .apply();
+                            } finally {
+                                busy.remove(place.id);
+                            }
+                        },
+                        "weekly")
+                .start();
     }
 
-    static String url(String key, String operation, String param, String value, ZonedDateTime tmFc) throws IOException {
-        return BASE + operation + "?serviceKey=" + URLEncoder.encode(KmaRequest.normalizeKey(key), "UTF-8")
-                + "&pageNo=1&numOfRows=10&dataType=JSON&" + param + "=" + value
-                + "&tmFc=" + KmaLogic.date(tmFc) + KmaLogic.time(tmFc);
+    static String url(String key, String operation, String param, String value, ZonedDateTime tmFc)
+            throws IOException {
+        return BASE
+                + operation
+                + "?serviceKey="
+                + URLEncoder.encode(KmaRequest.normalizeKey(key), "UTF-8")
+                + "&pageNo=1&numOfRows=10&dataType=JSON&"
+                + param
+                + "="
+                + value
+                + "&tmFc="
+                + KmaLogic.date(tmFc)
+                + KmaLogic.time(tmFc);
     }
 
-    private static JSONObject item(String key, String operation, String param, String value, ZonedDateTime tmFc) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url(key, operation, param, value, tmFc)).openConnection();
+    private static JSONObject item(
+            String key, String operation, String param, String value, ZonedDateTime tmFc)
+            throws IOException {
+        HttpURLConnection connection =
+                (HttpURLConnection)
+                        new URL(url(key, operation, param, value, tmFc)).openConnection();
         try {
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(15000);
             connection.setInstanceFollowRedirects(false);
             int code = connection.getResponseCode();
-            InputStream stream = code >= 400 ? connection.getErrorStream() : (code < 200 || code >= 300) ? null : connection.getInputStream();
+            InputStream stream =
+                    code >= 400
+                            ? connection.getErrorStream()
+                            : (code < 200 || code >= 300) ? null : connection.getInputStream();
             String body = "";
             if (stream != null) {
-                try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                try (InputStream in = stream;
+                        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                     byte[] buffer = new byte[8192];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
@@ -279,7 +334,8 @@ final class WeeklyRepository {
             throw failure(resultCode, httpCode);
         }
         try {
-            JSONArray items = response.getJSONObject("body").getJSONObject("items").getJSONArray("item");
+            JSONArray items =
+                    response.getJSONObject("body").getJSONObject("items").getJSONArray("item");
             if (items.length() == 0) {
                 throw failure("03", httpCode);
             }
@@ -299,7 +355,9 @@ final class WeeklyRepository {
         double p2 = Math.toRadians(lat2);
         double dp = p2 - p1;
         double dl = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        double a =
+                Math.sin(dp / 2) * Math.sin(dp / 2)
+                        + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
         return 6371.0 * 2 * Math.asin(Math.sqrt(a));
     }
 

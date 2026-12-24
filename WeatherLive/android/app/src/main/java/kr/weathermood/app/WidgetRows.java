@@ -8,6 +8,10 @@ import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.RemoteViews;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -18,32 +22,62 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /** Rows of seven hours or seven days for the scrolling widgets (drag up and down for the next row). */
 final class WidgetRows {
     static final int PER_ROW = 7;
+
     /** Hourly rows cover two days from now. */
     static final int MAX_HOURS = 49;
-    private static final int[] LABEL = {R.id.c0_label, R.id.c1_label, R.id.c2_label, R.id.c3_label, R.id.c4_label, R.id.c5_label, R.id.c6_label};
-    private static final int[] ICON = {R.id.c0_icon, R.id.c1_icon, R.id.c2_icon, R.id.c3_icon, R.id.c4_icon, R.id.c5_icon, R.id.c6_icon};
-    private static final int[] TEMP = {R.id.c0_temp, R.id.c1_temp, R.id.c2_temp, R.id.c3_temp, R.id.c4_temp, R.id.c5_temp, R.id.c6_temp};
+
+    private static final int[] LABEL = {
+        R.id.c0_label,
+        R.id.c1_label,
+        R.id.c2_label,
+        R.id.c3_label,
+        R.id.c4_label,
+        R.id.c5_label,
+        R.id.c6_label
+    };
+    private static final int[] ICON = {
+        R.id.c0_icon,
+        R.id.c1_icon,
+        R.id.c2_icon,
+        R.id.c3_icon,
+        R.id.c4_icon,
+        R.id.c5_icon,
+        R.id.c6_icon
+    };
+    private static final int[] TEMP = {
+        R.id.c0_temp,
+        R.id.c1_temp,
+        R.id.c2_temp,
+        R.id.c3_temp,
+        R.id.c4_temp,
+        R.id.c5_temp,
+        R.id.c6_temp
+    };
+
     /** The day row's low and high, as large as fits the cell. */
     private static final float DAY_TEMP_SP = 18;
-    private static final int[] POP = {R.id.c0_pop, R.id.c1_pop, R.id.c2_pop, R.id.c3_pop, R.id.c4_pop, R.id.c5_pop, R.id.c6_pop};
+
+    private static final int[] POP = {
+        R.id.c0_pop, R.id.c1_pop, R.id.c2_pop, R.id.c3_pop, R.id.c4_pop, R.id.c5_pop, R.id.c6_pop
+    };
+
     /** Marks the percentage as the chance of rain (text-style umbrella, not the colour emoji). */
     static final String UMBRELLA = "\u2602\uFE0E";
+
     /** Wind mark shown instead of the rain chance when no rain is expected. */
     static final String WIND = "\u224B";
+
     private static final int RAIN = 0xFF8EC3F5;
     private static final int SOFT = 0xFFB9C6D3;
     private static final int GOLD = 0xFFE8D29A;
     private static final int COLD = 0xFF8EC3F5;
     private static final Map<String, Bitmap> ICONS = new HashMap<>();
 
-    private WidgetRows() {
-    }
+    private WidgetRows() {}
 
     static String nowStamp() {
         ZonedDateTime n = Instant.now().atZone(KmaLogic.KST);
@@ -56,15 +90,21 @@ final class WidgetRows {
         JSONArray list = forecast == null ? null : forecast.optJSONArray("hours");
         for (int i = 0; list != null && i < list.length(); i++) {
             JSONObject h = list.optJSONObject(i);
-            if (h != null && h.optString("t").compareTo(nowStamp) >= 0 && h.has("TMP") && hours.size() < MAX_HOURS) {
+            if (h != null
+                    && h.optString("t").compareTo(nowStamp) >= 0
+                    && h.has("TMP")
+                    && hours.size() < MAX_HOURS) {
                 hours.add(h);
             }
         }
         List<JSONObject[]> rows = new ArrayList<>();
         for (int i = 0; i < hours.size(); i += PER_ROW) {
             // A short last row takes the last seven hours instead, so that every row is full.
-            int from = i + PER_ROW > hours.size() && i > 0 ? Math.max(0, hours.size() - PER_ROW) : i;
-            rows.add(hours.subList(from, Math.min(hours.size(), from + PER_ROW)).toArray(new JSONObject[0]));
+            int from =
+                    i + PER_ROW > hours.size() && i > 0 ? Math.max(0, hours.size() - PER_ROW) : i;
+            rows.add(
+                    hours.subList(from, Math.min(hours.size(), from + PER_ROW))
+                            .toArray(new JSONObject[0]));
         }
         return rows;
     }
@@ -73,7 +113,9 @@ final class WidgetRows {
         List<WeeklyDays.Day[]> rows = new ArrayList<>();
         for (int i = 0; days != null && i < days.size(); i += PER_ROW) {
             int from = i + PER_ROW > days.size() && i > 0 ? Math.max(0, days.size() - PER_ROW) : i;
-            rows.add(days.subList(from, Math.min(days.size(), from + PER_ROW)).toArray(new WeeklyDays.Day[0]));
+            rows.add(
+                    days.subList(from, Math.min(days.size(), from + PER_ROW))
+                            .toArray(new WeeklyDays.Day[0]));
         }
         return rows;
     }
@@ -83,11 +125,13 @@ final class WidgetRows {
         if (stamp.equals(nowStamp)) {
             return "지금";
         }
-        LocalDate today = LocalDate.parse(nowStamp.substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
+        LocalDate today =
+                LocalDate.parse(nowStamp.substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
         LocalDate day = LocalDate.parse(stamp.substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
         int hour = Integer.parseInt(stamp.substring(8, 10));
         long diff = day.toEpochDay() - today.toEpochDay();
-        String word = diff == 0 ? "" : diff == 1 ? "내일 " : diff == 2 ? "모레 " : day.getDayOfMonth() + "일 ";
+        String word =
+                diff == 0 ? "" : diff == 1 ? "내일 " : diff == 2 ? "모레 " : day.getDayOfMonth() + "일 ";
         return (hour == 0 || firstOfRow ? word : "") + hour + "시";
     }
 
@@ -97,7 +141,10 @@ final class WidgetRows {
         if (date.equals(today)) {
             return "오늘";
         }
-        return (firstOfRow || date.getDayOfMonth() == 1 ? date.getMonthValue() + "/" : "") + date.getDayOfMonth() + " " + dow;
+        return (firstOfRow || date.getDayOfMonth() == 1 ? date.getMonthValue() + "/" : "")
+                + date.getDayOfMonth()
+                + " "
+                + dow;
     }
 
     static synchronized Bitmap icon(Context context, String name) {
@@ -124,7 +171,9 @@ final class WidgetRows {
             return size;
         }
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTypeface(
+                android.graphics.Typeface.create(
+                        "sans-serif-medium", android.graphics.Typeface.NORMAL));
         p.setTextSize(size);
         float w = p.measureText(text);
         float room = cellDp - 2;
@@ -165,12 +214,19 @@ final class WidgetRows {
      * pageDp > 0: each row fills the list exactly. withPop: the compact row with the rain chance (clock
      * widgets); otherwise the one-cell-high widget's row without it.
      */
-    static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop) {
+    static RemoteViews hourRow(
+            Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop) {
         return hourRow(context, row, nowStamp, pageDp, withPop, 0);
     }
 
     /** cellDp: the width of one of the seven cells (0 if unknown); the rain amount shrinks to fit it. */
-    static RemoteViews hourRow(Context context, JSONObject[] row, String nowStamp, float pageDp, boolean withPop, float cellDp) {
+    static RemoteViews hourRow(
+            Context context,
+            JSONObject[] row,
+            String nowStamp,
+            float pageDp,
+            boolean withPop,
+            float cellDp) {
         RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
@@ -187,7 +243,10 @@ final class WidgetRows {
             v.setTextViewText(TEMP[i], temp);
             if (cellDp > 0) {
                 // Large, but never wider than its cell (as for "-12°" on a narrow screen).
-                v.setTextViewTextSize(TEMP[i], android.util.TypedValue.COMPLEX_UNIT_DIP, fitDp(context, temp, cellDp, pageDp > 0 && withPop ? 20 : 22));
+                v.setTextViewTextSize(
+                        TEMP[i],
+                        android.util.TypedValue.COMPLEX_UNIT_DIP,
+                        fitDp(context, temp, cellDp, pageDp > 0 && withPop ? 20 : 22));
             }
             // Only the temperature: the rest is in the app.
             v.setTextViewText(POP[i], "");
@@ -213,13 +272,17 @@ final class WidgetRows {
 
     /** The largest size (dp) at which the wider of the two lines fits the cell. */
     static float widthDp(Context context, String lo, String hi, float cellDp) {
-        return Math.min(fitDp(context, lo, cellDp, DAY_TEMP_SP + 2), fitDp(context, hi, cellDp, DAY_TEMP_SP + 2));
+        return Math.min(
+                fitDp(context, lo, cellDp, DAY_TEMP_SP + 2),
+                fitDp(context, hi, cellDp, DAY_TEMP_SP + 2));
     }
 
     /** The height of one line of text this size, with the font's padding. */
     private static float lineDp(float size) {
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTypeface(
+                android.graphics.Typeface.create(
+                        "sans-serif-medium", android.graphics.Typeface.NORMAL));
         p.setTextSize(size);
         android.graphics.Paint.FontMetrics m = p.getFontMetrics();
         return m.bottom - m.top;
@@ -228,7 +291,9 @@ final class WidgetRows {
     /** The height of two lines of text this size, with the font's padding. */
     private static float twoLineHeight(float size) {
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        p.setTypeface(
+                android.graphics.Typeface.create(
+                        "sans-serif-medium", android.graphics.Typeface.NORMAL));
         p.setTextSize(100);
         android.graphics.Paint.FontMetrics m = p.getFontMetrics();
         return size * ((m.descent - m.ascent) + (m.bottom - m.top)) / 100;
@@ -238,16 +303,24 @@ final class WidgetRows {
         return dayRow(context, row, today, 0);
     }
 
-    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp) {
+    static RemoteViews dayRow(
+            Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp) {
         return dayRow(context, row, today, pageDp, false);
     }
 
     /** See hourRow. */
-    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop) {
+    static RemoteViews dayRow(
+            Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop) {
         return dayRow(context, row, today, pageDp, withPop, 0);
     }
 
-    static RemoteViews dayRow(Context context, WeeklyDays.Day[] row, LocalDate today, float pageDp, boolean withPop, float cellDp) {
+    static RemoteViews dayRow(
+            Context context,
+            WeeklyDays.Day[] row,
+            LocalDate today,
+            float pageDp,
+            boolean withPop,
+            float cellDp) {
         RemoteViews v = rowViews(context, pageDp, withPop);
         for (int i = 0; i < PER_ROW; i++) {
             if (i >= row.length) {
@@ -267,7 +340,8 @@ final class WidgetRows {
             sb.append(" ").append(hi);
             // As large as fits: on one line, or the low over the high when that is larger.
             float oneLine = fitDp(context, sb.toString(), cellDp, DAY_TEMP_SP);
-            float twoLines = Math.min(stackedDp(context, pageDp, withPop), widthDp(context, lo, hi, cellDp));
+            float twoLines =
+                    Math.min(stackedDp(context, pageDp, withPop), widthDp(context, lo, hi, cellDp));
             if (twoLines > oneLine * 1.1f) {
                 sb.replace(lo.length(), lo.length() + 1, "\n");
                 v.setInt(TEMP[i], "setMaxLines", 2);

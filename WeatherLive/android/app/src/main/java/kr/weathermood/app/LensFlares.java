@@ -17,28 +17,67 @@ import android.graphics.Shader;
 final class LensFlares {
     private final Path octagon = polygon(8, 22.5f);
     private final Path pentagon = polygon(5, -90f);
-    private final Shader streak = new LinearGradient(-1f, 0f, 1f, 0f,
-            new int[]{0x00A8C8FF, 0x5A9CC4FF, 0xC8DDEBFF, 0x5A9CC4FF, 0x00A8C8FF},
-            new float[]{0f, 0.3f, 0.5f, 0.7f, 1f}, Shader.TileMode.CLAMP);
-    private final Shader rainbow = new RadialGradient(0f, 0f, 1f,
-            new int[]{0x00FFFFFF, 0x00FFFFFF, 0x30FF4060, 0x34FFB040, 0x30F8F060, 0x3060E080, 0x304090FF, 0x307050E0, 0x007050E0},
-            new float[]{0f, 0.8f, 0.84f, 0.87f, 0.9f, 0.925f, 0.95f, 0.975f, 1f}, Shader.TileMode.CLAMP);
+    private final Shader streak =
+            new LinearGradient(
+                    -1f,
+                    0f,
+                    1f,
+                    0f,
+                    new int[] {0x00A8C8FF, 0x5A9CC4FF, 0xC8DDEBFF, 0x5A9CC4FF, 0x00A8C8FF},
+                    new float[] {0f, 0.3f, 0.5f, 0.7f, 1f},
+                    Shader.TileMode.CLAMP);
+    private final Shader rainbow =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {
+                        0x00FFFFFF,
+                        0x00FFFFFF,
+                        0x30FF4060,
+                        0x34FFB040,
+                        0x30F8F060,
+                        0x3060E080,
+                        0x304090FF,
+                        0x307050E0,
+                        0x007050E0
+                    },
+                    new float[] {0f, 0.8f, 0.84f, 0.87f, 0.9f, 0.925f, 0.95f, 0.975f, 1f},
+                    Shader.TileMode.CLAMP);
     private final Shader[] tints = {
-            ghost(0x40FFD27A), ghost(0x3A86E8C8), ghost(0x38B48CFF), ghost(0x3CFF9AB4), ghost(0x3678C8FF)};
-    private final Shader dot = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xB0FFFFFF, 0x50FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP);
+        ghost(0x40FFD27A),
+        ghost(0x3A86E8C8),
+        ghost(0x38B48CFF),
+        ghost(0x3CFF9AB4),
+        ghost(0x3678C8FF)
+    };
+    private final Shader dot =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xB0FFFFFF, 0x50FFFFFF, 0x00FFFFFF},
+                    new float[] {0f, 0.4f, 1f},
+                    Shader.TileMode.CLAMP);
     private static final android.graphics.ColorFilter[] DOT_TINTS = {
-            tint(0xFFFFE6A0), tint(0xFFB4F0FF), tint(0xFFFFC4E0), tint(0xFFC8FFC0), tint(0xFFD6C8FF)};
+        tint(0xFFFFE6A0), tint(0xFFB4F0FF), tint(0xFFFFC4E0), tint(0xFFC8FFC0), tint(0xFFD6C8FF)
+    };
 
     private static android.graphics.ColorFilter tint(int color) {
-        return new android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.MULTIPLY);
+        return new android.graphics.PorterDuffColorFilter(
+                color, android.graphics.PorterDuff.Mode.MULTIPLY);
     }
 
     private static Shader ghost(int color) {
         int clear = color & 0x00FFFFFF;
         int edge = (Math.min(255, ((color >>> 24) & 255) * 3 / 2) << 24) | clear;
-        return new RadialGradient(0f, 0f, 1f, new int[]{color, color, edge, clear},
-                new float[]{0f, 0.7f, 0.92f, 1f}, Shader.TileMode.CLAMP);
+        return new RadialGradient(
+                0f,
+                0f,
+                1f,
+                new int[] {color, color, edge, clear},
+                new float[] {0f, 0.7f, 0.92f, 1f},
+                Shader.TileMode.CLAMP);
     }
 
     private static Path polygon(int sides, float startDeg) {
@@ -62,7 +101,8 @@ final class LensFlares {
      * @param cx point the flare line passes through (screen middle)
      * @param f overall strength (0..1)
      */
-    void draw(Canvas canvas, Paint paint, float sx, float sy, float cx, float cy, float t, float f) {
+    void draw(
+            Canvas canvas, Paint paint, float sx, float sy, float cx, float cy, float t, float f) {
         if (f <= 0.002f) {
             return;
         }

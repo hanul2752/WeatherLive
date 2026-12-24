@@ -1,12 +1,14 @@
 package kr.weathermood.app;
 
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
-import java.io.File;
-import java.io.FileOutputStream;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -15,8 +17,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
@@ -34,9 +37,11 @@ public class TourPreviewTest {
             ShadowLooper.idleMainLooper(4600, java.util.concurrent.TimeUnit.MILLISECONDS);
             if (out != null) {
                 View v = d.getWindow().getDecorView();
-                Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+                Bitmap b =
+                        Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
                 v.draw(new Canvas(b));
-                try (FileOutputStream f = new FileOutputStream(new File(out, "tour" + i + ".png"))) {
+                try (FileOutputStream f =
+                        new FileOutputStream(new File(out, "tour" + i + ".png"))) {
                     b.compress(Bitmap.CompressFormat.PNG, 100, f);
                 }
             }

@@ -16,48 +16,64 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
-/* loaded from: classes.dex */
 public final class WallpaperSessionService extends Service {
     private static final String CHANNEL = "wallpaper_session_quiet";
     static boolean locationActive;
     static boolean running;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable periodic = new Runnable() { // from class: kr.weathermood.app.WallpaperSessionService.1
-        @Override // java.lang.Runnable
-        public void run() {
-            WallpaperSessionService.this.scheduled = false;
-            if (WallpaperSessionService.running && Settings.get(WallpaperSessionService.this).getBoolean("wallpaperEnabled", false) && WallpaperSessionService.this.unlocked()) {
-                WeatherRepository.refresh(WallpaperSessionService.this, true);
-                WallpaperSessionService.this.schedule();
-            }
-        }
-    };
-    private final BroadcastReceiver receiver = new BroadcastReceiver() { // from class: kr.weathermood.app.WallpaperSessionService.2
-        @Override // android.content.BroadcastReceiver
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if ("android.intent.action.SCREEN_OFF".equals(action)) {
-                WallpaperSessionService.this.wakePending = true;
-                WallpaperSessionService.this.pauseSchedule();
-                WeatherRepository.stopBackgroundLocation();
-            } else if (("android.intent.action.SCREEN_ON".equals(action) || "android.intent.action.USER_PRESENT".equals(action)) && WallpaperSessionService.this.wakePending && ((PowerManager) WallpaperSessionService.this.getSystemService("power")).isInteractive() && !((KeyguardManager) WallpaperSessionService.this.getSystemService("keyguard")).isKeyguardLocked()) {
-                WallpaperSessionService.this.wakePending = false;
-                WallpaperSessionService.this.pauseSchedule();
-                WallpaperSessionService.this.schedule();
-                if (WallpaperSessionService.locationActive) {
-                    WeatherRepository.refresh(WallpaperSessionService.this, true);
-                } else {
-                    WeatherRepository.status(WallpaperSessionService.this, "위치 권한 또는 서비스가 없어 앱을 열 때 현재 위치를 갱신합니다");
+    private final Runnable periodic =
+            new Runnable() {
+                @Override
+                public void run() {
+                    WallpaperSessionService.this.scheduled = false;
+                    if (WallpaperSessionService.running
+                            && Settings.get(WallpaperSessionService.this)
+                                    .getBoolean("wallpaperEnabled", false)
+                            && WallpaperSessionService.this.unlocked()) {
+                        WeatherRepository.refresh(WallpaperSessionService.this, true);
+                        WallpaperSessionService.this.schedule();
+                    }
                 }
-            }
-        }
-    };
+            };
+    private final BroadcastReceiver receiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if ("android.intent.action.SCREEN_OFF".equals(action)) {
+                        WallpaperSessionService.this.wakePending = true;
+                        WallpaperSessionService.this.pauseSchedule();
+                        WeatherRepository.stopBackgroundLocation();
+                    } else if (("android.intent.action.SCREEN_ON".equals(action)
+                                    || "android.intent.action.USER_PRESENT".equals(action))
+                            && WallpaperSessionService.this.wakePending
+                            && ((PowerManager)
+                                            WallpaperSessionService.this.getSystemService("power"))
+                                    .isInteractive()
+                            && !((KeyguardManager)
+                                            WallpaperSessionService.this.getSystemService(
+                                                    "keyguard"))
+                                    .isKeyguardLocked()) {
+                        WallpaperSessionService.this.wakePending = false;
+                        WallpaperSessionService.this.pauseSchedule();
+                        WallpaperSessionService.this.schedule();
+                        if (WallpaperSessionService.locationActive) {
+                            WeatherRepository.refresh(WallpaperSessionService.this, true);
+                        } else {
+                            WeatherRepository.status(
+                                    WallpaperSessionService.this,
+                                    "위치 권한 또는 서비스가 없어 앱을 열 때 현재 위치를 갱신합니다");
+                        }
+                    }
+                }
+            };
     private boolean receiverRegistered;
     private boolean scheduled;
     private boolean wakePending;
 
     public boolean unlocked() {
-        return ((PowerManager) getSystemService("power")).isInteractive() && !((KeyguardManager) getSystemService("keyguard")).isKeyguardLocked();
+        return ((PowerManager) getSystemService("power")).isInteractive()
+                && !((KeyguardManager) getSystemService("keyguard")).isKeyguardLocked();
     }
 
     public void schedule() {
@@ -65,7 +81,12 @@ public final class WallpaperSessionService extends Service {
             return;
         }
         this.scheduled = true;
-        Settings.get(this).edit().putLong("nextWeatherAt", System.currentTimeMillis() + PowerPolicy.weatherInterval(false, false)).apply();
+        Settings.get(this)
+                .edit()
+                .putLong(
+                        "nextWeatherAt",
+                        System.currentTimeMillis() + PowerPolicy.weatherInterval(false, false))
+                .apply();
         this.handler.postDelayed(this.periodic, PowerPolicy.weatherInterval(false, false));
     }
 
@@ -75,7 +96,7 @@ public final class WallpaperSessionService extends Service {
         this.scheduled = false;
     }
 
-    @Override // android.app.Service
+    @Override
     public void onCreate() {
         super.onCreate();
         IntentFilter intentFilter = new IntentFilter();
@@ -90,7 +111,7 @@ public final class WallpaperSessionService extends Service {
         this.receiverRegistered = true;
     }
 
-    @Override // android.app.Service
+    @Override
     public int onStartCommand(Intent intent, int i, int i2) {
         if (!Settings.get(this).getBoolean("wallpaperEnabled", false)) {
             stopSelf();
@@ -104,11 +125,27 @@ public final class WallpaperSessionService extends Service {
         } catch (RuntimeException e) {
             // Still in use by a running service: removed on a later start.
         }
-        NotificationChannel quiet = new NotificationChannel(CHANNEL, "홈·잠금화면 효과", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel quiet =
+                new NotificationChannel(CHANNEL, "홈·잠금화면 효과", NotificationManager.IMPORTANCE_MIN);
         quiet.setShowBadge(false);
         quietManager.createNotificationChannel(quiet);
-        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 20, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
-        boolean z = WeatherRepository.hasLocation(this) && WeatherRepository.configured(Settings.get(this));
+        Notification build =
+                new Notification.Builder(this, CHANNEL)
+                        .setSmallIcon(R.drawable.ic_notify)
+                        .setContentTitle("날씨라이브 효과 켜짐")
+                        .setContentIntent(
+                                PendingIntent.getActivity(
+                                        this,
+                                        20,
+                                        new Intent(this, (Class<?>) MainActivity.class),
+                                        201326592))
+                        .setOngoing(true)
+                        .setPriority(Notification.PRIORITY_MIN)
+                        .setVisibility(Notification.VISIBILITY_SECRET)
+                        .build();
+        boolean z =
+                WeatherRepository.hasLocation(this)
+                        && WeatherRepository.configured(Settings.get(this));
         locationActive = false;
         if (Build.VERSION.SDK_INT >= 29) {
             int i3 = Build.VERSION.SDK_INT >= 34 ? 1073741824 : 0;
@@ -127,12 +164,12 @@ public final class WallpaperSessionService extends Service {
         return 1;
     }
 
-    @Override // android.app.Service
+    @Override
     public void onTaskRemoved(Intent intent) {
         super.onTaskRemoved(intent);
     }
 
-    @Override // android.app.Service
+    @Override
     public void onDestroy() {
         running = false;
         pauseSchedule();
@@ -148,7 +185,7 @@ public final class WallpaperSessionService extends Service {
         super.onDestroy();
     }
 
-    @Override // android.app.Service
+    @Override
     public IBinder onBind(Intent intent) {
         return null;
     }

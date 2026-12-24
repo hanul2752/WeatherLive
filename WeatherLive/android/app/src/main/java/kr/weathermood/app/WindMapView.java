@@ -1,17 +1,19 @@
 package kr.weathermood.app;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Flowing wind map: city observations (VEC/WSD) are interpolated over the map
@@ -27,8 +29,10 @@ final class WindMapView extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Random random = new Random();
+
     /** lon, lat, u (east m/s), v (north m/s), speed. */
     private final List<double[]> points = new ArrayList<>();
+
     private final List<String> names = new ArrayList<>();
     private KoreaMap map;
     private float[] gu;
@@ -62,7 +66,7 @@ final class WindMapView extends View {
             }
             double[] uv = uv(c.optDouble("vec"), c.optDouble("wsd"));
             double[] at = KoreaMap.adjust(c.optDouble("lon"), c.optDouble("lat"));
-            points.add(new double[]{at[0], at[1], uv[0], uv[1], c.optDouble("wsd")});
+            points.add(new double[] {at[0], at[1], uv[0], uv[1], c.optDouble("wsd")});
             names.add(c.optString("name"));
         }
         buildField();
@@ -72,7 +76,7 @@ final class WindMapView extends View {
     /** Meteorological direction (where the wind comes from, clockwise from north) to east/north components. */
     static double[] uv(double vec, double wsd) {
         double r = Math.toRadians(vec);
-        return new double[]{-wsd * Math.sin(r), -wsd * Math.cos(r)};
+        return new double[] {-wsd * Math.sin(r), -wsd * Math.cos(r)};
     }
 
     /** Inverse-distance weighted wind at a point (power 2, in km-ish units). */
@@ -86,14 +90,14 @@ final class WindMapView extends View {
             double dy = lat - p[1];
             double dist2 = dx * dx + dy * dy;
             if (dist2 < 1e-6) {
-                return new double[]{p[2], p[3]};
+                return new double[] {p[2], p[3]};
             }
             double w = 1 / dist2;
             su += p[2] * w;
             sv += p[3] * w;
             sw += w;
         }
-        return sw == 0 ? new double[]{0, 0} : new double[]{su / sw, sv / sw};
+        return sw == 0 ? new double[] {0, 0} : new double[] {su / sw, sv / sw};
     }
 
     @Override
@@ -152,17 +156,25 @@ final class WindMapView extends View {
     }
 
     private static final int TAIL = 34;
+
     /** Distance between recorded tail points. */
     private float spacing;
-    private static final int[] COLORS = {0xFFBFD9FF, 0xFF7FE0C8, 0xFFF0E06A, 0xFFF59A4A, 0xFFF0545A};
+
+    private static final int[] COLORS = {
+        0xFFBFD9FF, 0xFF7FE0C8, 0xFFF0E06A, 0xFFF59A4A, 0xFFF0545A
+    };
     private int[] life;
+
     /** Last TAIL positions per particle (ring buffer), newest at head. */
     private float[][] hist;
+
     private int[] head;
     private int[] len;
     private float[] speed;
+
     /** Fade steps: a streak fades in when born and out at the end of its life, all of it at once. */
     private static final int LEVELS = 4;
+
     private static final int FADE_IN = 24;
     private static final int FADE_OUT = 40;
     private final float[][][] buckets = new float[COLORS.length * LEVELS][TAIL][];
@@ -208,8 +220,10 @@ final class WindMapView extends View {
                 respawn(p);
                 continue;
             }
-            if ((px[p] < 0 || py[p] < 0 || px[p] > getWidth() || py[p] > getHeight()) && life[p] - age[p] > FADE_OUT) {
-                // Leaving the map: start the normal fade-out now, so it dims gradually instead of being cut.
+            if ((px[p] < 0 || py[p] < 0 || px[p] > getWidth() || py[p] > getHeight())
+                    && life[p] - age[p] > FADE_OUT) {
+                // Leaving the map: start the normal fade-out now, so it dims gradually instead of
+                // being cut.
                 life[p] = age[p] + FADE_OUT;
             }
             age[p]++;
@@ -222,7 +236,9 @@ final class WindMapView extends View {
             py[p] -= uvTmp[1] * k * boost;
             // Tail points are spaced by distance, not by frame, so slow wind keeps a long tail.
             int prev = (head[p] - 1 + TAIL) % TAIL;
-            if (len[p] < 2 || Math.hypot(px[p] - hist[p][prev * 2], py[p] - hist[p][prev * 2 + 1]) >= spacing) {
+            if (len[p] < 2
+                    || Math.hypot(px[p] - hist[p][prev * 2], py[p] - hist[p][prev * 2 + 1])
+                            >= spacing) {
                 head[p] = (head[p] + 1) % TAIL;
                 len[p] = Math.min(TAIL, len[p] + 1);
             }
@@ -289,7 +305,8 @@ final class WindMapView extends View {
             for (int c = 0; c < COLORS.length * LEVELS; c++) {
                 if (counts[c][t] > 0) {
                     float fade = (c % LEVELS + 1) / (float) LEVELS;
-                    line.setColor((COLORS[c / LEVELS] & 0x00FFFFFF) | (Math.round(base * fade) << 24));
+                    line.setColor(
+                            (COLORS[c / LEVELS] & 0x00FFFFFF) | (Math.round(base * fade) << 24));
                     canvas.drawLines(buckets[c][t], 0, counts[c][t], line);
                 }
             }
@@ -328,7 +345,11 @@ final class WindMapView extends View {
             double[] p = points.get(i);
             float x = map.x(p[0]);
             float y = map.y(p[1]);
-            canvas.drawText(names.get(i) + " " + String.format(Locale.KOREA, "%.0f", p[4]), x, y + 4 * d, text);
+            canvas.drawText(
+                    names.get(i) + " " + String.format(Locale.KOREA, "%.0f", p[4]),
+                    x,
+                    y + 4 * d,
+                    text);
         }
         if (isAttachedToWindow() && gu != null) {
             postInvalidateOnAnimation();

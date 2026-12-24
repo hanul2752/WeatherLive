@@ -11,7 +11,8 @@ public final class UmbrellaReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Context app = context.getApplicationContext();
-        if (ACTION_PREFETCH.equals(intent.getAction()) && UmbrellaAlert.enabled(Settings.get(app))) {
+        if (ACTION_PREFETCH.equals(intent.getAction())
+                && UmbrellaAlert.enabled(Settings.get(app))) {
             ForecastRepository.refresh(app, true);
         }
         UmbrellaAlert.schedule(app);

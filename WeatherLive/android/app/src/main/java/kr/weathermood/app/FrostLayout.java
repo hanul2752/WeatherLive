@@ -14,11 +14,15 @@ final class FrostLayout {
     final float[] x = new float[MAX];
     final float[] y = new float[MAX];
     final float[] width = new float[MAX];
+
     /** Growth time before this crystal starts (0..5.1 scale of FrostTexture). */
     final float[] depth = new float[MAX];
+
     final float[] angle = new float[MAX];
+
     /** type (bits 0-1) | growth duration / 0.0129 (bits 2-10) | alpha (bits 11+). */
     final int[] tile = new int[MAX];
+
     final boolean[] edge = new boolean[MAX];
 
     void generate(long epoch, float w, float height) {
@@ -56,7 +60,9 @@ final class FrostLayout {
             x[i] = px;
             y[i] = py;
             float inward = d / 124f;
-            width[i] = (22f + (1f - inward) * 46f * (0.55f + 0.45f * r.nextFloat())) * (0.8f + 0.2f * scale);
+            width[i] =
+                    (22f + (1f - inward) * 46f * (0.55f + 0.45f * r.nextFloat()))
+                            * (0.8f + 0.2f * scale);
             angle[i] = r.nextFloat() * 90f - 45f;
             depth[i] = inward * 2.3f + r.nextFloat() * 0.5f;
             int type = r.nextInt(3);
@@ -67,6 +73,5 @@ final class FrostLayout {
         }
     }
 
-    FrostLayout() {
-    }
+    FrostLayout() {}
 }

@@ -1,6 +1,5 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class LightningTiming {
     public static final float GROW_SECONDS = 0.26f;
     public static final float INTERVAL_SECONDS = 7.8f;
@@ -15,8 +14,7 @@ public final class LightningTiming {
         public int strike;
     }
 
-    private LightningTiming() {
-    }
+    private LightningTiming() {}
 
     public static void sample(float f, Sample sample) {
         float max = Math.max(0.0f, f);
@@ -40,7 +38,10 @@ public final class LightningTiming {
                     float f4 = 1.0f - ((f3 - 0.46666667f) / 0.6f);
                     sample.brightness = f4 * f4;
                 }
-                sample.cloudLight = f3 < 0.46666667f ? sample.growth * 0.06f : 0.7f * ((float) Math.exp((f3 - 0.46666667f) * (-9.0f)));
+                sample.cloudLight =
+                        f3 < 0.46666667f
+                                ? sample.growth * 0.06f
+                                : 0.7f * ((float) Math.exp((f3 - 0.46666667f) * (-9.0f)));
                 return;
             }
         }

@@ -3,7 +3,6 @@ package kr.weathermood.app;
 import java.util.HashSet;
 import java.util.Set;
 
-/* loaded from: classes.dex */
 public final class ForegroundGate {
     private boolean sleeping;
     private boolean wakeConfirmed;
@@ -61,7 +60,17 @@ public final class ForegroundGate {
     public synchronized void screenOff(long j) {
         if (!this.sleeping) {
             this.sleepAt = j;
-            this.sleepHome = this.homePackages.contains(this.activePackage) ? this.activePackage : (!this.homePackages.contains(this.pausedHome) || j < this.pausedAt || j - this.pausedAt > 1500) ? (this.wakeConfirmed && this.homePackages.contains(this.sleepHome)) ? this.sleepHome : "" : this.pausedHome;
+            this.sleepHome =
+                    this.homePackages.contains(this.activePackage)
+                            ? this.activePackage
+                            : (!this.homePackages.contains(this.pausedHome)
+                                            || j < this.pausedAt
+                                            || j - this.pausedAt > 1500)
+                                    ? (this.wakeConfirmed
+                                                    && this.homePackages.contains(this.sleepHome))
+                                            ? this.sleepHome
+                                            : ""
+                                    : this.pausedHome;
         }
         this.sleeping = true;
         this.wakeConfirmed = false;
@@ -94,7 +103,11 @@ public final class ForegroundGate {
     }
 
     public synchronized boolean confirmingWake(long j) {
-        if (!this.sleeping && !this.sleepHome.isEmpty() && !this.wakeConfirmed && this.wakeAt >= 0 && j >= this.wakeAt) {
+        if (!this.sleeping
+                && !this.sleepHome.isEmpty()
+                && !this.wakeConfirmed
+                && this.wakeAt >= 0
+                && j >= this.wakeAt) {
             if (j - this.wakeAt < FrostPolicy.GROWTH_MS) {
                 return true;
             }
@@ -115,7 +128,10 @@ public final class ForegroundGate {
             return;
         }
         String cls = str2 == null ? "" : str2;
-        if (j == this.lastStamp && i == this.lastType && str.equals(this.lastPkg) && cls.equals(this.lastCls)) {
+        if (j == this.lastStamp
+                && i == this.lastType
+                && str.equals(this.lastPkg)
+                && cls.equals(this.lastCls)) {
             return;
         }
         boolean tracked = i == 1 || i == 2 || i == 23;
@@ -146,7 +162,10 @@ public final class ForegroundGate {
                 clearActive();
                 this.lastStamp = j;
             }
-            if (!this.sleeping && this.wakeAt >= 0 && j >= this.wakeAt && this.homePackages.contains(str)) {
+            if (!this.sleeping
+                    && this.wakeAt >= 0
+                    && j >= this.wakeAt
+                    && this.homePackages.contains(str)) {
                 this.sleepHome = "";
             }
         }
@@ -159,16 +178,21 @@ public final class ForegroundGate {
         boolean z4;
         if (z3 && z && !z2) {
             if (!this.sleeping) {
-                boolean z5 = this.homePackages.contains(this.activePackage) && j >= this.homeSince && j - this.homeSince >= 350;
-                if (this.activePackage.isEmpty() && this.homePackages.contains(this.sleepHome) && this.wakeConfirmed && this.wakeAt >= 0) {
+                boolean z5 =
+                        this.homePackages.contains(this.activePackage)
+                                && j >= this.homeSince
+                                && j - this.homeSince >= 350;
+                if (this.activePackage.isEmpty()
+                        && this.homePackages.contains(this.sleepHome)
+                        && this.wakeConfirmed
+                        && this.wakeAt >= 0) {
                     if (j - this.wakeAt >= 350) {
                         z4 = true;
                         return !z5 || z4;
                     }
                 }
                 z4 = false;
-                if (z5) {
-                }
+                if (z5) {}
             }
         }
         return false;

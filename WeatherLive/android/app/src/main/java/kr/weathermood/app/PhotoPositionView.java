@@ -10,7 +10,6 @@ import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 
-/* loaded from: classes.dex */
 public final class PhotoPositionView extends View {
     private float anchorX;
     private float anchorY;
@@ -22,8 +21,10 @@ public final class PhotoPositionView extends View {
     private final Paint paint;
     private Bitmap photo;
     private float zoom;
+
     /** Two-finger zoom; the activity's zoom slider follows it through zoomListener. */
     private final android.view.ScaleGestureDetector scaler;
+
     private final android.view.GestureDetector taps;
     private Runnable zoomListener;
 
@@ -84,41 +85,52 @@ public final class PhotoPositionView extends View {
         setContentDescription("배경사진 위치 조정. 끌어서 위치, 두 손가락으로 확대, 두 번 누르면 원래대로.");
         setClickable(true);
         // Double tap: back to the original size, centred.
-        this.taps = new android.view.GestureDetector(context, new android.view.GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onDoubleTap(MotionEvent e) {
-                SharedPreferences prefs = Settings.get(getContext());
-                if (PhotoPositionView.this.draft) {
-                    PhotoPositionView.this.zoom = 1.0f;
-                    PhotoPositionView.this.anchorX = 0.5f;
-                    PhotoPositionView.this.anchorY = 0.5f;
-                } else {
-                    prefs.edit().putFloat("photoZoom", 1.0f).putFloat("photoAnchorX", 0.5f).putFloat("photoAnchorY", 0.5f).apply();
-                }
-                invalidate();
-                if (PhotoPositionView.this.zoomListener != null) {
-                    PhotoPositionView.this.zoomListener.run();
-                }
-                return true;
-            }
-        });
-        this.scaler = new android.view.ScaleGestureDetector(context, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override
-            public boolean onScale(android.view.ScaleGestureDetector detector) {
-                SharedPreferences prefs = Settings.get(getContext());
-                float next = PhotoFraming.zoom(z(prefs) * detector.getScaleFactor());
-                if (PhotoPositionView.this.draft) {
-                    PhotoPositionView.this.zoom = next;
-                } else {
-                    prefs.edit().putFloat("photoZoom", next).apply();
-                }
-                invalidate();
-                if (PhotoPositionView.this.zoomListener != null) {
-                    PhotoPositionView.this.zoomListener.run();
-                }
-                return true;
-            }
-        });
+        this.taps =
+                new android.view.GestureDetector(
+                        context,
+                        new android.view.GestureDetector.SimpleOnGestureListener() {
+                            @Override
+                            public boolean onDoubleTap(MotionEvent e) {
+                                SharedPreferences prefs = Settings.get(getContext());
+                                if (PhotoPositionView.this.draft) {
+                                    PhotoPositionView.this.zoom = 1.0f;
+                                    PhotoPositionView.this.anchorX = 0.5f;
+                                    PhotoPositionView.this.anchorY = 0.5f;
+                                } else {
+                                    prefs.edit()
+                                            .putFloat("photoZoom", 1.0f)
+                                            .putFloat("photoAnchorX", 0.5f)
+                                            .putFloat("photoAnchorY", 0.5f)
+                                            .apply();
+                                }
+                                invalidate();
+                                if (PhotoPositionView.this.zoomListener != null) {
+                                    PhotoPositionView.this.zoomListener.run();
+                                }
+                                return true;
+                            }
+                        });
+        this.scaler =
+                new android.view.ScaleGestureDetector(
+                        context,
+                        new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                            @Override
+                            public boolean onScale(android.view.ScaleGestureDetector detector) {
+                                SharedPreferences prefs = Settings.get(getContext());
+                                float next =
+                                        PhotoFraming.zoom(z(prefs) * detector.getScaleFactor());
+                                if (PhotoPositionView.this.draft) {
+                                    PhotoPositionView.this.zoom = next;
+                                } else {
+                                    prefs.edit().putFloat("photoZoom", next).apply();
+                                }
+                                invalidate();
+                                if (PhotoPositionView.this.zoomListener != null) {
+                                    PhotoPositionView.this.zoomListener.run();
+                                }
+                                return true;
+                            }
+                        });
     }
 
     void setPhoto(Bitmap bitmap) {
@@ -134,7 +146,7 @@ public final class PhotoPositionView extends View {
         setPhoto(null);
     }
 
-    @Override // android.view.View
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawColor(-15260883);
@@ -144,14 +156,29 @@ public final class PhotoPositionView extends View {
         SharedPreferences sharedPreferences = Settings.get(getContext());
         float width = this.photo.getWidth();
         float height = this.photo.getHeight();
-        float scale = PhotoFraming.scale(width, height, getWidth(), getHeight(), z(sharedPreferences));
-        float left = PhotoFraming.left(width, height, getWidth(), getHeight(), x(sharedPreferences), z(sharedPreferences));
-        float pVar = PhotoFraming.top(width, height, getWidth(), getHeight(), y(sharedPreferences), z(sharedPreferences));
+        float scale =
+                PhotoFraming.scale(width, height, getWidth(), getHeight(), z(sharedPreferences));
+        float left =
+                PhotoFraming.left(
+                        width,
+                        height,
+                        getWidth(),
+                        getHeight(),
+                        x(sharedPreferences),
+                        z(sharedPreferences));
+        float pVar =
+                PhotoFraming.top(
+                        width,
+                        height,
+                        getWidth(),
+                        getHeight(),
+                        y(sharedPreferences),
+                        z(sharedPreferences));
         this.bounds.set(left, pVar, (width * scale) + left, (height * scale) + pVar);
         canvas.drawBitmap(this.photo, (Rect) null, this.bounds, this.paint);
     }
 
-    @Override // android.view.View
+    @Override
     public boolean onTouchEvent(MotionEvent motionEvent) {
         if (this.photo == null || this.photo.isRecycled()) {
             return false;
@@ -185,14 +212,32 @@ public final class PhotoPositionView extends View {
             case LeafMix.OVAL /* 2 */:
                 if (this.dragging) {
                     SharedPreferences sharedPreferences = Settings.get(getContext());
-                    float scale = PhotoFraming.scale(this.photo.getWidth(), this.photo.getHeight(), getWidth(), getHeight(), z(sharedPreferences));
-                    float drag = PhotoFraming.drag(x(sharedPreferences), motionEvent.getX() - this.lastX, (this.photo.getWidth() * scale) - getWidth());
-                    float drag2 = PhotoFraming.drag(y(sharedPreferences), motionEvent.getY() - this.lastY, (this.photo.getHeight() * scale) - getHeight());
+                    float scale =
+                            PhotoFraming.scale(
+                                    this.photo.getWidth(),
+                                    this.photo.getHeight(),
+                                    getWidth(),
+                                    getHeight(),
+                                    z(sharedPreferences));
+                    float drag =
+                            PhotoFraming.drag(
+                                    x(sharedPreferences),
+                                    motionEvent.getX() - this.lastX,
+                                    (this.photo.getWidth() * scale) - getWidth());
+                    float drag2 =
+                            PhotoFraming.drag(
+                                    y(sharedPreferences),
+                                    motionEvent.getY() - this.lastY,
+                                    (this.photo.getHeight() * scale) - getHeight());
                     if (this.draft) {
                         this.anchorX = drag;
                         this.anchorY = drag2;
                     } else {
-                        sharedPreferences.edit().putFloat("photoAnchorX", drag).putFloat("photoAnchorY", drag2).apply();
+                        sharedPreferences
+                                .edit()
+                                .putFloat("photoAnchorX", drag)
+                                .putFloat("photoAnchorY", drag2)
+                                .apply();
                     }
                     this.lastX = motionEvent.getX();
                     this.lastY = motionEvent.getY();
@@ -208,7 +253,7 @@ public final class PhotoPositionView extends View {
         return true;
     }
 
-    @Override // android.view.View
+    @Override
     public boolean performClick() {
         super.performClick();
         return true;

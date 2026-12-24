@@ -11,20 +11,27 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.os.Build;
 import android.util.Log;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/* loaded from: classes.dex */
 final class BillowCloudRenderer {
     private Gpu gpu;
     private boolean unavailable;
 
-    BillowCloudRenderer() {
-    }
+    BillowCloudRenderer() {}
 
-    boolean draw(Context context, Canvas canvas, float f, float f2, float f3, int i, boolean z, float f4) {
+    boolean draw(
+            Context context,
+            Canvas canvas,
+            float f,
+            float f2,
+            float f3,
+            int i,
+            boolean z,
+            float f4) {
         if (this.unavailable || Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) {
             return false;
         }
@@ -66,20 +73,27 @@ final class BillowCloudRenderer {
                     }
                     byteArrayOutputStream.write(bArr, 0, read);
                 }
-                this.shader = new RuntimeShader(new String(byteArrayOutputStream.toByteArray(), StandardCharsets.UTF_8));
+                this.shader =
+                        new RuntimeShader(
+                                new String(
+                                        byteArrayOutputStream.toByteArray(),
+                                        StandardCharsets.UTF_8));
             }
             Bitmap volume;
             try (InputStream open = context.getAssets().open("cloud-billow-volume.webp")) {
                 volume = BitmapFactory.decodeStream(open);
             }
             this.density = volume;
-            if (this.density == null || this.density.getWidth() != 656 || this.density.getHeight() != 644) {
+            if (this.density == null
+                    || this.density.getWidth() != 656
+                    || this.density.getHeight() != 644) {
                 if (this.density != null) {
                     this.density.recycle();
                 }
                 throw new IOException("Invalid cloud volume dimensions");
             }
-            BitmapShader bitmapShader = new BitmapShader(this.density, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            BitmapShader bitmapShader =
+                    new BitmapShader(this.density, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             bitmapShader.setFilterMode(2);
             this.shader.setInputBuffer("volume", bitmapShader);
             this.paint.setShader(this.shader);

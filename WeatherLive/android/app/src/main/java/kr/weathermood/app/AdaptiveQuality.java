@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
-/* loaded from: classes.dex */
 final class AdaptiveQuality {
     private final Context context;
     private int level;
@@ -29,9 +28,24 @@ final class AdaptiveQuality {
         if (elapsedRealtime - this.sampled >= FrostPolicy.HOLD_MS) {
             this.sampled = elapsedRealtime;
             PowerManager powerManager = (PowerManager) this.context.getSystemService("power");
-            Intent registerReceiver = this.context.registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
-            int intExtra = registerReceiver == null ? 0 : registerReceiver.getIntExtra("scale", 100);
-            this.level = level(intExtra > 0 ? (registerReceiver.getIntExtra("level", -1) * 100) / intExtra : -1, (registerReceiver == null || registerReceiver.getIntExtra("plugged", 0) == 0) ? false : true, Build.VERSION.SDK_INT >= 29 ? powerManager.getCurrentThermalStatus() : 0, powerManager.isPowerSaveMode());
+            Intent registerReceiver =
+                    this.context.registerReceiver(
+                            null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
+            int intExtra =
+                    registerReceiver == null ? 0 : registerReceiver.getIntExtra("scale", 100);
+            this.level =
+                    level(
+                            intExtra > 0
+                                    ? (registerReceiver.getIntExtra("level", -1) * 100) / intExtra
+                                    : -1,
+                            (registerReceiver == null
+                                            || registerReceiver.getIntExtra("plugged", 0) == 0)
+                                    ? false
+                                    : true,
+                            Build.VERSION.SDK_INT >= 29
+                                    ? powerManager.getCurrentThermalStatus()
+                                    : 0,
+                            powerManager.isPowerSaveMode());
         }
         if (Settings.get(this.context).getBoolean("adaptiveQuality", true)) {
             return this.level;

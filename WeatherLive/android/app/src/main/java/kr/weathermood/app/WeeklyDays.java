@@ -1,11 +1,12 @@
 package kr.weathermood.app;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /** Joins the short-term (first days) and mid-term (up to day 10) forecasts into one row per day. */
 final class WeeklyDays {
@@ -30,8 +31,7 @@ final class WeeklyDays {
         String pmDirection = "";
     }
 
-    private WeeklyDays() {
-    }
+    private WeeklyDays() {}
 
     static List<Day> build(JSONObject shortTerm, JSONObject midTerm, LocalDate today) {
         List<Day> days = new ArrayList<>();
@@ -74,12 +74,19 @@ final class WeeklyDays {
             }
             if (hour < 12) {
                 amPop = Math.max(amPop, h.optInt("POP", -1));
-                if (am == null || Math.abs(hour - 9) < Math.abs(Integer.parseInt(am.optString("t").substring(8, 10)) - 9)) {
+                if (am == null
+                        || Math.abs(hour - 9)
+                                < Math.abs(
+                                        Integer.parseInt(am.optString("t").substring(8, 10)) - 9)) {
                     am = h;
                 }
             } else {
                 pmPop = Math.max(pmPop, h.optInt("POP", -1));
-                if (pm == null || Math.abs(hour - 15) < Math.abs(Integer.parseInt(pm.optString("t").substring(8, 10)) - 15)) {
+                if (pm == null
+                        || Math.abs(hour - 15)
+                                < Math.abs(
+                                        Integer.parseInt(pm.optString("t").substring(8, 10))
+                                                - 15)) {
                     pm = h;
                 }
             }
@@ -111,9 +118,16 @@ final class WeeklyDays {
         d.pmHumidity = pmRest[1];
         d.pmWind = pmRest[2];
         d.pmDirection = pmRest[3];
-        JSONObject day = f.optJSONObject("days") != null ? f.optJSONObject("days").optJSONObject(key) : null;
-        d.max = day != null && day.has("TMX") ? day.optDouble("TMX") : (hi == -Double.MAX_VALUE ? Double.NaN : hi);
-        d.min = day != null && day.has("TMN") ? day.optDouble("TMN") : (lo == Double.MAX_VALUE ? Double.NaN : lo);
+        JSONObject day =
+                f.optJSONObject("days") != null ? f.optJSONObject("days").optJSONObject(key) : null;
+        d.max =
+                day != null && day.has("TMX")
+                        ? day.optDouble("TMX")
+                        : (hi == -Double.MAX_VALUE ? Double.NaN : hi);
+        d.min =
+                day != null && day.has("TMN")
+                        ? day.optDouble("TMN")
+                        : (lo == Double.MAX_VALUE ? Double.NaN : lo);
         return d;
     }
 
@@ -155,21 +169,32 @@ final class WeeklyDays {
             }
         }
         if (part.length() == 0) {
-            return new String[]{"", "", "", ""};
+            return new String[] {"", "", "", ""};
         }
         String total = TodayLogic.dayTotal(part, key);
-        String amount = total.equals("강수 없음") ? "0" : total.equals("1mm 미만") ? "1↓" : total.replace("약 ", "").replace("mm", "");
+        String amount =
+                total.equals("강수 없음")
+                        ? "0"
+                        : total.equals("1mm 미만") ? "1↓" : total.replace("약 ", "").replace("mm", "");
         String humidity = rehCount > 0 ? Math.round(reh / rehCount) + "%" : "";
-        String wind = wsdCount > 0 ? String.format(java.util.Locale.KOREA, "%.1fm/s", wsd / wsdCount) : "";
-        String direction = east != 0 || north != 0 ? HourlyChartView.direction(Math.toDegrees(Math.atan2(east, north))) : "";
-        return new String[]{amount, humidity, wind, direction};
+        String wind =
+                wsdCount > 0
+                        ? String.format(java.util.Locale.KOREA, "%.1fm/s", wsd / wsdCount)
+                        : "";
+        String direction =
+                east != 0 || north != 0
+                        ? HourlyChartView.direction(Math.toDegrees(Math.atan2(east, north)))
+                        : "";
+        return new String[] {amount, humidity, wind, direction};
     }
 
     private static Day fromMid(JSONObject w, LocalDate date) {
         if (w == null || w.optString("tmFc").length() < 8) {
             return null;
         }
-        LocalDate issued = LocalDate.parse(w.optString("tmFc").substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
+        LocalDate issued =
+                LocalDate.parse(
+                        w.optString("tmFc").substring(0, 8), DateTimeFormatter.BASIC_ISO_DATE);
         int n = (int) (date.toEpochDay() - issued.toEpochDay());
         JSONObject land = w.optJSONObject("land");
         JSONObject ta = w.optJSONObject("ta");

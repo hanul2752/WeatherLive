@@ -14,10 +14,10 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+
 import java.io.IOException;
 import java.io.InputStream;
 
-/* loaded from: classes.dex */
 final class FrostTexture {
     private Bitmap atlas;
     private boolean attempted;
@@ -29,7 +29,14 @@ final class FrostTexture {
     private final Rect source = new Rect();
     private final RectF target = new RectF();
     private final Matrix revealMatrix = new Matrix();
-    private final Shader reveal = new RadialGradient(0.0f, 0.0f, 1.0f, new int[]{-1, -1, 0}, new float[]{0.0f, 0.48f, 1.0f}, Shader.TileMode.CLAMP);
+    private final Shader reveal =
+            new RadialGradient(
+                    0.0f,
+                    0.0f,
+                    1.0f,
+                    new int[] {-1, -1, 0},
+                    new float[] {0.0f, 0.48f, 1.0f},
+                    Shader.TileMode.CLAMP);
 
     private float layoutWidth = -1.0f;
 
@@ -51,7 +58,12 @@ final class FrostTexture {
             if (f5 > 0.0f) {
                 float f6 = this.layout.width[i];
                 int tile = this.layout.tile[i];
-                int min = ((tile & 3) * 45) + Math.min(44, Math.round((f5 * 44.0f) / (((tile >>> 2) & 511) * 0.0129f)));
+                int min =
+                        ((tile & 3) * 45)
+                                + Math.min(
+                                        44,
+                                        Math.round(
+                                                (f5 * 44.0f) / (((tile >>> 2) & 511) * 0.0129f)));
                 int i2 = (min % 15) * 208;
                 int i3 = (min / 15) * 208;
                 this.source.set(i2, i3, i2 + 208, i3 + 208);
@@ -82,8 +94,24 @@ final class FrostTexture {
         }
         if (this.rimHeight != height) {
             this.rimHeight = height;
-            this.rimTop = new LinearGradient(0.0f, 0.0f, 0.0f, 64.0f, new int[]{0x50EAF2FA, 0x00EAF2FA}, null, Shader.TileMode.CLAMP);
-            this.rimSide = new LinearGradient(0.0f, 0.0f, 56.0f, 0.0f, new int[]{0x50EAF2FA, 0x00EAF2FA}, null, Shader.TileMode.CLAMP);
+            this.rimTop =
+                    new LinearGradient(
+                            0.0f,
+                            0.0f,
+                            0.0f,
+                            64.0f,
+                            new int[] {0x50EAF2FA, 0x00EAF2FA},
+                            null,
+                            Shader.TileMode.CLAMP);
+            this.rimSide =
+                    new LinearGradient(
+                            0.0f,
+                            0.0f,
+                            56.0f,
+                            0.0f,
+                            new int[] {0x50EAF2FA, 0x00EAF2FA},
+                            null,
+                            Shader.TileMode.CLAMP);
         }
         this.rimPaint.setAlpha(Math.round(Math.min(1.0f, alpha) * 255.0f));
         for (int k = 0; k < 2; k++) {
@@ -103,11 +131,14 @@ final class FrostTexture {
 
     FrostTexture() {
         // Lift the crystals toward a bright icy white so they never read as grey stains.
-        this.ice.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                0.5f, 0.0f, 0.0f, 0.0f, 124.0f,
-                0.0f, 0.5f, 0.0f, 0.0f, 128.0f,
-                0.0f, 0.0f, 0.5f, 0.0f, 134.0f,
-                0.0f, 0.0f, 0.0f, 1.0f, 0.0f}));
+        this.ice.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            0.5f, 0.0f, 0.0f, 0.0f, 124.0f,
+                            0.0f, 0.5f, 0.0f, 0.0f, 128.0f,
+                            0.0f, 0.0f, 0.5f, 0.0f, 134.0f,
+                            0.0f, 0.0f, 0.0f, 1.0f, 0.0f
+                        }));
         this.mask.setAntiAlias(false);
         this.mask.setShader(this.reveal);
         this.mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));

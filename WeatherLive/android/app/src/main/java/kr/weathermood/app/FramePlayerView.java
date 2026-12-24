@@ -4,17 +4,21 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
-import android.view.GestureDetector;
-import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -23,8 +27,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.HashSet;
 import java.util.Set;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Plays a list of image frames ({"url","time"}) like a short animation, with
@@ -47,25 +49,28 @@ final class FramePlayerView extends LinearLayout {
     private int loaded;
     private int failed;
     private boolean playing = true;
+
     /** Zoom (1 = fit) and pan in view pixels, kept while frames change. */
     private float zoom = 1f;
+
     private float panX;
     private float panY;
     private final Matrix matrix = new Matrix();
     private volatile boolean closed;
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            if (!playing || closed) {
-                return;
-            }
-            int next = nextLoaded(index);
-            if (next >= 0) {
-                show(next);
-            }
-            handler.postDelayed(this, index == urls.length - 1 ? HOLD_MS : STEP_MS);
-        }
-    };
+    private final Runnable tick =
+            new Runnable() {
+                @Override
+                public void run() {
+                    if (!playing || closed) {
+                        return;
+                    }
+                    int next = nextLoaded(index);
+                    if (next >= 0) {
+                        show(next);
+                    }
+                    handler.postDelayed(this, index == urls.length - 1 ? HOLD_MS : STEP_MS);
+                }
+            };
 
     FramePlayerView(Context context, JSONArray frames, int textColor, int mutedColor) {
         super(context);
@@ -87,44 +92,54 @@ final class FramePlayerView extends LinearLayout {
         image.setScaleType(ImageView.ScaleType.MATRIX);
         image.setAdjustViewBounds(false);
         image.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyMatrix());
-        ScaleGestureDetector scaler = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override
-            public boolean onScale(ScaleGestureDetector g) {
-                zoomAt(g.getScaleFactor(), g.getFocusX(), g.getFocusY());
-                return true;
-            }
-        });
-        GestureDetector gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
-                if (zoom > 1f) {
-                    panX -= dx;
-                    panY -= dy;
-                    applyMatrix();
-                }
-                return true;
-            }
+        ScaleGestureDetector scaler =
+                new ScaleGestureDetector(
+                        context,
+                        new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                            @Override
+                            public boolean onScale(ScaleGestureDetector g) {
+                                zoomAt(g.getScaleFactor(), g.getFocusX(), g.getFocusY());
+                                return true;
+                            }
+                        });
+        GestureDetector gestures =
+                new GestureDetector(
+                        context,
+                        new GestureDetector.SimpleOnGestureListener() {
+                            @Override
+                            public boolean onScroll(
+                                    MotionEvent e1, MotionEvent e2, float dx, float dy) {
+                                if (zoom > 1f) {
+                                    panX -= dx;
+                                    panY -= dy;
+                                    applyMatrix();
+                                }
+                                return true;
+                            }
 
-            @Override
-            public boolean onDoubleTap(MotionEvent e) {
-                if (zoom > 1f) {
-                    zoom = 1f;
-                    panX = 0;
-                    panY = 0;
-                    applyMatrix();
-                } else {
-                    zoomAt(2.5f, e.getX(), e.getY());
-                }
-                return true;
-            }
-        });
-        image.setOnTouchListener((v, e) -> {
-            scaler.onTouchEvent(e);
-            gestures.onTouchEvent(e);
-            // Keep the page and tabs from taking the gesture while zoomed.
-            v.getParent().requestDisallowInterceptTouchEvent(zoom > 1f || e.getPointerCount() > 1);
-            return true;
-        });
+                            @Override
+                            public boolean onDoubleTap(MotionEvent e) {
+                                if (zoom > 1f) {
+                                    zoom = 1f;
+                                    panX = 0;
+                                    panY = 0;
+                                    applyMatrix();
+                                } else {
+                                    zoomAt(2.5f, e.getX(), e.getY());
+                                }
+                                return true;
+                            }
+                        });
+        image.setOnTouchListener(
+                (v, e) -> {
+                    scaler.onTouchEvent(e);
+                    gestures.onTouchEvent(e);
+                    // Keep the page and tabs from taking the gesture while zoomed.
+                    v.getParent()
+                            .requestDisallowInterceptTouchEvent(
+                                    zoom > 1f || e.getPointerCount() > 1);
+                    return true;
+                });
         addView(image, new LayoutParams(-1, 0, 1.0f));
 
         LinearLayout controls = new LinearLayout(context);
@@ -141,23 +156,22 @@ final class FramePlayerView extends LinearLayout {
         seek = new SeekBar(context);
         seek.setMax(Math.max(0, n - 1));
         seek.setProgress(Math.max(0, n - 1));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) {
-                    setPlaying(false);
-                    show(progress);
-                }
-            }
+        seek.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                        if (fromUser) {
+                            setPlaying(false);
+                            show(progress);
+                        }
+                    }
 
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-            }
+                    @Override
+                    public void onStartTrackingTouch(SeekBar bar) {}
 
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-            }
-        });
+                    @Override
+                    public void onStopTrackingTouch(SeekBar bar) {}
+                });
         controls.addView(seek, new LayoutParams(0, -2, 1.0f));
         label = new TextView(context);
         label.setTextColor(mutedColor);
@@ -253,37 +267,41 @@ final class FramePlayerView extends LinearLayout {
 
     /** Newest frame first so the latest image appears right away, then the rest in order. */
     private void load() {
-        new Thread(() -> {
-            Set<String> keep = new HashSet<>();
-            for (String u : urls) {
-                keep.add(name(u));
-            }
-            for (int k = 0; k < urls.length && !closed; k++) {
-                int i = k == 0 ? urls.length - 1 : k - 1;
-                Bitmap b = null;
-                try {
-                    b = decode(fetch(urls[i]));
-                } catch (IOException | RuntimeException e) {
-                    b = null;
-                }
-                final Bitmap bitmap = b;
-                final int at = i;
-                handler.post(() -> {
-                    if (bitmap == null) {
-                        failed++;
-                    } else {
-                        bitmaps[at] = bitmap;
-                        loaded++;
-                        if (at == index) {
-                            image.setImageBitmap(bitmap);
-                            applyMatrix();
-                        }
-                    }
-                    updateLabel();
-                });
-            }
-            prune(keep);
-        }, "frames").start();
+        new Thread(
+                        () -> {
+                            Set<String> keep = new HashSet<>();
+                            for (String u : urls) {
+                                keep.add(name(u));
+                            }
+                            for (int k = 0; k < urls.length && !closed; k++) {
+                                int i = k == 0 ? urls.length - 1 : k - 1;
+                                Bitmap b = null;
+                                try {
+                                    b = decode(fetch(urls[i]));
+                                } catch (IOException | RuntimeException e) {
+                                    b = null;
+                                }
+                                final Bitmap bitmap = b;
+                                final int at = i;
+                                handler.post(
+                                        () -> {
+                                            if (bitmap == null) {
+                                                failed++;
+                                            } else {
+                                                bitmaps[at] = bitmap;
+                                                loaded++;
+                                                if (at == index) {
+                                                    image.setImageBitmap(bitmap);
+                                                    applyMatrix();
+                                                }
+                                            }
+                                            updateLabel();
+                                        });
+                            }
+                            prune(keep);
+                        },
+                        "frames")
+                .start();
     }
 
     private static String name(String url) {
@@ -306,7 +324,8 @@ final class FramePlayerView extends LinearLayout {
             if (c.getResponseCode() != 200) {
                 throw new IOException("HTTP " + c.getResponseCode());
             }
-            try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
+            try (InputStream in = c.getInputStream();
+                    FileOutputStream out = new FileOutputStream(tmp)) {
                 byte[] buffer = new byte[65536];
                 int read;
                 while ((read = in.read(buffer)) != -1) {

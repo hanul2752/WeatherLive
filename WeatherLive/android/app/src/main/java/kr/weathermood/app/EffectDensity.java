@@ -1,9 +1,7 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 final class EffectDensity {
-    EffectDensity() {
-    }
+    EffectDensity() {}
 
     static int clamp(int i) {
         return Math.max(0, Math.min(100, i));

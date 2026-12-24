@@ -10,10 +10,8 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/* loaded from: classes.dex */
 public final class KmaRequest {
-    private KmaRequest() {
-    }
+    private KmaRequest() {}
 
     public static String normalizeKey(String str) throws IOException {
         String replaceAll = str != null ? str.replaceAll("\\s", "") : "";
@@ -30,40 +28,77 @@ public final class KmaRequest {
         }
     }
 
-    public static String endpoint(String str, String str2, String str3, ZonedDateTime zonedDateTime, int[] iArr) throws IOException {
-        if (!str3.equals("getUltraSrtNcst") && !str3.equals("getUltraSrtFcst") && !str3.equals("getVilageFcst")) {
+    public static String endpoint(
+            String str, String str2, String str3, ZonedDateTime zonedDateTime, int[] iArr)
+            throws IOException {
+        if (!str3.equals("getUltraSrtNcst")
+                && !str3.equals("getUltraSrtFcst")
+                && !str3.equals("getVilageFcst")) {
             throw new IOException("지원하지 않는 날씨 요청입니다");
         }
-        if (iArr == null || iArr.length != 2 || iArr[0] < 1 || iArr[0] > 300 || iArr[1] < 1 || iArr[1] > 300) {
+        if (iArr == null
+                || iArr.length != 2
+                || iArr[0] < 1
+                || iArr[0] > 300
+                || iArr[1] < 1
+                || iArr[1] > 300) {
             throw new IOException("예보 격자를 확인해 주세요");
         }
-        String str4 = "&base_date=" + KmaLogic.date(zonedDateTime) + "&base_time=" + KmaLogic.time(zonedDateTime) + "&nx=" + iArr[0] + "&ny=" + iArr[1];
+        String str4 =
+                "&base_date="
+                        + KmaLogic.date(zonedDateTime)
+                        + "&base_time="
+                        + KmaLogic.time(zonedDateTime)
+                        + "&nx="
+                        + iArr[0]
+                        + "&ny="
+                        + iArr[1];
         if (str2 != null && !str2.trim().isEmpty()) {
             String trim = str2.trim();
             try {
                 URI create = URI.create(trim);
-                if (!"https".equalsIgnoreCase(create.getScheme()) || create.getHost() == null || create.getRawQuery() != null || create.getRawFragment() != null || create.getUserInfo() != null) {
+                if (!"https".equalsIgnoreCase(create.getScheme())
+                        || create.getHost() == null
+                        || create.getRawQuery() != null
+                        || create.getRawFragment() != null
+                        || create.getUserInfo() != null) {
                     throw new IllegalArgumentException();
                 }
-                return String.valueOf(trim.replaceAll("/+$", "")) + "/v1/kma?operation=" + str3 + str4;
+                return String.valueOf(trim.replaceAll("/+$", ""))
+                        + "/v1/kma?operation="
+                        + str3
+                        + str4;
             } catch (IllegalArgumentException e) {
                 throw new IOException("날씨 서버 주소 설정을 확인해 주세요");
             }
         }
-        return "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/" + str3 + "?serviceKey=" + URLEncoder.encode(normalizeKey(str), "UTF-8") + "&pageNo=1&numOfRows=" + (str3.equals("getVilageFcst") ? 1500 : 1000) + "&dataType=JSON" + str4;
+        return "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/"
+                + str3
+                + "?serviceKey="
+                + URLEncoder.encode(normalizeKey(str), "UTF-8")
+                + "&pageNo=1&numOfRows="
+                + (str3.equals("getVilageFcst") ? 1500 : 1000)
+                + "&dataType=JSON"
+                + str4;
     }
 
     public static String xmlCode(String str) {
         // XML (<returnReasonCode>30</returnReasonCode>) or the gateway's JSON error
         // ({"OpenAPI_ServiceResponse":{"cmmMsgHeader":{"returnReasonCode":"30"}}}).
-        Matcher matcher = Pattern.compile("<(?:returnReasonCode|resultCode)>\\s*([0-9]{1,2})\\s*</(?:returnReasonCode|resultCode)>").matcher(str);
+        Matcher matcher =
+                Pattern.compile(
+                                "<(?:returnReasonCode|resultCode)>\\s*([0-9]{1,2})\\s*</(?:returnReasonCode|resultCode)>")
+                        .matcher(str);
         if (!matcher.find()) {
-            matcher = Pattern.compile("\"returnReasonCode\"\\s*:\\s*\"?\\s*([0-9]{1,2})").matcher(str);
+            matcher =
+                    Pattern.compile("\"returnReasonCode\"\\s*:\\s*\"?\\s*([0-9]{1,2})")
+                            .matcher(str);
             if (!matcher.find()) {
                 return "";
             }
         }
-        return String.format(Locale.ROOT, "%02d", Integer.valueOf(Integer.parseInt(matcher.group(1))));
+        return String.format(
+                Locale.ROOT, "%02d", Integer.valueOf(Integer.parseInt(matcher.group(1))));
     }
 
     public static final class Failure extends IOException {
@@ -77,7 +112,13 @@ public final class KmaRequest {
 
     public static Failure failure(String str, int i, String str2) {
         if (str == null || !str.matches("[0-9]{1,2}")) {
-            if (!Arrays.asList("NOT_CONFIGURED", "RATE_LIMITED", "DAILY_LIMIT", "UPSTREAM_RESPONSE", "UPSTREAM_UNAVAILABLE").contains(str == null ? "" : str)) {
+            if (!Arrays.asList(
+                            "NOT_CONFIGURED",
+                            "RATE_LIMITED",
+                            "DAILY_LIMIT",
+                            "UPSTREAM_RESPONSE",
+                            "UPSTREAM_UNAVAILABLE")
+                    .contains(str == null ? "" : str)) {
                 str = "";
             }
         } else {
@@ -126,6 +167,12 @@ public final class KmaRequest {
                 }
                 break;
         }
-        return new Failure(str, String.valueOf("getUltraSrtNcst".equals(str2) ? "실황" : "예보") + " · " + str3 + (str.isEmpty() ? "" : " (코드 " + str + ")") + (i >= 400 ? " · HTTP " + i : ""));
+        return new Failure(
+                str,
+                String.valueOf("getUltraSrtNcst".equals(str2) ? "실황" : "예보")
+                        + " · "
+                        + str3
+                        + (str.isEmpty() ? "" : " (코드 " + str + ")")
+                        + (i >= 400 ? " · HTTP " + i : ""));
     }
 }

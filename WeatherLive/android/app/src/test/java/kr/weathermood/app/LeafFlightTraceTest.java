@@ -2,9 +2,10 @@ package kr.weathermood.app;
 
 import static org.junit.Assume.assumeTrue;
 
+import org.junit.Test;
+
 import java.io.PrintWriter;
 import java.util.Random;
-import org.junit.Test;
 
 /** Writes the flight of a few leaves to a CSV (FLIGHT_CSV), to see how they move. */
 public class LeafFlightTraceTest {
@@ -25,7 +26,20 @@ public class LeafFlightTraceTest {
                 f.advance(t, 12, 400.0f, 867.0f, leaves, 1.0f, seeds);
                 for (int i = 0; i < 12; i++) {
                     f.place(i, s);
-                    out.println(t + "," + i + "," + s.x + "," + s.y + "," + s.angle + "," + s.scaleY + "," + s.generation);
+                    out.println(
+                            t
+                                    + ","
+                                    + i
+                                    + ","
+                                    + s.x
+                                    + ","
+                                    + s.y
+                                    + ","
+                                    + s.angle
+                                    + ","
+                                    + s.scaleY
+                                    + ","
+                                    + s.generation);
                 }
             }
         }

@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.Drawable;
 
-/* loaded from: classes.dex */
 public final class EffectIcon extends Drawable {
     private final String effect;
     private final Paint p = new Paint(3);
@@ -20,7 +19,7 @@ public final class EffectIcon extends Drawable {
         this.size = i2;
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public void draw(Canvas canvas) {
         canvas.save();
         canvas.translate(getBounds().left, getBounds().top);
@@ -72,7 +71,12 @@ public final class EffectIcon extends Drawable {
                 canvas.drawCircle(16.0f, 16.0f, 5.4f, this.p);
                 for (int i2 = 0; i2 < 8; i2++) {
                     double d = (i2 * 3.141592653589793d) / 4.0d;
-                    canvas.drawLine((((float) Math.cos(d)) * 9.0f) + 16.0f, (((float) Math.sin(d)) * 9.0f) + 16.0f, (((float) Math.cos(d)) * 12.0f) + 16.0f, (((float) Math.sin(d)) * 12.0f) + 16.0f, this.p);
+                    canvas.drawLine(
+                            (((float) Math.cos(d)) * 9.0f) + 16.0f,
+                            (((float) Math.sin(d)) * 9.0f) + 16.0f,
+                            (((float) Math.cos(d)) * 12.0f) + 16.0f,
+                            (((float) Math.sin(d)) * 12.0f) + 16.0f,
+                            this.p);
                 }
                 break;
             case "petals":
@@ -111,27 +115,27 @@ public final class EffectIcon extends Drawable {
         canvas.restore();
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public int getIntrinsicHeight() {
         return this.size;
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public int getIntrinsicWidth() {
         return this.size;
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public int getOpacity() {
         return -3;
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public void setAlpha(int i) {
         this.p.setAlpha(i);
     }
 
-    @Override // android.graphics.drawable.Drawable
+    @Override
     public void setColorFilter(ColorFilter colorFilter) {
         this.p.setColorFilter(colorFilter);
     }

@@ -7,7 +7,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
 
-/* loaded from: classes.dex */
 final class RainGlassRenderer {
     private Bitmap background;
     private int[] bg;
@@ -28,8 +27,7 @@ final class RainGlassRenderer {
     private float zoom = 1.0f;
     private boolean backgroundDirty = true;
 
-    RainGlassRenderer() {
-    }
+    RainGlassRenderer() {}
 
     void setBackground(Bitmap bitmap, float f, float f2, float f3) {
         if (this.photo == bitmap && f == this.anchorX && f2 == this.anchorY && f3 == this.zoom) {
@@ -79,11 +77,22 @@ final class RainGlassRenderer {
                 }
                 if (this.photo != null && !this.photo.isRecycled()) {
                     this.gpuBg = Bitmap.createBitmap(bw, max, Bitmap.Config.ARGB_8888);
-                    MoodWallpaperService.paintBackground(new Canvas(this.gpuBg), this.photo, this.anchorX, this.anchorY, this.zoom);
+                    MoodWallpaperService.paintBackground(
+                            new Canvas(this.gpuBg),
+                            this.photo,
+                            this.anchorX,
+                            this.anchorY,
+                            this.zoom);
                     this.gpu.setBackground(this.gpuBg);
                 }
             }
-            this.gpu.draw(canvas, width, f, f2, Math.min(1.0f, f3), (Math.max(0.0f, Math.min(1.0f, (i - 6) / 14.0f)) * 0.85f) + 0.15f);
+            this.gpu.draw(
+                    canvas,
+                    width,
+                    f,
+                    f2,
+                    Math.min(1.0f, f3),
+                    (Math.max(0.0f, Math.min(1.0f, (i - 6) / 14.0f)) * 0.85f) + 0.15f);
             return true;
         } catch (RuntimeException e) {
             this.gpuBad = true;
@@ -115,14 +124,26 @@ final class RainGlassRenderer {
             }
             this.background = null;
             if (this.photo != null && !this.photo.isRecycled()) {
-                this.background = Bitmap.createBitmap(RainSimulation.W, this.sim.H, Bitmap.Config.ARGB_8888);
-                MoodWallpaperService.paintBackground(new Canvas(this.background), this.photo, this.anchorX, this.anchorY, this.zoom);
-                this.background.getPixels(this.bg, 0, RainSimulation.W, 0, 0, RainSimulation.W, this.sim.H);
+                this.background =
+                        Bitmap.createBitmap(RainSimulation.W, this.sim.H, Bitmap.Config.ARGB_8888);
+                MoodWallpaperService.paintBackground(
+                        new Canvas(this.background),
+                        this.photo,
+                        this.anchorX,
+                        this.anchorY,
+                        this.zoom);
+                this.background.getPixels(
+                        this.bg, 0, RainSimulation.W, 0, 0, RainSimulation.W, this.sim.H);
             }
         }
         this.sim.raster();
         int i2 = this.sim.H;
-        RainOptics.shade(this.sim.field, this.background == null ? null : this.bg, this.output, RainSimulation.W, i2);
+        RainOptics.shade(
+                this.sim.field,
+                this.background == null ? null : this.bg,
+                this.output,
+                RainSimulation.W,
+                i2);
         this.water.setPixels(this.output, 0, RainSimulation.W, 0, 0, RainSimulation.W, i2);
         this.paint.setAlpha(channel(Math.abs(f3) * 255.0f));
         this.target.set(0.0f, 0.0f, width, f);

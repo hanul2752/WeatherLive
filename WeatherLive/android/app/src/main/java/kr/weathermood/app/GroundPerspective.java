@@ -1,11 +1,9 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class GroundPerspective {
     public static final float HORIZON = 0.7f;
 
-    private GroundPerspective() {
-    }
+    private GroundPerspective() {}
 
     public static float projected(float f) {
         float max = Math.max(0.0f, Math.min(1.0f, f));

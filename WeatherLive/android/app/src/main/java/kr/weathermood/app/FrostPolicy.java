@@ -1,6 +1,5 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class FrostPolicy {
     public static final long DURATION_MS = 10000;
     public static final long FADE_MS = 2000;
@@ -15,15 +14,19 @@ public final class FrostPolicy {
         return 0.0f;
     }
 
-    private FrostPolicy() {
-    }
+    private FrostPolicy() {}
 
     public static boolean cold(double d, long j, long j2) {
         return cold(d, j, j2, 0.0d);
     }
 
     public static boolean cold(double d, long j, long j2, double d2) {
-        return Double.isFinite(d2) && Double.isFinite(d) && d <= d2 && j > 0 && j2 >= j && j2 - j <= MAX_OBSERVATION_AGE_MS;
+        return Double.isFinite(d2)
+                && Double.isFinite(d)
+                && d <= d2
+                && j > 0
+                && j2 >= j
+                && j2 - j <= MAX_OBSERVATION_AGE_MS;
     }
 
     public static boolean active(long j, long j2) {

@@ -2,6 +2,11 @@ package kr.weathermood.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -15,10 +20,6 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Short-term forecast (기상청 단기예보, getVilageFcst): hourly values for about
@@ -28,10 +29,10 @@ import org.json.JSONObject;
 final class ForecastRepository {
     private static final int[] BASE_HOURS = {2, 5, 8, 11, 14, 17, 20, 23};
     private static final long REFRESH_MS = 30 * 60 * 1000L;
-    private static final java.util.Set<String> busy = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> busy =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private ForecastRepository() {
-    }
+    private ForecastRepository() {}
 
     static File file(Context context) {
         return new File(context.getFilesDir(), "forecast.json");
@@ -62,7 +63,8 @@ final class ForecastRepository {
 
     private static JSONObject read(File f) {
         try {
-            return new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            return new JSONObject(
+                    new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         } catch (IOException | JSONException e) {
             return null;
         }
@@ -79,73 +81,108 @@ final class ForecastRepository {
     static void refresh(Context context, Places.Place place, boolean force) {
         Context app = context.getApplicationContext();
         SharedPreferences prefs = Settings.get(app);
-        if (!WeatherRepository.configured(prefs) || place.here() && (!prefs.contains("nx") || !prefs.contains("ny"))) {
+        if (!WeatherRepository.configured(prefs)
+                || place.here() && (!prefs.contains("nx") || !prefs.contains("ny"))) {
             return;
         }
-        int[] grid = place.here() ? new int[]{prefs.getInt("nx", 0), prefs.getInt("ny", 0)} : KmaLogic.grid(place.lat, place.lon);
+        int[] grid =
+                place.here()
+                        ? new int[] {prefs.getInt("nx", 0), prefs.getInt("ny", 0)}
+                        : KmaLogic.grid(place.lat, place.lon);
         ZonedDateTime base = base(Instant.now());
         JSONObject current = load(app, place);
-        if (!force && current != null
+        if (!force
+                && current != null
                 && current.optString("base").equals(KmaLogic.date(base) + KmaLogic.time(base))
-                && current.optInt("nx") == grid[0] && current.optInt("ny") == grid[1]
-                && System.currentTimeMillis() - current.optLong("fetchedAt") < (place.here() ? REFRESH_MS : 10 * 60 * 1000L)) {
+                && current.optInt("nx") == grid[0]
+                && current.optInt("ny") == grid[1]
+                && System.currentTimeMillis() - current.optLong("fetchedAt")
+                        < (place.here() ? REFRESH_MS : 10 * 60 * 1000L)) {
             return;
         }
         if (!busy.add(place.id)) {
             return;
         }
-        new Thread(() -> {
-            try {
-                String key = prefs.getString("apiKey", "").trim();
-                JSONArray items;
-                ZonedDateTime used = base;
-                try {
-                    items = request(key, used, grid);
-                } catch (IOException e) {
-                    if (!(e instanceof KmaRequest.Failure) || !"03".equals(((KmaRequest.Failure) e).code)) {
-                        throw e;
-                    }
-                    used = base(used.toInstant().minusSeconds(60));
-                    items = request(key, used, grid);
-                }
-                JSONObject result = build(items, used, grid);
-                if (!place.here()) {
-                    result.put("now", NationalRepository.city(key, place.name, place.lat, place.lon, Instant.now()));
-                }
-                File out = file(app, place);
-                File tmp = new File(out.getPath() + ".tmp");
-                try (FileOutputStream stream = new FileOutputStream(tmp)) {
-                    stream.write(result.toString().getBytes(StandardCharsets.UTF_8));
-                }
-                if (!tmp.renameTo(out)) {
-                    throw new IOException("예보를 저장하지 못했습니다");
-                }
-                prefs.edit().putLong("forecastAt", System.currentTimeMillis()).remove(place.key("forecastError")).apply();
-                if (place.here()) {
-                    WidgetProvider.updateAll(app);
-                    UmbrellaAlert.maybeNotify(app);
-                }
-            } catch (Exception e) {
-                String message = e instanceof IOException ? e.getMessage() : "예보 응답 형식을 확인해 주세요";
-                prefs.edit().putString(place.key("forecastError"), message).putLong("forecastErrorAt", System.currentTimeMillis()).apply();
-            } finally {
-                busy.remove(place.id);
-            }
-        }, "forecast").start();
+        new Thread(
+                        () -> {
+                            try {
+                                String key = prefs.getString("apiKey", "").trim();
+                                JSONArray items;
+                                ZonedDateTime used = base;
+                                try {
+                                    items = request(key, used, grid);
+                                } catch (IOException e) {
+                                    if (!(e instanceof KmaRequest.Failure)
+                                            || !"03".equals(((KmaRequest.Failure) e).code)) {
+                                        throw e;
+                                    }
+                                    used = base(used.toInstant().minusSeconds(60));
+                                    items = request(key, used, grid);
+                                }
+                                JSONObject result = build(items, used, grid);
+                                if (!place.here()) {
+                                    result.put(
+                                            "now",
+                                            NationalRepository.city(
+                                                    key,
+                                                    place.name,
+                                                    place.lat,
+                                                    place.lon,
+                                                    Instant.now()));
+                                }
+                                File out = file(app, place);
+                                File tmp = new File(out.getPath() + ".tmp");
+                                try (FileOutputStream stream = new FileOutputStream(tmp)) {
+                                    stream.write(
+                                            result.toString().getBytes(StandardCharsets.UTF_8));
+                                }
+                                if (!tmp.renameTo(out)) {
+                                    throw new IOException("예보를 저장하지 못했습니다");
+                                }
+                                prefs.edit()
+                                        .putLong("forecastAt", System.currentTimeMillis())
+                                        .remove(place.key("forecastError"))
+                                        .apply();
+                                if (place.here()) {
+                                    WidgetProvider.updateAll(app);
+                                    UmbrellaAlert.maybeNotify(app);
+                                }
+                            } catch (Exception e) {
+                                String message =
+                                        e instanceof IOException
+                                                ? e.getMessage()
+                                                : "예보 응답 형식을 확인해 주세요";
+                                prefs.edit()
+                                        .putString(place.key("forecastError"), message)
+                                        .putLong("forecastErrorAt", System.currentTimeMillis())
+                                        .apply();
+                            } finally {
+                                busy.remove(place.id);
+                            }
+                        },
+                        "forecast")
+                .start();
     }
 
     private static JSONArray request(String key, ZonedDateTime base, int[] grid) throws Exception {
         String operation = "getVilageFcst";
-        HttpURLConnection connection = (HttpURLConnection) new URL(KmaRequest.endpoint(key, "", operation, base, grid)).openConnection();
+        HttpURLConnection connection =
+                (HttpURLConnection)
+                        new URL(KmaRequest.endpoint(key, "", operation, base, grid))
+                                .openConnection();
         try {
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(15000);
             connection.setInstanceFollowRedirects(false);
             int code = connection.getResponseCode();
-            InputStream stream = code >= 400 ? connection.getErrorStream() : (code < 200 || code >= 300) ? null : connection.getInputStream();
+            InputStream stream =
+                    code >= 400
+                            ? connection.getErrorStream()
+                            : (code < 200 || code >= 300) ? null : connection.getInputStream();
             String body = "";
             if (stream != null) {
-                try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                try (InputStream in = stream;
+                        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                     byte[] buffer = new byte[8192];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
@@ -214,7 +251,8 @@ final class ForecastRepository {
                 .put("days", dayMap);
     }
 
-    private static void putNumber(JSONObject target, String key, String value) throws JSONException {
+    private static void putNumber(JSONObject target, String key, String value)
+            throws JSONException {
         try {
             target.put(key, Double.parseDouble(value));
         } catch (NumberFormatException e) {

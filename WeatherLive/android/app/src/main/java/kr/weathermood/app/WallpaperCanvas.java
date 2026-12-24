@@ -4,13 +4,11 @@ import android.graphics.Canvas;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 
-/* loaded from: classes.dex */
 final class WallpaperCanvas {
     private boolean hardwareUsed;
     private boolean software;
 
-    WallpaperCanvas() {
-    }
+    WallpaperCanvas() {}
 
     void reset() {
         this.hardwareUsed = false;
@@ -25,7 +23,9 @@ final class WallpaperCanvas {
                     this.hardwareUsed = true;
                 }
                 return lockHardwareCanvas;
-            } catch (Surface.OutOfResourcesException | IllegalStateException | UnsupportedOperationException e) {
+            } catch (Surface.OutOfResourcesException
+                    | IllegalStateException
+                    | UnsupportedOperationException e) {
                 if (this.hardwareUsed) {
                     return null;
                 }

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -16,12 +17,15 @@ import java.util.List;
 final class KoreaMap {
     /** Frame of the mainland with Jeju and Ulleungdo drawn closer than they are (see {@link #adjust}). */
     static final double LON0 = 125.85, LON1 = 130.15, LAT0 = 33.7, LAT1 = 38.75;
+
     private static final double KX = Math.cos(Math.toRadians(36.0));
     private static List<double[][]> outline;
 
     final float scale;
+
     /** Vertical scale: the same as scale unless the map may stretch to fill a tall frame. */
     final float scaleY;
+
     final float offX;
     final float offY;
 
@@ -45,18 +49,18 @@ final class KoreaMap {
      */
     static double[] adjust(double lon, double lat) {
         if (lat < 33.75 && lon > 125.9 && lon < 127.2) {
-            return new double[]{lon, lat + 0.6};
+            return new double[] {lon, lat + 0.6};
         }
         if (lon > 130.5 && lat > 37.2 && lat < 37.8) {
-            return new double[]{lon - 1.15, lat};
+            return new double[] {lon - 1.15, lat};
         }
-        return new double[]{lon, lat};
+        return new double[] {lon, lat};
     }
 
     /** Screen x, y of a real position (adjusted). */
     float[] xy(double lon, double lat) {
         double[] a = adjust(lon, lat);
-        return new float[]{x(a[0]), y(a[1])};
+        return new float[] {x(a[0]), y(a[1])};
     }
 
     float x(double lon) {
@@ -80,7 +84,11 @@ final class KoreaMap {
             return outline;
         }
         List<double[][]> out = new ArrayList<>();
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(context.getAssets().open("kr-outline.txt"), StandardCharsets.UTF_8))) {
+        try (BufferedReader in =
+                new BufferedReader(
+                        new InputStreamReader(
+                                context.getAssets().open("kr-outline.txt"),
+                                StandardCharsets.UTF_8))) {
             String line;
             while ((line = in.readLine()) != null) {
                 if (line.startsWith("#") || line.trim().isEmpty()) {

@@ -2,12 +2,14 @@ package kr.weathermood.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * The places shown on the forecast screen: the current location (from GPS,
@@ -20,6 +22,7 @@ final class Places {
     static final class Place {
         /** "" for the current location. */
         final String id;
+
         final String name;
         final String admin;
         final double lat;
@@ -48,12 +51,16 @@ final class Places {
         }
 
         JSONObject toJson() throws JSONException {
-            return new JSONObject().put("id", id).put("name", name).put("admin", admin).put("lat", lat).put("lon", lon);
+            return new JSONObject()
+                    .put("id", id)
+                    .put("name", name)
+                    .put("admin", admin)
+                    .put("lat", lat)
+                    .put("lon", lon);
         }
     }
 
-    private Places() {
-    }
+    private Places() {}
 
     /** The current location, or null before the first location fix. */
     static Place here(Context context) {
@@ -61,7 +68,12 @@ final class Places {
         if (!prefs.contains("lat")) {
             return null;
         }
-        return new Place("", PlaceName.cached(prefs), PlaceName.admin(prefs), prefs.getFloat("lat", 0f), prefs.getFloat("lon", 0f));
+        return new Place(
+                "",
+                PlaceName.cached(prefs),
+                PlaceName.admin(prefs),
+                prefs.getFloat("lat", 0f),
+                prefs.getFloat("lon", 0f));
     }
 
     static List<Place> saved(SharedPreferences prefs) {
@@ -70,7 +82,13 @@ final class Places {
             JSONArray list = new JSONArray(prefs.getString("places", "[]"));
             for (int i = 0; i < list.length() && out.size() < MAX; i++) {
                 JSONObject o = list.getJSONObject(i);
-                out.add(new Place(o.getString("id"), o.optString("name"), o.optString("admin"), o.getDouble("lat"), o.getDouble("lon")));
+                out.add(
+                        new Place(
+                                o.getString("id"),
+                                o.optString("name"),
+                                o.optString("admin"),
+                                o.getDouble("lat"),
+                                o.getDouble("lon")));
             }
         } catch (JSONException e) {
             // A damaged list counts as empty.
@@ -91,7 +109,9 @@ final class Places {
 
     static int activeIndex(Context context) {
         int n = all(context).size();
-        return n == 0 ? 0 : Math.max(0, Math.min(n - 1, Settings.get(context).getInt("placeIndex", 0)));
+        return n == 0
+                ? 0
+                : Math.max(0, Math.min(n - 1, Settings.get(context).getInt("placeIndex", 0)));
     }
 
     /** The selected place, or null when there is none yet. */
@@ -122,7 +142,7 @@ final class Places {
         List<Place> list = saved(prefs);
         list.removeIf(p -> p.id.equals(id));
         store(prefs, list, 0);
-        for (String base : new String[]{"forecast", "weekly", "air"}) {
+        for (String base : new String[] {"forecast", "weekly", "air"}) {
             new java.io.File(context.getFilesDir(), base + "-" + id + ".json").delete();
         }
     }

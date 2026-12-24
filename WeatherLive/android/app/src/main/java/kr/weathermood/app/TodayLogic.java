@@ -1,17 +1,17 @@
 package kr.weathermood.app;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /** Text for the "오늘" screen built from the short-term forecast hours. */
 final class TodayLogic {
     private static final Pattern NUMBER = Pattern.compile("([0-9]+(?:\\.[0-9]+)?)");
 
-    private TodayLogic() {
-    }
+    private TodayLogic() {}
 
     private static String trim(String number) {
         return number.endsWith(".0") ? number.substring(0, number.length() - 2) : number;
@@ -113,7 +113,10 @@ final class TodayLogic {
                 return hourText(h.optString("t")) + "쯤 " + what + " 그쳐요";
             }
             if (!raining && wet(h)) {
-                return hourText(h.optString("t")) + "쯤 " + (h.optInt("PTY") == 3 ? "눈" : "비") + " 소식이 있어요";
+                return hourText(h.optString("t"))
+                        + "쯤 "
+                        + (h.optInt("PTY") == 3 ? "눈" : "비")
+                        + " 소식이 있어요";
             }
         }
         return raining ? "하루 내내 " + what + " 이어져요" : "앞으로 하루 동안 비 소식이 없어요";

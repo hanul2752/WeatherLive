@@ -3,19 +3,24 @@ package kr.weathermood.app;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+
 import java.util.Calendar;
 import java.util.Random;
 
-/* loaded from: classes.dex */
 final class Settings {
     static final int FROST_MAX_C = 10;
     static final int FROST_MIN_C = -30;
 
-    Settings() {
-    }
+    Settings() {}
 
     static int effectValue(SharedPreferences sharedPreferences, String str, String str2) {
-        return Math.max(0, Math.min(100, sharedPreferences.getInt(String.valueOf(str) + "." + str2, sharedPreferences.getInt(str, 50))));
+        return Math.max(
+                0,
+                Math.min(
+                        100,
+                        sharedPreferences.getInt(
+                                String.valueOf(str) + "." + str2,
+                                sharedPreferences.getInt(str, 50))));
     }
 
     /** In-app text size: -1 작게, 0 보통, 1 크게 (default), 2 아주 크게. */
@@ -43,7 +48,18 @@ final class Settings {
                 edit.remove(str);
             }
         }
-        String[] strArr = {"auto", "random", "effect", "transparency", "amount", "speed", "eco", "adaptiveQuality", "frostEnabled", "frostThreshold"};
+        String[] strArr = {
+            "auto",
+            "random",
+            "effect",
+            "transparency",
+            "amount",
+            "speed",
+            "eco",
+            "adaptiveQuality",
+            "frostEnabled",
+            "frostThreshold"
+        };
         for (int i = 0; i < FROST_MAX_C; i++) {
             edit.remove(strArr[i]);
         }
@@ -72,7 +88,13 @@ final class Settings {
     }
 
     static void closeEffects(Context context) {
-        get(context).edit().putBoolean("overlayEnabled", false).putBoolean("wallpaperEnabled", false).putBoolean("randomWakePending", false).putBoolean("frostWakePending", false).apply();
+        get(context)
+                .edit()
+                .putBoolean("overlayEnabled", false)
+                .putBoolean("wallpaperEnabled", false)
+                .putBoolean("randomWakePending", false)
+                .putBoolean("frostWakePending", false)
+                .apply();
         context.stopService(new Intent(context, (Class<?>) HomeEffectsService.class));
         context.stopService(new Intent(context, (Class<?>) WallpaperSessionService.class));
     }
@@ -84,7 +106,8 @@ final class Settings {
     static String effect(SharedPreferences sharedPreferences) {
         if (!sharedPreferences.getBoolean("auto", true)) {
             if (sharedPreferences.getBoolean("random", false)) {
-                return WeatherRules.randomEffect(sharedPreferences.getLong("randomSeed", 0L), randomSlot(sharedPreferences));
+                return WeatherRules.randomEffect(
+                        sharedPreferences.getLong("randomSeed", 0L), randomSlot(sharedPreferences));
             }
             String string = sharedPreferences.getString("effect", "petals");
             if ("none".equals(string)) {
@@ -97,7 +120,12 @@ final class Settings {
             }
             return "petals";
         }
-        return WeatherRules.select(sharedPreferences.getInt("code", -1), sharedPreferences.getFloat("wind", 0.0f), Calendar.getInstance().get(2) + 1, isDay(sharedPreferences), sharedPreferences.getFloat("lat", 37.0f));
+        return WeatherRules.select(
+                sharedPreferences.getInt("code", -1),
+                sharedPreferences.getFloat("wind", 0.0f),
+                Calendar.getInstance().get(2) + 1,
+                isDay(sharedPreferences),
+                sharedPreferences.getFloat("lat", 37.0f));
     }
 
     static long randomSlot(SharedPreferences sharedPreferences) {
@@ -105,7 +133,8 @@ final class Settings {
     }
 
     static boolean random(SharedPreferences sharedPreferences) {
-        return !sharedPreferences.getBoolean("auto", true) && sharedPreferences.getBoolean("random", false);
+        return !sharedPreferences.getBoolean("auto", true)
+                && sharedPreferences.getBoolean("random", false);
     }
 
     static void startRandom(SharedPreferences sharedPreferences) {
@@ -115,7 +144,14 @@ final class Settings {
         do {
             nextLong = random.nextLong();
         } while (WeatherRules.randomEffect(nextLong, 0L).equals(effect));
-        sharedPreferences.edit().putBoolean("auto", false).putBoolean("random", true).putLong("randomSeed", nextLong).putLong("randomWakeSlot", 0L).putBoolean("randomWakePending", false).apply();
+        sharedPreferences
+                .edit()
+                .putBoolean("auto", false)
+                .putBoolean("random", true)
+                .putLong("randomSeed", nextLong)
+                .putLong("randomWakeSlot", 0L)
+                .putBoolean("randomWakePending", false)
+                .apply();
     }
 
     /** Fresh install starts in 랜덤 mode; an update keeps whatever mode the user had. */
@@ -126,8 +162,11 @@ final class Settings {
         }
         prefs.edit().putBoolean("installDefaults", true).apply();
         try {
-            android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            if (info.firstInstallTime != info.lastUpdateTime || prefs.contains("auto") || prefs.contains("random")) {
+            android.content.pm.PackageInfo info =
+                    context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            if (info.firstInstallTime != info.lastUpdateTime
+                    || prefs.contains("auto")
+                    || prefs.contains("random")) {
                 return;
             }
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
@@ -139,7 +178,8 @@ final class Settings {
     static void randomScreenOff(SharedPreferences sharedPreferences) {
         sharedPreferences.edit().putBoolean("frostWakePending", true).apply();
         if (random(sharedPreferences)) {
-            if (sharedPreferences.getBoolean("overlayEnabled", false) || sharedPreferences.getBoolean("wallpaperEnabled", false)) {
+            if (sharedPreferences.getBoolean("overlayEnabled", false)
+                    || sharedPreferences.getBoolean("wallpaperEnabled", false)) {
                 sharedPreferences.edit().putBoolean("randomWakePending", true).apply();
             }
         }
@@ -151,13 +191,22 @@ final class Settings {
 
     static void randomScreenOn(SharedPreferences sharedPreferences, long j) {
         if (sharedPreferences.getBoolean("frostWakePending", false)) {
-            sharedPreferences.edit().putBoolean("frostWakePending", false).putLong("frostEpoch", j).putBoolean("frostCold", true).apply();
+            sharedPreferences
+                    .edit()
+                    .putBoolean("frostWakePending", false)
+                    .putLong("frostEpoch", j)
+                    .putBoolean("frostCold", true)
+                    .apply();
         }
         if (sharedPreferences.getBoolean("randomWakePending", false)) {
-            SharedPreferences.Editor putBoolean = sharedPreferences.edit().putBoolean("randomWakePending", false);
-            if (random(sharedPreferences) && (sharedPreferences.getBoolean("overlayEnabled", false) || sharedPreferences.getBoolean("wallpaperEnabled", false))) {
+            SharedPreferences.Editor putBoolean =
+                    sharedPreferences.edit().putBoolean("randomWakePending", false);
+            if (random(sharedPreferences)
+                    && (sharedPreferences.getBoolean("overlayEnabled", false)
+                            || sharedPreferences.getBoolean("wallpaperEnabled", false))) {
                 long randomSlot = randomSlot(sharedPreferences);
-                putBoolean.putLong("randomWakeSlot", randomSlot == Long.MAX_VALUE ? 0L : randomSlot + 1);
+                putBoolean.putLong(
+                        "randomWakeSlot", randomSlot == Long.MAX_VALUE ? 0L : randomSlot + 1);
             }
             putBoolean.apply();
         }
@@ -176,10 +225,19 @@ final class Settings {
     }
 
     static long frostEpoch(SharedPreferences sharedPreferences, long j) {
-        if (sharedPreferences.getBoolean("frostEnabled", true) && (("frost".equals(effect(sharedPreferences)) && !random(sharedPreferences)) || FrostPolicy.cold(sharedPreferences.getFloat("observedTemp", Float.NaN), sharedPreferences.getLong("observedAt", 0L), j))) {
+        if (sharedPreferences.getBoolean("frostEnabled", true)
+                && (("frost".equals(effect(sharedPreferences)) && !random(sharedPreferences))
+                        || FrostPolicy.cold(
+                                sharedPreferences.getFloat("observedTemp", Float.NaN),
+                                sharedPreferences.getLong("observedAt", 0L),
+                                j))) {
             long j2 = sharedPreferences.getLong("frostEpoch", -1L);
             if (!sharedPreferences.getBoolean("frostCold", false) || j2 <= 0 || j < j2) {
-                sharedPreferences.edit().putBoolean("frostCold", true).putLong("frostEpoch", j).apply();
+                sharedPreferences
+                        .edit()
+                        .putBoolean("frostCold", true)
+                        .putLong("frostEpoch", j)
+                        .apply();
                 return j;
             }
             return j2;

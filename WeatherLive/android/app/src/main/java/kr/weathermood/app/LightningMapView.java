@@ -5,9 +5,11 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
-import java.util.List;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.List;
 
 /** Lightning strikes of the last hour on the map, newer ones brighter. */
 final class LightningMapView extends View {

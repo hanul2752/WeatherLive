@@ -6,11 +6,13 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /** South Korea outline with a small card (name, icon, temperature) per city. */
 final class NationalMapView extends View {
@@ -53,7 +55,10 @@ final class NationalMapView extends View {
         f.drawOutline(canvas, outline, land, path);
         // Smaller cards on narrow screens such as a folded cover screen.
         // Cards grow with the map: larger on a tall phone screen or an unfolded one.
-        float k = Math.max(0.8f, Math.min(1.45f, Math.min(getWidth() / (330 * d), getHeight() / (480 * d))));
+        float k =
+                Math.max(
+                        0.8f,
+                        Math.min(1.45f, Math.min(getWidth() / (330 * d), getHeight() / (480 * d))));
         float cw = 54 * d * k;
         float ch = 70 * d * k;
         float[][] pos = layout(f, cw, ch);
@@ -74,7 +79,11 @@ final class NationalMapView extends View {
             icon.draw(canvas);
             text.setTextSize(15 * sp);
             text.setColor(0xFFF0D9A0);
-            canvas.drawText(c.has("temp") ? String.format(Locale.KOREA, "%.1f°", c.optDouble("temp")) : "-", cx, top + 65 * d * k, text);
+            canvas.drawText(
+                    c.has("temp") ? String.format(Locale.KOREA, "%.1f°", c.optDouble("temp")) : "-",
+                    cx,
+                    top + 65 * d * k,
+                    text);
         }
     }
 

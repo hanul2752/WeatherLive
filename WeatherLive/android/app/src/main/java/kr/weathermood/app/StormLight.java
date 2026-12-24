@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+
 import java.util.Random;
 
 /**
@@ -17,18 +18,27 @@ import java.util.Random;
  */
 final class StormLight {
     /** Soft dark blob; drawn scaled as a drifting cloud shadow. */
-    private static final Shader SHADOW = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xFF101826, 0xA0101826, 0x00101826}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader SHADOW =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFF101826, 0xA0101826, 0x00101826},
+                    new float[] {0f, 0.55f, 1f},
+                    Shader.TileMode.CLAMP);
 
     private static Shader tint;
     private static float tintHeight = -1f;
     private static boolean tintStorm;
+
     /** Scene width in units (400 on a phone, more on a wide screen); set by the renderer each frame. */
     float width = 400f;
+
     /** Cloud decks are 400 units wide; a wider screen shows several side by side. */
     private int bands() {
         return Math.max(1, (int) Math.ceil(width / 400f - 0.15f));
     }
+
     private float bandX(int b) {
         return (width - bands() * 400f) * 0.5f + b * 400f;
     }
@@ -36,9 +46,24 @@ final class StormLight {
     /** Dims and cools the photo; storms are darker (deep navy) at the top. Shadows drift slowly. */
     void overcast(Canvas canvas, Paint paint, float height, float t, float f, boolean storm) {
         if (tint == null || tintHeight != height || tintStorm != storm) {
-            tint = storm
-                    ? new LinearGradient(0f, 0f, 0f, height, new int[]{0xC40C1016, 0xAC10151C, 0x4410141A, 0x2410141A}, new float[]{0f, 0.4f, 0.55f, 1f}, Shader.TileMode.CLAMP)
-                    : new LinearGradient(0f, 0f, 0f, height, new int[]{0x302A3442, 0x20303842, 0x1830363E}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+            tint =
+                    storm
+                            ? new LinearGradient(
+                                    0f,
+                                    0f,
+                                    0f,
+                                    height,
+                                    new int[] {0xC40C1016, 0xAC10151C, 0x4410141A, 0x2410141A},
+                                    new float[] {0f, 0.4f, 0.55f, 1f},
+                                    Shader.TileMode.CLAMP)
+                            : new LinearGradient(
+                                    0f,
+                                    0f,
+                                    0f,
+                                    height,
+                                    new int[] {0x302A3442, 0x20303842, 0x1830363E},
+                                    new float[] {0f, 0.5f, 1f},
+                                    Shader.TileMode.CLAMP);
             tintHeight = height;
             tintStorm = storm;
         }
@@ -66,11 +91,17 @@ final class StormLight {
         paint.setShader(null);
     }
 
-    private final ClipPlayer greyClip = new ClipPlayer("sky/%03d.webp", 285, 1, 16f, 0, 1080, 1192,
-            (sheet, tile, out) -> out.set(0, 0, 1080, 1192));
+    private final ClipPlayer greyClip =
+            new ClipPlayer(
+                    "sky/%03d.webp",
+                    285, 1, 16f, 0, 1080, 1192, (sheet, tile, out) -> out.set(0, 0, 1080, 1192));
+
     /** The same overcast footage cut wide and sharper, for wide (unfolded) screens. */
-    private final ClipPlayer greyWide = new ClipPlayer("skyw/%03d.webp", 144, 1, 8f, 0, 2560, 1360,
-            (sheet, tile, out) -> out.set(0, 0, 2560, 1360));
+    private final ClipPlayer greyWide =
+            new ClipPlayer(
+                    "skyw/%03d.webp",
+                    144, 1, 8f, 0, 2560, 1360, (sheet, tile, out) -> out.set(0, 0, 2560, 1360));
+
     private final android.graphics.Rect crop = new android.graphics.Rect();
     private final android.graphics.RectF dest = new android.graphics.RectF();
 
@@ -79,10 +110,18 @@ final class StormLight {
      * or the overcast clip, fading softly into the photo. During a strike in
      * the storm clip the whole screen flashes.
      */
-    void clip(android.content.res.AssetManager assets, Canvas canvas, Paint paint, float height, float t, float f, boolean storm) {
+    void clip(
+            android.content.res.AssetManager assets,
+            Canvas canvas,
+            Paint paint,
+            float height,
+            float t,
+            float f,
+            boolean storm) {
         this.assets = assets;
         if (storm) {
-            // The storm deck ends near the middle of the screen; its base is where lightning leaves it.
+            // The storm deck ends near the middle of the screen; its base is where lightning leaves
+            // it.
             float h = height * 0.4f;
             dest.set(0f, 0f, width, h);
             skyCrop(h, 1540, 2160);
@@ -131,10 +170,13 @@ final class StormLight {
         float topY;
         boolean near;
         boolean hidden;
+
         /** 0: behind every cloud layer ... LAYERS: in front of all of them. */
         int depth;
+
         /** Size by distance: far strikes are small. */
         float scale = 1f;
+
         float thick = 1f;
         float b;
         float grow;
@@ -142,6 +184,7 @@ final class StormLight {
 
     /** Seconds between possible strikes on each of the two independent channels. */
     private static final float SLOT = 3.4f;
+
     /** How long one strike lasts, flicker included. */
     private static final float LIFE = 2.4f;
 
@@ -194,7 +237,16 @@ final class StormLight {
             for (int k = 0; k < active; k++) {
                 Bolt bolt = act[k];
                 float r = (bolt.hidden ? 200f : 230f) * bolt.scale * Math.min(1f, height / 800f);
-                drawLayerLit(canvas, height, t, layer, bolt.topX, bolt.topY, r, bolt.b, bolt.depth > layer);
+                drawLayerLit(
+                        canvas,
+                        height,
+                        t,
+                        layer,
+                        bolt.topX,
+                        bolt.topY,
+                        r,
+                        bolt.b,
+                        bolt.depth > layer);
             }
         }
         for (int k = 0; k < active; k++) {
@@ -249,7 +301,8 @@ final class StormLight {
      * thin edges glow where light gets through. Finally the light falls softly
      * on the surrounding clouds so their shapes show.
      */
-    private void drawBolt(Canvas canvas, Paint paint, Bolt bolt, float b, float grow, float height, float t) {
+    private void drawBolt(
+            Canvas canvas, Paint paint, Bolt bolt, float b, float grow, float height, float t) {
         // Sized to the screen: on a short (unfolded, near-square) screen the flash stays smaller.
         float burst = (bolt.hidden ? 145f : 150f) * bolt.scale * Math.min(1f, height / 800f);
         // The layer must hold the whole channel, slanting ones and their forks included.
@@ -333,7 +386,10 @@ final class StormLight {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeJoin(Paint.Join.ROUND);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            int shownPts = grow < 1f ? Math.max(1, Math.round(grow * (bolt.px.length - 1))) : bolt.px.length - 1;
+            int shownPts =
+                    grow < 1f
+                            ? Math.max(1, Math.round(grow * (bolt.px.length - 1)))
+                            : bolt.px.length - 1;
             paint.setStyle(Paint.Style.FILL);
             ribbon(canvas, paint, bolt, shownPts, 0xFF8C86FF, 26f * w, 0.10f * a * b);
             ribbon(canvas, paint, bolt, shownPts, 0xFFA39CFF, 12f * w, 0.18f * a * b);
@@ -359,9 +415,12 @@ final class StormLight {
 
     /** Width in scene units of one copy of the cloud-base picture (1600 x 950, mirrored so it tiles). */
     private static final float BASE_W = 720f;
+
     private static final float BASE_H = BASE_W * 950f / 1600f;
+
     /** Where the underside sits, as a fraction of the screen height. */
     private static final float BASE_EDGE = 0.45f;
+
     private android.content.res.AssetManager assets;
     private android.graphics.Bitmap base;
     private boolean baseTried;
@@ -370,8 +429,14 @@ final class StormLight {
     private final Paint baseMask = new Paint();
     private final android.graphics.Matrix baseMatrix = new android.graphics.Matrix();
     private final android.graphics.RectF baseDst = new android.graphics.RectF();
-    private static final Shader BASE_LIT_MASK = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFFFFFFF, 0xB0FFFFFF, 0x40FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader BASE_LIT_MASK =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFFFFFFFF, 0xB0FFFFFF, 0x40FFFFFF, 0x00FFFFFF},
+                    new float[] {0f, 0.35f, 0.7f, 1f},
+                    Shader.TileMode.CLAMP);
 
     {
         // Lit from behind: the cloud's own light and dark, turned into lavender-white light.
@@ -387,7 +452,8 @@ final class StormLight {
         m[18] = 1f;
         baseLitPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));
         baseMask.setShader(BASE_LIT_MASK);
-        baseMask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+        baseMask.setXfermode(
+                new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
     }
 
     private android.graphics.Bitmap clump;
@@ -423,9 +489,11 @@ final class StormLight {
     }
 
     static final int LAYERS = 3;
+
     /** Underside height (fraction of screen), size, drift speed, gap between copies, x shift, mirrored. */
     // Undersides stay in the top 40% of the screen (back, middle, front layer).
     private static final float[] L_EDGE = {0.27f, 0.34f, 0.4f, 0.4f, 0.4f};
+
     private static final float[] L_SCALE = {0.42f, 0.5f, 0.58f, 0.68f, 0.78f};
     private static final float[] L_SPEED = {0.9f, 1.4f, 2.0f, 2.8f, 3.6f};
     private static final float[] L_GAP = {90f, 140f, 120f, 210f, 280f};
@@ -441,17 +509,55 @@ final class StormLight {
         // edge: alpha' = 1.5a - 0.2 narrows the soft rim of each cloud.
         float c = 1.7f;
         float pivot = 60f;
-        basePaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
-                c, 0f, 0f, 0f, pivot * (1f - c),
-                0f, c, 0f, 0f, pivot * (1f - c),
-                0f, 0f, c, 0f, pivot * (1f - c) + 6f,
-                0f, 0f, 0f, 1.5f, -51f}));
+        basePaint.setColorFilter(
+                new android.graphics.ColorMatrixColorFilter(
+                        new float[] {
+                            c,
+                            0f,
+                            0f,
+                            0f,
+                            pivot * (1f - c),
+                            0f,
+                            c,
+                            0f,
+                            0f,
+                            pivot * (1f - c),
+                            0f,
+                            0f,
+                            c,
+                            0f,
+                            pivot * (1f - c) + 6f,
+                            0f,
+                            0f,
+                            0f,
+                            1.5f,
+                            -51f
+                        }));
         // Far clouds: a little lighter and bluer (more air in between), same contrast.
-        farPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
-                c * 0.9f, 0f, 0f, 0f, pivot * (1f - c) + 18f,
-                0f, c * 0.9f, 0f, 0f, pivot * (1f - c) + 24f,
-                0f, 0f, c * 0.95f, 0f, pivot * (1f - c) + 40f,
-                0f, 0f, 0f, 1.5f, -51f}));
+        farPaint.setColorFilter(
+                new android.graphics.ColorMatrixColorFilter(
+                        new float[] {
+                            c * 0.9f,
+                            0f,
+                            0f,
+                            0f,
+                            pivot * (1f - c) + 18f,
+                            0f,
+                            c * 0.9f,
+                            0f,
+                            0f,
+                            pivot * (1f - c) + 24f,
+                            0f,
+                            0f,
+                            c * 0.95f,
+                            0f,
+                            pivot * (1f - c) + 40f,
+                            0f,
+                            0f,
+                            0f,
+                            1.5f,
+                            -51f
+                        }));
         // Lit from the front: the cloud's texture turns bright and silvery.
         float[] m = new float[20];
         float[] gain = {5.2f, 5f, 4.6f};
@@ -470,7 +576,8 @@ final class StormLight {
         return height * L_EDGE[Math.max(0, Math.min(LAYERS - 1, layer))];
     }
 
-    private void tileLayer(Canvas canvas, android.graphics.Bitmap b, Paint p, float height, float t, int layer) {
+    private void tileLayer(
+            Canvas canvas, android.graphics.Bitmap b, Paint p, float height, float t, int layer) {
         float w = BASE_W * L_SCALE[layer];
         float h = BASE_H * L_SCALE[layer];
         float top = height * L_EDGE[layer] - h * 0.72f;
@@ -497,9 +604,17 @@ final class StormLight {
      * small and high, front layer large and dark; the clouds move by themselves.
      */
     private final ClipPlayer[] layerClips = {
-            new ClipPlayer("sc7/%03d.webp", 70, 1, 4f, 0, 1920, 1080, (sh, tile, out) -> out.set(0, 0, 1920, 1080)),
-            new ClipPlayer("sc8/%03d.webp", 64, 1, 4f, 0, 1920, 1080, (sh, tile, out) -> out.set(0, 0, 1920, 1080)),
-            new ClipPlayer("sc10/%03d.webp", 104, 1, 3f, 0, 2560, 1440, (sh, tile, out) -> out.set(0, 0, 2560, 1440))};
+        new ClipPlayer(
+                "sc7/%03d.webp",
+                70, 1, 4f, 0, 1920, 1080, (sh, tile, out) -> out.set(0, 0, 1920, 1080)),
+        new ClipPlayer(
+                "sc8/%03d.webp",
+                64, 1, 4f, 0, 1920, 1080, (sh, tile, out) -> out.set(0, 0, 1920, 1080)),
+        new ClipPlayer(
+                "sc10/%03d.webp",
+                104, 1, 3f, 0, 2560, 1440, (sh, tile, out) -> out.set(0, 0, 2560, 1440))
+    };
+
     {
         for (ClipPlayer c : layerClips) {
             c.keepSoftEdges();
@@ -528,6 +643,7 @@ final class StormLight {
 
     /** Seconds one cloud mass takes to swirl in from the edge and recede. */
     private static final float[] SC_PERIOD = {70f, 55f, 44f};
+
     /** Which side each layer comes in from: -1 left, 1 right. */
     private static final float[] SC_SIDE = {1f, -1f, -1f};
 
@@ -549,7 +665,7 @@ final class StormLight {
         float u = t / SC_PERIOD[layer] + copy / (float) COPIES + layer * 0.21f;
         u -= (float) Math.floor(u);
         float side = SC_SIDE[layer] * (copy % 2 == 0 ? 1f : -1f);
-        float k = 1f - (1f - u) * (1f - u);                // quick at first, easing
+        float k = 1f - (1f - u) * (1f - u); // quick at first, easing
         // Recedes (smaller) while it gathers and swells now and then.
         float swell = 1f + 0.14f * (float) Math.sin(t * 0.21f + layer * 1.9f + copy * 3.1f);
         float scale = (1.12f - 0.36f * k) * swell;
@@ -561,7 +677,10 @@ final class StormLight {
         float cx = 200f + side * (230f - 290f * k);
         // Keep the mass in the top part of the screen: its soft lower edge sits
         // near the layer edge, and it climbs a little as it recedes.
-        float cy = layerEdge(layer, height) - layerRect.height() * sy * 0.36f + height * 0.05f * (1f - k);
+        float cy =
+                layerEdge(layer, height)
+                        - layerRect.height() * sy * 0.36f
+                        + height * 0.05f * (1f - k);
         float angle = -side * 14f * k;
         float rcx = layerRect.centerX();
         float rcy = layerRect.centerY();
@@ -585,6 +704,24 @@ final class StormLight {
     private void cutFlash(Canvas canvas, int front, float height, float t) {
         for (int layer = front; layer < LAYERS; layer++) {
             for (int b = 0; b < bands(); b++) {
+                float tb = t + b * 23f;
+                for (int copy = 0; copy < COPIES; copy++) {
+                    layerRect(layer, height);
+                    canvas.save();
+                    canvas.translate(bandX(b), 0f);
+                    float a = swirl(canvas, layer, copy, height, tb);
+                    if (a > 0.003f) {
+                        layerClips[layer].cutOut(
+                                canvas, layerRect, Math.min(1f, 1.15f * a * SC_A[layer]));
+                    }
+                    canvas.restore();
+                }
+            }
+        }
+    }
+
+    private void drawLayer(Canvas canvas, float height, float t, float f, int layer) {
+        for (int b = 0; b < bands(); b++) {
             float tb = t + b * 23f;
             for (int copy = 0; copy < COPIES; copy++) {
                 layerRect(layer, height);
@@ -592,27 +729,17 @@ final class StormLight {
                 canvas.translate(bandX(b), 0f);
                 float a = swirl(canvas, layer, copy, height, tb);
                 if (a > 0.003f) {
-                    layerClips[layer].cutOut(canvas, layerRect, Math.min(1f, 1.15f * a * SC_A[layer]));
+                    layerClips[layer].draw(
+                            assets,
+                            canvas,
+                            tb + copy * 7.3f,
+                            layerRect,
+                            0.2f,
+                            null,
+                            solid(f) * SC_A[layer] * a);
                 }
                 canvas.restore();
             }
-            }
-        }
-    }
-
-    private void drawLayer(Canvas canvas, float height, float t, float f, int layer) {
-        for (int b = 0; b < bands(); b++) {
-        float tb = t + b * 23f;
-        for (int copy = 0; copy < COPIES; copy++) {
-            layerRect(layer, height);
-            canvas.save();
-            canvas.translate(bandX(b), 0f);
-            float a = swirl(canvas, layer, copy, height, tb);
-            if (a > 0.003f) {
-                layerClips[layer].draw(assets, canvas, tb + copy * 7.3f, layerRect, 0.2f, null, solid(f) * SC_A[layer] * a);
-            }
-            canvas.restore();
-        }
         }
     }
 
@@ -621,26 +748,43 @@ final class StormLight {
      * the strike and lit from the front (bright, wide). Otherwise it is in front
      * of the strike and only its thin edges catch the light from behind.
      */
-    private void drawLayerLit(Canvas canvas, float height, float t, int layer, float x, float y, float r, float alpha, boolean front) {
+    private void drawLayerLit(
+            Canvas canvas,
+            float height,
+            float t,
+            int layer,
+            float x,
+            float y,
+            float r,
+            float alpha,
+            boolean front) {
         if (alpha <= 0.003f) {
             return;
         }
         for (int b = 0; b < bands(); b++) {
-        float tb = t + b * 23f;
-        for (int copy = 0; copy < COPIES; copy++) {
-            layerRect(layer, height);
-            float[] local = mapToLayer(layer, copy, height, tb, x - bandX(b), y);
-            canvas.save();
-            canvas.translate(bandX(b), 0f);
-            float a = swirl(canvas, layer, copy, height, tb);
-            if (a > 0.003f) {
-                float rx = r * (front ? 1.5f : 1.2f);
-                float ry = r * (front ? 0.9f : 0.6f);
-                float cy = front ? local[1] : local[1] - ry * 0.3f;
-                layerClips[layer].drawLit(canvas, layerRect, null, local[0], cy, rx, ry, Math.min(1f, (front ? 1.1f : 0.6f) * alpha * a));
+            float tb = t + b * 23f;
+            for (int copy = 0; copy < COPIES; copy++) {
+                layerRect(layer, height);
+                float[] local = mapToLayer(layer, copy, height, tb, x - bandX(b), y);
+                canvas.save();
+                canvas.translate(bandX(b), 0f);
+                float a = swirl(canvas, layer, copy, height, tb);
+                if (a > 0.003f) {
+                    float rx = r * (front ? 1.5f : 1.2f);
+                    float ry = r * (front ? 0.9f : 0.6f);
+                    float cy = front ? local[1] : local[1] - ry * 0.3f;
+                    layerClips[layer].drawLit(
+                            canvas,
+                            layerRect,
+                            null,
+                            local[0],
+                            cy,
+                            rx,
+                            ry,
+                            Math.min(1f, (front ? 1.1f : 0.6f) * alpha * a));
+                }
+                canvas.restore();
             }
-            canvas.restore();
-        }
         }
     }
 
@@ -654,18 +798,44 @@ final class StormLight {
         return pt;
     }
 
-    private static final Shader FLASH = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFFFFFFF, 0xFFF4F1FF, 0xD0D8D0FF, 0x70A89EF0, 0x20807AD8, 0x00807AD8},
-            new float[]{0f, 0.12f, 0.3f, 0.55f, 0.8f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader FLASH =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {
+                        0xFFFFFFFF, 0xFFF4F1FF, 0xD0D8D0FF, 0x70A89EF0, 0x20807AD8, 0x00807AD8
+                    },
+                    new float[] {0f, 0.12f, 0.3f, 0.55f, 0.8f, 1f},
+                    Shader.TileMode.CLAMP);
 
     private final Path scratch = new Path();
-    private static final Shader COLUMN = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xD0E6E2FF, 0x80BEB6F6, 0x30948CE6, 0x00948CE6}, new float[]{0f, 0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP);
-    private static final android.graphics.Xfermode SCREEN = new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SCREEN);
-    private static final Shader BURST = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFFFFFFF, 0xF0F4F2FF, 0x80D8CCFF, 0x00D8CCFF}, new float[]{0f, 0.18f, 0.45f, 1f}, Shader.TileMode.CLAMP);
-    private static final Shader CLOUD_GLOW = new RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFF1E9FF, 0xB0C9B8F0, 0x40806FC0, 0x00806FC0}, new float[]{0f, 0.25f, 0.6f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader COLUMN =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xD0E6E2FF, 0x80BEB6F6, 0x30948CE6, 0x00948CE6},
+                    new float[] {0f, 0.35f, 0.7f, 1f},
+                    Shader.TileMode.CLAMP);
+    private static final android.graphics.Xfermode SCREEN =
+            new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SCREEN);
+    private static final Shader BURST =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFFFFFFFF, 0xF0F4F2FF, 0x80D8CCFF, 0x00D8CCFF},
+                    new float[] {0f, 0.18f, 0.45f, 1f},
+                    Shader.TileMode.CLAMP);
+    private static final Shader CLOUD_GLOW =
+            new RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFFF1E9FF, 0xB0C9B8F0, 0x40806FC0, 0x00806FC0},
+                    new float[] {0f, 0.25f, 0.6f, 1f},
+                    Shader.TileMode.CLAMP);
 
     private final Path ribbonPath = new Path();
 
@@ -675,7 +845,8 @@ final class StormLight {
     }
 
     /** The channel as a filled band whose width follows {@link #taper}. */
-    private void ribbon(Canvas canvas, Paint paint, Bolt bolt, int shown, int color, float width, float alpha) {
+    private void ribbon(
+            Canvas canvas, Paint paint, Bolt bolt, int shown, int color, float width, float alpha) {
         int n = bolt.px.length - 1;
         ribbonPath.reset();
         for (int pass = 0; pass < 2; pass++) {
@@ -707,7 +878,8 @@ final class StormLight {
         canvas.drawPath(ribbonPath, paint);
     }
 
-    private static void stroke(Canvas canvas, Paint paint, Path path, int color, float width, float alpha) {
+    private static void stroke(
+            Canvas canvas, Paint paint, Path path, int color, float width, float alpha) {
         paint.setColor(color);
         paint.setAlpha(clamp255(alpha));
         paint.setStrokeWidth(width);
@@ -733,7 +905,10 @@ final class StormLight {
         bolt.topX = 40f + (width - 80f) * r.nextFloat();
         // Just above the underside of the nearest layer in front, so that
         // layer hides the upper part of the flash.
-        float edge = bolt.depth < LAYERS ? layerEdge(bolt.depth, height) : layerEdge(LAYERS - 1, height) + height * 0.02f;
+        float edge =
+                bolt.depth < LAYERS
+                        ? layerEdge(bolt.depth, height)
+                        : layerEdge(LAYERS - 1, height) + height * 0.02f;
         bolt.topY = edge - height * (0.035f - 0.03f * r.nextFloat());
         // Long strokes that run down a good part of the screen.
         float len = height * (0.34f + 0.24f * r.nextFloat()) * (0.8f + 0.2f * bolt.scale);
@@ -766,7 +941,8 @@ final class StormLight {
      * turning a little at random, now and then a sharp kink, always heading
      * roughly downward (around {@code lean} radians from straight down).
      */
-    private static void walk(float[] x, float[] y, int from, int to, float lean, float len, Random r) {
+    private static void walk(
+            float[] x, float[] y, int from, int to, float lean, float len, Random r) {
         int steps = to - from;
         float[] seg = new float[steps];
         float sum = 0f;

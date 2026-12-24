@@ -25,6 +25,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.view.WindowManager;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -33,7 +34,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.LongSupplier;
 
-/* loaded from: classes.dex */
 public final class HomeEffectsService extends Service {
     private static final String CHANNEL = "home_effects_quiet";
     public static final String STOP = "kr.weathermood.app.STOP_EFFECTS";
@@ -58,99 +58,135 @@ public final class HomeEffectsService extends Service {
     private final LongSupplier clock = System::currentTimeMillis;
     private long unlockProbeAt = -1;
     private boolean charging = true;
-    private final Runnable poll = new Runnable() { // from class: kr.weathermood.app.HomeEffectsService$$ExternalSyntheticLambda2
-        @Override // java.lang.Runnable
-        public final void run() {
-            HomeEffectsService.this.queryForeground();
-        }
-    };
-    private final Runnable unlockProbe = new Runnable() { // from class: kr.weathermood.app.HomeEffectsService.1
-        @Override // java.lang.Runnable
-        public void run() {
-            HomeEffectsService.this.handler.removeCallbacks(this);
-            if (!HomeEffectsService.this.destroyed && HomeEffectsService.this.prefs.getBoolean("overlayEnabled", false) && HomeEffectsService.this.power.isInteractive()) {
-                if (HomeEffectsService.this.keyguard.isKeyguardLocked()) {
-                    HomeEffectsService.this.handler.postDelayed(this, HomeEffectsService.this.clock.getAsLong() - HomeEffectsService.this.unlockProbeAt < 20000 ? 500 : 2000);
-                    return;
+    private final Runnable poll =
+            new Runnable() {
+                @Override
+                public final void run() {
+                    HomeEffectsService.this.queryForeground();
                 }
-                Settings.randomScreenOn(HomeEffectsService.this.prefs);
-                HomeEffectsService.this.visibilityEpoch++;
-                HomeEffectsService.this.resumeFramePending = true;
-                HomeEffectsService.this.refreshHomes();
-                HomeEffectsService.this.gate.screenOn(HomeEffectsService.this.clock.getAsLong());
-                HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
-            }
-        }
-    };
-    private final Runnable weather = new Runnable() { // from class: kr.weathermood.app.HomeEffectsService.2
-        @Override // java.lang.Runnable
-        public void run() {
-            if (!HomeEffectsService.this.attached || HomeEffectsService.this.destroyed) {
-                return;
-            }
-            WeatherRepository.refresh(HomeEffectsService.this, false);
-            HomeEffectsService.this.handler.postDelayed(this, PowerPolicy.weatherInterval(HomeEffectsService.this.prefs.getBoolean("eco", true), HomeEffectsService.this.power.isPowerSaveMode()));
-        }
-    };
-    private final SharedPreferences.OnSharedPreferenceChangeListener changes = new SharedPreferences.OnSharedPreferenceChangeListener() { // from class: kr.weathermood.app.HomeEffectsService$$ExternalSyntheticLambda3
-        @Override // android.content.SharedPreferences.OnSharedPreferenceChangeListener
-        public final void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String str) {
-            HomeEffectsService.this.m2lambda$2$krweathermoodappHomeEffectsService(sharedPreferences, str);
-        }
-    };
-    private final BroadcastReceiver state = new BroadcastReceiver() { // from class: kr.weathermood.app.HomeEffectsService.3
-        @Override // android.content.BroadcastReceiver
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if ("android.intent.action.WALLPAPER_CHANGED".equals(action)) {
-                HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.poll);
-                HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
-                return;
-            }
-            if ("android.intent.action.BATTERY_CHANGED".equals(action)) {
-                int intExtra = intent.getIntExtra("scale", 100);
-                HomeEffectsService.this.lowBattery = intExtra > 0 && (intent.getIntExtra("level", 100) * 100) / intExtra <= 15;
-                HomeEffectsService.this.charging = intent.getIntExtra("plugged", 0) != 0;
-                if (HomeEffectsService.this.effects != null) {
-                    HomeEffectsService.this.effects.battery(intent);
+            };
+    private final Runnable unlockProbe =
+            new Runnable() {
+                @Override
+                public void run() {
+                    HomeEffectsService.this.handler.removeCallbacks(this);
+                    if (!HomeEffectsService.this.destroyed
+                            && HomeEffectsService.this.prefs.getBoolean("overlayEnabled", false)
+                            && HomeEffectsService.this.power.isInteractive()) {
+                        if (HomeEffectsService.this.keyguard.isKeyguardLocked()) {
+                            HomeEffectsService.this.handler.postDelayed(
+                                    this,
+                                    HomeEffectsService.this.clock.getAsLong()
+                                                            - HomeEffectsService.this.unlockProbeAt
+                                                    < 20000
+                                            ? 500
+                                            : 2000);
+                            return;
+                        }
+                        Settings.randomScreenOn(HomeEffectsService.this.prefs);
+                        HomeEffectsService.this.visibilityEpoch++;
+                        HomeEffectsService.this.resumeFramePending = true;
+                        HomeEffectsService.this.refreshHomes();
+                        HomeEffectsService.this.gate.screenOn(
+                                HomeEffectsService.this.clock.getAsLong());
+                        HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
+                    }
                 }
-            }
-            long asLong = HomeEffectsService.this.clock.getAsLong();
-            if ("android.intent.action.SCREEN_OFF".equals(action)) {
-                Settings.randomScreenOff(HomeEffectsService.this.prefs);
-            } else if (("android.intent.action.SCREEN_ON".equals(action) || "android.intent.action.USER_PRESENT".equals(action)) && HomeEffectsService.this.power.isInteractive()) {
-                Settings.randomScreenOn(HomeEffectsService.this.prefs);
-            }
-            boolean z = "android.intent.action.SCREEN_OFF".equals(action) || "android.intent.action.SCREEN_ON".equals(action) || "android.intent.action.USER_PRESENT".equals(action);
-            if (z) {
-                HomeEffectsService.this.visibilityEpoch++;
-                HomeEffectsService.this.resumeFramePending = true;
-            }
-            if ("android.intent.action.SCREEN_OFF".equals(action) || !HomeEffectsService.this.power.isInteractive() || HomeEffectsService.this.keyguard.isKeyguardLocked()) {
-                HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.poll);
-                HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.unlockProbe);
-                HomeEffectsService.this.gate.screenOff(asLong);
-                HomeEffectsService.this.show(false);
-                if ("android.intent.action.SCREEN_OFF".equals(action) || !HomeEffectsService.this.power.isInteractive()) {
-                    HomeEffectsService.this.unlockProbeAt = -1L;
-                    return;
+            };
+    private final Runnable weather =
+            new Runnable() {
+                @Override
+                public void run() {
+                    if (!HomeEffectsService.this.attached || HomeEffectsService.this.destroyed) {
+                        return;
+                    }
+                    WeatherRepository.refresh(HomeEffectsService.this, false);
+                    HomeEffectsService.this.handler.postDelayed(
+                            this,
+                            PowerPolicy.weatherInterval(
+                                    HomeEffectsService.this.prefs.getBoolean("eco", true),
+                                    HomeEffectsService.this.power.isPowerSaveMode()));
                 }
-                if ("android.intent.action.SCREEN_ON".equals(action) || HomeEffectsService.this.unlockProbeAt < 0) {
-                    HomeEffectsService.this.unlockProbeAt = asLong;
+            };
+    private final SharedPreferences.OnSharedPreferenceChangeListener changes =
+            new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public final void onSharedPreferenceChanged(
+                        SharedPreferences sharedPreferences, String str) {
+                    HomeEffectsService.this.m2lambda$2$krweathermoodappHomeEffectsService(
+                            sharedPreferences, str);
                 }
-                HomeEffectsService.this.watchUnlock();
-                return;
-            }
-            if (z) {
-                HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.unlockProbe);
-                HomeEffectsService.this.unlockProbeAt = -1L;
-                HomeEffectsService.this.refreshHomes();
-                HomeEffectsService.this.gate.screenOn(asLong);
-            }
-            HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.poll);
-            HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
-        }
-    };
+            };
+    private final BroadcastReceiver state =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if ("android.intent.action.WALLPAPER_CHANGED".equals(action)) {
+                        HomeEffectsService.this.handler.removeCallbacks(
+                                HomeEffectsService.this.poll);
+                        HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
+                        return;
+                    }
+                    if ("android.intent.action.BATTERY_CHANGED".equals(action)) {
+                        int intExtra = intent.getIntExtra("scale", 100);
+                        HomeEffectsService.this.lowBattery =
+                                intExtra > 0
+                                        && (intent.getIntExtra("level", 100) * 100) / intExtra
+                                                <= 15;
+                        HomeEffectsService.this.charging = intent.getIntExtra("plugged", 0) != 0;
+                        if (HomeEffectsService.this.effects != null) {
+                            HomeEffectsService.this.effects.battery(intent);
+                        }
+                    }
+                    long asLong = HomeEffectsService.this.clock.getAsLong();
+                    if ("android.intent.action.SCREEN_OFF".equals(action)) {
+                        Settings.randomScreenOff(HomeEffectsService.this.prefs);
+                    } else if (("android.intent.action.SCREEN_ON".equals(action)
+                                    || "android.intent.action.USER_PRESENT".equals(action))
+                            && HomeEffectsService.this.power.isInteractive()) {
+                        Settings.randomScreenOn(HomeEffectsService.this.prefs);
+                    }
+                    boolean z =
+                            "android.intent.action.SCREEN_OFF".equals(action)
+                                    || "android.intent.action.SCREEN_ON".equals(action)
+                                    || "android.intent.action.USER_PRESENT".equals(action);
+                    if (z) {
+                        HomeEffectsService.this.visibilityEpoch++;
+                        HomeEffectsService.this.resumeFramePending = true;
+                    }
+                    if ("android.intent.action.SCREEN_OFF".equals(action)
+                            || !HomeEffectsService.this.power.isInteractive()
+                            || HomeEffectsService.this.keyguard.isKeyguardLocked()) {
+                        HomeEffectsService.this.handler.removeCallbacks(
+                                HomeEffectsService.this.poll);
+                        HomeEffectsService.this.handler.removeCallbacks(
+                                HomeEffectsService.this.unlockProbe);
+                        HomeEffectsService.this.gate.screenOff(asLong);
+                        HomeEffectsService.this.show(false);
+                        if ("android.intent.action.SCREEN_OFF".equals(action)
+                                || !HomeEffectsService.this.power.isInteractive()) {
+                            HomeEffectsService.this.unlockProbeAt = -1L;
+                            return;
+                        }
+                        if ("android.intent.action.SCREEN_ON".equals(action)
+                                || HomeEffectsService.this.unlockProbeAt < 0) {
+                            HomeEffectsService.this.unlockProbeAt = asLong;
+                        }
+                        HomeEffectsService.this.watchUnlock();
+                        return;
+                    }
+                    if (z) {
+                        HomeEffectsService.this.handler.removeCallbacks(
+                                HomeEffectsService.this.unlockProbe);
+                        HomeEffectsService.this.unlockProbeAt = -1L;
+                        HomeEffectsService.this.refreshHomes();
+                        HomeEffectsService.this.gate.screenOn(asLong);
+                    }
+                    HomeEffectsService.this.handler.removeCallbacks(HomeEffectsService.this.poll);
+                    HomeEffectsService.this.handler.post(HomeEffectsService.this.poll);
+                }
+            };
 
     public void watchUnlock() {
         this.handler.removeCallbacks(this.unlockProbe);
@@ -162,12 +198,13 @@ public final class HomeEffectsService extends Service {
         }
     }
 
-    /* renamed from: lambda$2$kr-weathermood-app-HomeEffectsService, reason: not valid java name */
-    /* synthetic */ void m2lambda$2$krweathermoodappHomeEffectsService(SharedPreferences sharedPreferences, String str) {
+    void m2lambda$2$krweathermoodappHomeEffectsService(
+            SharedPreferences sharedPreferences, String str) {
         if (this.destroyed || "homeStatus".equals(str)) {
             return;
         }
-        if ("overlayEnabled".equals(str) && !sharedPreferences.getBoolean("overlayEnabled", false)) {
+        if ("overlayEnabled".equals(str)
+                && !sharedPreferences.getBoolean("overlayEnabled", false)) {
             stopSelf();
             return;
         }
@@ -184,14 +221,23 @@ public final class HomeEffectsService extends Service {
 
     static boolean usageAllowed(Context context) {
         AppOpsManager appOpsManager = (AppOpsManager) context.getSystemService("appops");
-        return (Build.VERSION.SDK_INT >= 29 ? appOpsManager.unsafeCheckOpNoThrow("android:get_usage_stats", Process.myUid(), context.getPackageName()) : appOpsManager.checkOpNoThrow("android:get_usage_stats", Process.myUid(), context.getPackageName())) == 0;
+        return (Build.VERSION.SDK_INT >= 29
+                        ? appOpsManager.unsafeCheckOpNoThrow(
+                                "android:get_usage_stats",
+                                Process.myUid(),
+                                context.getPackageName())
+                        : appOpsManager.checkOpNoThrow(
+                                "android:get_usage_stats",
+                                Process.myUid(),
+                                context.getPackageName()))
+                == 0;
     }
 
     static boolean permissions(Context context) {
         return android.provider.Settings.canDrawOverlays(context) && usageAllowed(context);
     }
 
-    @Override // android.app.Service
+    @Override
     public void onCreate() {
         super.onCreate();
         this.prefs = Settings.get(this);
@@ -209,7 +255,8 @@ public final class HomeEffectsService extends Service {
         } catch (RuntimeException e) {
             // Still in use by a running service: removed on a later start.
         }
-        NotificationChannel quiet = new NotificationChannel(CHANNEL, "홈 화면 효과", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel quiet =
+                new NotificationChannel(CHANNEL, "홈 화면 효과", NotificationManager.IMPORTANCE_MIN);
         quiet.setShowBadge(false);
         quietManager.createNotificationChannel(quiet);
         this.prefs.registerOnSharedPreferenceChangeListener(this.changes);
@@ -228,15 +275,21 @@ public final class HomeEffectsService extends Service {
     }
 
     public void refreshHomes() {
-        Intent addCategory = new Intent("android.intent.action.MAIN").addCategory("android.intent.category.HOME");
+        Intent addCategory =
+                new Intent("android.intent.action.MAIN")
+                        .addCategory("android.intent.category.HOME");
         HashSet hashSet = new HashSet();
-        for (ResolveInfo resolveInfo : getPackageManager().queryIntentActivities(addCategory, 65536)) {
-            if (resolveInfo.activityInfo != null && !"android".equals(resolveInfo.activityInfo.packageName)) {
+        for (ResolveInfo resolveInfo :
+                getPackageManager().queryIntentActivities(addCategory, 65536)) {
+            if (resolveInfo.activityInfo != null
+                    && !"android".equals(resolveInfo.activityInfo.packageName)) {
                 hashSet.add(resolveInfo.activityInfo.packageName);
             }
         }
         ResolveInfo resolveActivity = getPackageManager().resolveActivity(addCategory, 65536);
-        if (resolveActivity != null && resolveActivity.activityInfo != null && hashSet.contains(resolveActivity.activityInfo.packageName)) {
+        if (resolveActivity != null
+                && resolveActivity.activityInfo != null
+                && hashSet.contains(resolveActivity.activityInfo.packageName)) {
             hashSet.clear();
             hashSet.add(resolveActivity.activityInfo.packageName);
         }
@@ -245,10 +298,32 @@ public final class HomeEffectsService extends Service {
 
     private void promote(boolean z) {
         boolean z2 = false;
-        Notification build = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("날씨라이브 효과 켜짐").setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, (Class<?>) MainActivity.class), 201326592)).setOngoing(true).setPriority(Notification.PRIORITY_MIN).setVisibility(Notification.VISIBILITY_SECRET).build();
+        Notification build =
+                new Notification.Builder(this, CHANNEL)
+                        .setSmallIcon(R.drawable.ic_notify)
+                        .setContentTitle("날씨라이브 효과 켜짐")
+                        .setContentIntent(
+                                PendingIntent.getActivity(
+                                        this,
+                                        0,
+                                        new Intent(this, (Class<?>) MainActivity.class),
+                                        201326592))
+                        .setOngoing(true)
+                        .setPriority(Notification.PRIORITY_MIN)
+                        .setVisibility(Notification.VISIBILITY_SECRET)
+                        .build();
         LocationManager locationManager = (LocationManager) getSystemService("location");
-        boolean isLocationEnabled = Build.VERSION.SDK_INT >= 28 ? locationManager.isLocationEnabled() : locationManager.isProviderEnabled("network") || locationManager.isProviderEnabled("gps");
-        if (z && isLocationEnabled && WeatherRepository.hasLocation(this) && WeatherRepository.configured(this.prefs) && (this.prefs.getBoolean("auto", true) || this.prefs.getBoolean("frostEnabled", true))) {
+        boolean isLocationEnabled =
+                Build.VERSION.SDK_INT >= 28
+                        ? locationManager.isLocationEnabled()
+                        : locationManager.isProviderEnabled("network")
+                                || locationManager.isProviderEnabled("gps");
+        if (z
+                && isLocationEnabled
+                && WeatherRepository.hasLocation(this)
+                && WeatherRepository.configured(this.prefs)
+                && (this.prefs.getBoolean("auto", true)
+                        || this.prefs.getBoolean("frostEnabled", true))) {
             z2 = true;
         }
         if (Build.VERSION.SDK_INT >= 34) {
@@ -259,20 +334,28 @@ public final class HomeEffectsService extends Service {
         locationActive = z2;
     }
 
-    @Override // android.app.Service
+    @Override
     public int onStartCommand(Intent intent, int i, int i2) {
         if (intent != null && STOP.equals(intent.getAction())) {
-            this.prefs.edit().putBoolean("overlayEnabled", false).putBoolean("wallpaperEnabled", false).apply();
+            this.prefs
+                    .edit()
+                    .putBoolean("overlayEnabled", false)
+                    .putBoolean("wallpaperEnabled", false)
+                    .apply();
             stopSelf();
             return 2;
         }
-        if (!permissions(this) || !this.prefs.getBoolean("homeConsent", false) || !this.prefs.getBoolean("overlayEnabled", false)) {
+        if (!permissions(this)
+                || !this.prefs.getBoolean("homeConsent", false)
+                || !this.prefs.getBoolean("overlayEnabled", false)) {
             stopSelf();
             return 2;
         }
         try {
             promote(intent != null);
-            if (!permissions(this) || !this.prefs.getBoolean("homeConsent", false) || !this.prefs.getBoolean("overlayEnabled", false)) {
+            if (!permissions(this)
+                    || !this.prefs.getBoolean("homeConsent", false)
+                    || !this.prefs.getBoolean("overlayEnabled", false)) {
                 stopSelf();
                 return 2;
             }
@@ -319,7 +402,8 @@ public final class HomeEffectsService extends Service {
             show(false);
             return;
         }
-        if (!this.prefs.getBoolean("overlayEnabled", false) || !this.prefs.getBoolean("homeConsent", false)) {
+        if (!this.prefs.getBoolean("overlayEnabled", false)
+                || !this.prefs.getBoolean("homeConsent", false)) {
             this.gate.clear();
             show(false);
             stopSelf();
@@ -355,20 +439,22 @@ public final class HomeEffectsService extends Service {
         final long max = this.queryAt <= 0 ? asLong - 900000 : Math.max(0L, this.queryAt - 100);
         final long j = this.visibilityEpoch;
         this.querying = true;
-        this.worker.execute(new Runnable() { // from class: kr.weathermood.app.HomeEffectsService$$ExternalSyntheticLambda0
-            @Override // java.lang.Runnable
-            public final void run() {
-                HomeEffectsService.this.m3lambda$3$krweathermoodappHomeEffectsService(max, asLong, j);
-            }
-        });
+        this.worker.execute(
+                new Runnable() {
+                    @Override
+                    public final void run() {
+                        HomeEffectsService.this.m3lambda$3$krweathermoodappHomeEffectsService(
+                                max, asLong, j);
+                    }
+                });
     }
 
-    /* renamed from: lambda$3$kr-weathermood-app-HomeEffectsService, reason: not valid java name */
-    /* synthetic */ void m3lambda$3$krweathermoodappHomeEffectsService(long j, final long j2, final long j3) {
+    void m3lambda$3$krweathermoodappHomeEffectsService(long j, final long j2, final long j3) {
         final ArrayList arrayList = new ArrayList();
         boolean ok;
         try {
-            UsageEvents queryEvents = ((UsageStatsManager) getSystemService("usagestats")).queryEvents(j, j2);
+            UsageEvents queryEvents =
+                    ((UsageStatsManager) getSystemService("usagestats")).queryEvents(j, j2);
             if (queryEvents == null) {
                 ok = false;
             } else {
@@ -389,18 +475,19 @@ public final class HomeEffectsService extends Service {
             ok = false;
         }
         final boolean z = ok;
-        this.handler.post(() -> m4lambda$4$krweathermoodappHomeEffectsService(j3, z, arrayList, j2));
+        this.handler.post(
+                () -> m4lambda$4$krweathermoodappHomeEffectsService(j3, z, arrayList, j2));
     }
 
-    /* renamed from: lambda$4$kr-weathermood-app-HomeEffectsService, reason: not valid java name */
-    /* synthetic */ void m4lambda$4$krweathermoodappHomeEffectsService(long j, boolean z, List list, long j2) {
+    void m4lambda$4$krweathermoodappHomeEffectsService(long j, boolean z, List list, long j2) {
         long foregroundPollDelay;
         boolean z2 = false;
         this.querying = false;
         if (this.destroyed) {
             return;
         }
-        if (!this.prefs.getBoolean("overlayEnabled", false) || !this.prefs.getBoolean("homeConsent", false)) {
+        if (!this.prefs.getBoolean("overlayEnabled", false)
+                || !this.prefs.getBoolean("homeConsent", false)) {
             this.gate.clear();
             show(false);
             stopSelf();
@@ -432,7 +519,11 @@ public final class HomeEffectsService extends Service {
             Iterator it = list.iterator();
             while (it.hasNext()) {
                 ForegroundEvent foregroundEvent = (ForegroundEvent) it.next();
-                this.gate.event(foregroundEvent.type, foregroundEvent.pkg, foregroundEvent.cls, foregroundEvent.at);
+                this.gate.event(
+                        foregroundEvent.type,
+                        foregroundEvent.pkg,
+                        foregroundEvent.cls,
+                        foregroundEvent.at);
             }
             this.queryAt = j2;
             this.gate.queryConfirmed(j2);
@@ -441,7 +532,9 @@ public final class HomeEffectsService extends Service {
         }
         long asLong = this.clock.getAsLong();
         if (z) {
-            if (this.gate.visible(asLong, z3, !z3, true) && ((!this.lowBattery || this.charging) && this.prefs.getInt("amount", 50) > 0)) {
+            if (this.gate.visible(asLong, z3, !z3, true)
+                    && ((!this.lowBattery || this.charging)
+                            && this.prefs.getInt("amount", 50) > 0)) {
                 z2 = true;
             }
         }
@@ -449,7 +542,12 @@ public final class HomeEffectsService extends Service {
         if (this.gate.confirmingWake(asLong)) {
             foregroundPollDelay = this.power.isPowerSaveMode() ? 500 : 200;
         } else {
-            foregroundPollDelay = PowerPolicy.foregroundPollDelay(z3, this.keyguard.isKeyguardLocked(), this.attached, this.power.isPowerSaveMode());
+            foregroundPollDelay =
+                    PowerPolicy.foregroundPollDelay(
+                            z3,
+                            this.keyguard.isKeyguardLocked(),
+                            this.attached,
+                            this.power.isPowerSaveMode());
         }
         if (foregroundPollDelay > 0) {
             this.handler.postDelayed(this.poll, foregroundPollDelay);
@@ -469,10 +567,18 @@ public final class HomeEffectsService extends Service {
             return;
         }
         if (z) {
-            WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(-1, -1, 2038, 16777496, -3);
+            WindowManager.LayoutParams layoutParams =
+                    new WindowManager.LayoutParams(-1, -1, 2038, 16777496, -3);
             layoutParams.gravity = 8388659;
             layoutParams.setTitle("WeatherMoodHomeEffects");
-            layoutParams.alpha = Build.VERSION.SDK_INT >= 31 ? Math.min(0.7f, ((InputManager) getSystemService("input")).getMaximumObscuringOpacityForTouch() * 0.9f) : 0.7f;
+            layoutParams.alpha =
+                    Build.VERSION.SDK_INT >= 31
+                            ? Math.min(
+                                    0.7f,
+                                    ((InputManager) getSystemService("input"))
+                                                    .getMaximumObscuringOpacityForTouch()
+                                            * 0.9f)
+                            : 0.7f;
             if (Build.VERSION.SDK_INT >= 28) {
                 layoutParams.layoutInDisplayCutoutMode = 1;
             }
@@ -485,7 +591,9 @@ public final class HomeEffectsService extends Service {
                 status("홈 화면 효과 사용 중 · 기존 배경 유지");
                 this.handler.post(this.weather);
                 return;
-            } catch (WindowManager.BadTokenException | IllegalStateException | SecurityException e) {
+            } catch (WindowManager.BadTokenException
+                    | IllegalStateException
+                    | SecurityException e) {
                 status("화면 표시 권한을 다시 확인해 주세요.");
                 return;
             }
@@ -509,7 +617,7 @@ public final class HomeEffectsService extends Service {
         this.prefs.edit().putString("homeStatus", str).apply();
     }
 
-    @Override // android.app.Service, android.content.ComponentCallbacks
+    @Override
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         refreshHomes();
@@ -518,12 +626,12 @@ public final class HomeEffectsService extends Service {
         this.handler.post(this.poll);
     }
 
-    @Override // android.app.Service
+    @Override
     public void onTaskRemoved(Intent intent) {
         super.onTaskRemoved(intent);
     }
 
-    @Override // android.app.Service
+    @Override
     public void onDestroy() {
         show(false);
         this.destroyed = true;
@@ -546,7 +654,7 @@ public final class HomeEffectsService extends Service {
         super.onDestroy();
     }
 
-    @Override // android.app.Service
+    @Override
     public IBinder onBind(Intent intent) {
         return null;
     }

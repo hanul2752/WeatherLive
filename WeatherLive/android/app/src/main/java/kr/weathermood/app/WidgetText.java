@@ -4,11 +4,13 @@ import android.content.Context;
 import android.content.res.XmlResourceParser;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
+
+import org.xmlpull.v1.XmlPullParser;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.xmlpull.v1.XmlPullParser;
 
 /**
  * Widget text follows the phone's font size only up to {@link #MAX}: the cells have a fixed size, so
@@ -19,8 +21,7 @@ final class WidgetText {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
     private static final Map<Integer, List<Size>> SIZES = new HashMap<>();
 
-    private WidgetText() {
-    }
+    private WidgetText() {}
 
     /** The phone's font scale, capped. */
     static float scale(Context context) {
@@ -72,7 +73,10 @@ final class WidgetText {
                 int id = p.getAttributeResourceValue(ANDROID, "id", 0);
                 String size = p.getAttributeValue(ANDROID, "textSize");
                 // Views that shrink their own text to fit (autoSize) are left alone.
-                if (id != 0 && size != null && size.endsWith("sp") && p.getAttributeValue(ANDROID, "autoSizeTextType") == null) {
+                if (id != 0
+                        && size != null
+                        && size.endsWith("sp")
+                        && p.getAttributeValue(ANDROID, "autoSizeTextType") == null) {
                     out.add(new Size(id, Float.parseFloat(size.substring(0, size.length() - 2))));
                 }
             }

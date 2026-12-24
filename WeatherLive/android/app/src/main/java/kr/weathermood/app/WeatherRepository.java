@@ -11,6 +11,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,11 +27,7 @@ import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import kr.weathermood.app.KmaRequest;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
-/* loaded from: classes.dex */
 final class WeatherRepository {
     private static Runnable backgroundCancel;
     private static Runnable foregroundCancel;
@@ -35,8 +35,7 @@ final class WeatherRepository {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final Handler main = new Handler(Looper.getMainLooper());
 
-    WeatherRepository() {
-    }
+    WeatherRepository() {}
 
     static boolean usesRelay() {
         return !"".trim().isEmpty();
@@ -61,12 +60,15 @@ final class WeatherRepository {
     }
 
     static boolean hasLocation(Context context) {
-        return context.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == 0 || context.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == 0;
+        return context.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == 0
+                || context.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == 0;
     }
 
     static boolean hasBackground(Context context) {
         if (hasLocation(context)) {
-            return Build.VERSION.SDK_INT < 29 || context.checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION") == 0;
+            return Build.VERSION.SDK_INT < 29
+                    || context.checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION")
+                            == 0;
         }
         return false;
     }
@@ -79,10 +81,14 @@ final class WeatherRepository {
         boolean z2;
         final Context applicationContext = context.getApplicationContext();
         final SharedPreferences sharedPreferences = Settings.get(applicationContext);
-        if (sharedPreferences.getBoolean("auto", true) || sharedPreferences.getBoolean("frostEnabled", true) || z) {
+        if (sharedPreferences.getBoolean("auto", true)
+                || sharedPreferences.getBoolean("frostEnabled", true)
+                || z) {
             PowerManager powerManager = (PowerManager) applicationContext.getSystemService("power");
             boolean z3 = sharedPreferences.getBoolean("eco", true);
-            if (z || System.currentTimeMillis() - sharedPreferences.getLong("attemptAt", 0L) >= PowerPolicy.weatherInterval(z3, powerManager.isPowerSaveMode())) {
+            if (z
+                    || System.currentTimeMillis() - sharedPreferences.getLong("attemptAt", 0L)
+                            >= PowerPolicy.weatherInterval(z3, powerManager.isPowerSaveMode())) {
                 if (!configured(sharedPreferences)) {
                     status(applicationContext, "기상청 인증키를 등록하면 현재 날씨 모드를 사용할 수 있어요.");
                     return;
@@ -94,10 +100,20 @@ final class WeatherRepository {
                         busy.set(false);
                         return;
                     }
-                    sharedPreferences.edit().putLong("attemptAt", System.currentTimeMillis()).apply();
-                    if (!z4 && !hasBackground(applicationContext) && !HomeEffectsService.locationActive && !WallpaperSessionService.locationActive) {
+                    sharedPreferences
+                            .edit()
+                            .putLong("attemptAt", System.currentTimeMillis())
+                            .apply();
+                    if (!z4
+                            && !hasBackground(applicationContext)
+                            && !HomeEffectsService.locationActive
+                            && !WallpaperSessionService.locationActive) {
                         if (sharedPreferences.contains("lat")) {
-                            fetch(applicationContext, sharedPreferences.getFloat("lat", 0.0f), sharedPreferences.getFloat("lon", 0.0f), "저장된 위치 · 앱을 열면 현재 위치로 갱신");
+                            fetch(
+                                    applicationContext,
+                                    sharedPreferences.getFloat("lat", 0.0f),
+                                    sharedPreferences.getFloat("lon", 0.0f),
+                                    "저장된 위치 · 앱을 열면 현재 위치로 갱신");
                             return;
                         } else {
                             status(applicationContext, "앱을 열어 현재 위치를 연결해 주세요.");
@@ -105,65 +121,93 @@ final class WeatherRepository {
                             return;
                         }
                     }
-                    final LocationManager locationManager = (LocationManager) applicationContext.getSystemService("location");
+                    final LocationManager locationManager =
+                            (LocationManager) applicationContext.getSystemService("location");
                     status(applicationContext, "현재 위치를 확인하고 있어요…");
                     final Location[] locationArr = new Location[1];
                     try {
                         Iterator<String> it = locationManager.getProviders(true).iterator();
                         while (it.hasNext()) {
-                            Location lastKnownLocation = locationManager.getLastKnownLocation(it.next());
-                            if (lastKnownLocation != null && (locationArr[0] == null || lastKnownLocation.getTime() > locationArr[0].getTime())) {
+                            Location lastKnownLocation =
+                                    locationManager.getLastKnownLocation(it.next());
+                            if (lastKnownLocation != null
+                                    && (locationArr[0] == null
+                                            || lastKnownLocation.getTime()
+                                                    > locationArr[0].getTime())) {
                                 locationArr[0] = lastKnownLocation;
                             }
                         }
                         if (!z && locationArr[0] != null) {
-                            if (System.currentTimeMillis() - locationArr[0].getTime() < (z3 ? 30 : 10) * 60 * 1000) {
+                            if (System.currentTimeMillis() - locationArr[0].getTime()
+                                    < (z3 ? 30 : 10) * 60 * 1000) {
                                 fetchLocation(applicationContext, locationArr[0], "최근 확인 위치");
                                 return;
                             }
                         }
                     } catch (SecurityException e) {
                     }
-                    boolean z5 = z && (z4 || WallpaperSessionService.locationActive) && applicationContext.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == 0;
+                    boolean z5 =
+                            z
+                                    && (z4 || WallpaperSessionService.locationActive)
+                                    && applicationContext.checkSelfPermission(
+                                                    "android.permission.ACCESS_FINE_LOCATION")
+                                            == 0;
                     final boolean[] zArr = new boolean[1];
                     final boolean z6 = z5;
                     final Runnable[] runnableArr = new Runnable[1];
-                    final LocationListener[] locationListenerArr = {new LocationListener() { // from class: kr.weathermood.app.WeatherRepository.1
-                        @Override // android.location.LocationListener
-                        public void onLocationChanged(Location location) {
-                            if (zArr[0]) {
-                                return;
+                    final LocationListener[] locationListenerArr = {
+                        new LocationListener() {
+                            @Override
+                            public void onLocationChanged(Location location) {
+                                if (zArr[0]) {
+                                    return;
+                                }
+                                if (locationArr[0] == null
+                                        || location.getTime() >= locationArr[0].getTime()) {
+                                    locationArr[0] = location;
+                                }
+                                if (!z6
+                                        || "gps".equals(location.getProvider())
+                                        || (location.hasAccuracy()
+                                                && location.getAccuracy() <= 100.0f)) {
+                                    zArr[0] = true;
+                                    locationManager.removeUpdates(this);
+                                    WeatherRepository.main.removeCallbacks(runnableArr[0]);
+                                    WeatherRepository.fetchLocation(
+                                            applicationContext, location, "");
+                                }
                             }
-                            if (locationArr[0] == null || location.getTime() >= locationArr[0].getTime()) {
-                                locationArr[0] = location;
-                            }
-                            if (!z6 || "gps".equals(location.getProvider()) || (location.hasAccuracy() && location.getAccuracy() <= 100.0f)) {
-                                zArr[0] = true;
-                                locationManager.removeUpdates(this);
-                                WeatherRepository.main.removeCallbacks(runnableArr[0]);
-                                WeatherRepository.fetchLocation(applicationContext, location, "");
-                            }
-                        }
 
-                        @Override // android.location.LocationListener
-                        public void onProviderEnabled(String str) {
-                        }
+                            @Override
+                            public void onProviderEnabled(String str) {}
 
-                        @Override // android.location.LocationListener
-                        public void onProviderDisabled(String str) {
-                        }
+                            @Override
+                            public void onProviderDisabled(String str) {}
 
-                        @Override // android.location.LocationListener
-                        public void onStatusChanged(String str, int i, Bundle bundle) {
-                        }
-                    }};
-                    runnableArr[0] = () -> WeatherRepository.lambda$0(zArr, locationManager, locationListenerArr, locationArr, applicationContext, sharedPreferences);
-                    Runnable runnable = new Runnable() { // from class: kr.weathermood.app.WeatherRepository$$ExternalSyntheticLambda1
-                        @Override // java.lang.Runnable
-                        public final void run() {
-                            WeatherRepository.lambda$1(zArr, locationManager, locationListenerArr, runnableArr);
+                            @Override
+                            public void onStatusChanged(String str, int i, Bundle bundle) {}
                         }
                     };
+                    runnableArr[0] =
+                            () ->
+                                    WeatherRepository.lambda$0(
+                                            zArr,
+                                            locationManager,
+                                            locationListenerArr,
+                                            locationArr,
+                                            applicationContext,
+                                            sharedPreferences);
+                    Runnable runnable =
+                            new Runnable() {
+                                @Override
+                                public final void run() {
+                                    WeatherRepository.lambda$1(
+                                            zArr,
+                                            locationManager,
+                                            locationListenerArr,
+                                            runnableArr);
+                                }
+                            };
                     if (z4) {
                         foregroundCancel = runnable;
                     } else {
@@ -171,10 +215,16 @@ final class WeatherRepository {
                     }
                     try {
                         z2 = false;
-                        for (String str : z5 ? new String[]{"network", "gps"} : new String[]{"network"}) {
+                        for (String str :
+                                z5 ? new String[] {"network", "gps"} : new String[] {"network"}) {
                             try {
                                 if (locationManager.isProviderEnabled(str)) {
-                                    locationManager.requestLocationUpdates(str, 1000L, 0.0f, locationListenerArr[0], Looper.getMainLooper());
+                                    locationManager.requestLocationUpdates(
+                                            str,
+                                            1000L,
+                                            0.0f,
+                                            locationListenerArr[0],
+                                            Looper.getMainLooper());
                                     z2 = true;
                                 }
                             } catch (IllegalArgumentException e2) {
@@ -200,7 +250,13 @@ final class WeatherRepository {
         }
     }
 
-    static /* synthetic */ void lambda$0(boolean[] zArr, LocationManager locationManager, LocationListener[] locationListenerArr, Location[] locationArr, Context context, SharedPreferences sharedPreferences) {
+    static void lambda$0(
+            boolean[] zArr,
+            LocationManager locationManager,
+            LocationListener[] locationListenerArr,
+            Location[] locationArr,
+            Context context,
+            SharedPreferences sharedPreferences) {
         if (zArr[0]) {
             return;
         }
@@ -209,14 +265,22 @@ final class WeatherRepository {
         if (locationArr[0] != null) {
             fetchLocation(context, locationArr[0], "마지막 확인 위치 · 새 GPS 위치를 받지 못했습니다");
         } else if (sharedPreferences.contains("lat")) {
-            fetch(context, sharedPreferences.getFloat("lat", 0.0f), sharedPreferences.getFloat("lon", 0.0f), "저장된 위치 · 위치 신호를 확인해 주세요");
+            fetch(
+                    context,
+                    sharedPreferences.getFloat("lat", 0.0f),
+                    sharedPreferences.getFloat("lon", 0.0f),
+                    "저장된 위치 · 위치 신호를 확인해 주세요");
         } else {
             status(context, "위치를 찾지 못했어요. 휴대폰 위치 기능을 켜고 다시 연결해 주세요.");
             busy.set(false);
         }
     }
 
-    static /* synthetic */ void lambda$1(boolean[] zArr, LocationManager locationManager, LocationListener[] locationListenerArr, Runnable[] runnableArr) {
+    static void lambda$1(
+            boolean[] zArr,
+            LocationManager locationManager,
+            LocationListener[] locationListenerArr,
+            Runnable[] runnableArr) {
         if (zArr[0]) {
             return;
         }
@@ -226,17 +290,27 @@ final class WeatherRepository {
         busy.set(false);
     }
 
-    static JSONArray request(String str, String str2, ZonedDateTime zonedDateTime, int[] iArr) throws Exception {
+    static JSONArray request(String str, String str2, ZonedDateTime zonedDateTime, int[] iArr)
+            throws Exception {
         String str3 = "";
-        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL(KmaRequest.endpoint(str, "", str2, zonedDateTime, iArr)).openConnection();
+        HttpURLConnection httpURLConnection =
+                (HttpURLConnection)
+                        new URL(KmaRequest.endpoint(str, "", str2, zonedDateTime, iArr))
+                                .openConnection();
         try {
             httpURLConnection.setConnectTimeout(12000);
             httpURLConnection.setReadTimeout(12000);
             httpURLConnection.setInstanceFollowRedirects(false);
             int responseCode = httpURLConnection.getResponseCode();
-            InputStream stream = responseCode >= 400 ? httpURLConnection.getErrorStream() : (responseCode < 200 || responseCode >= 300) ? null : httpURLConnection.getInputStream();
+            InputStream stream =
+                    responseCode >= 400
+                            ? httpURLConnection.getErrorStream()
+                            : (responseCode < 200 || responseCode >= 300)
+                                    ? null
+                                    : httpURLConnection.getInputStream();
             if (stream != null) {
-                try (InputStream errorStream = stream; ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
+                try (InputStream errorStream = stream;
+                        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
                     byte[] bArr = new byte[8192];
                     while (true) {
                         int read = errorStream.read(bArr);
@@ -258,7 +332,15 @@ final class WeatherRepository {
     }
 
     public static void fetchLocation(Context context, Location location, String str) {
-        Settings.get(context).edit().putLong("locationAt", location.getTime()).putFloat("locationAccuracy", location.hasAccuracy() ? location.getAccuracy() : -1.0f).putString("locationProvider", location.getProvider() == null ? "위치" : location.getProvider()).apply();
+        Settings.get(context)
+                .edit()
+                .putLong("locationAt", location.getTime())
+                .putFloat(
+                        "locationAccuracy", location.hasAccuracy() ? location.getAccuracy() : -1.0f)
+                .putString(
+                        "locationProvider",
+                        location.getProvider() == null ? "위치" : location.getProvider())
+                .apply();
         fetch(context, location.getLatitude(), location.getLongitude(), str);
     }
 
@@ -266,16 +348,24 @@ final class WeatherRepository {
         final double round = Math.round(d * 10000.0d) / 10000.0d;
         final double round2 = Math.round(d2 * 10000.0d) / 10000.0d;
         int[] grid = KmaLogic.grid(round, round2);
-        Settings.get(context).edit().putFloat("queryLat", (float) round).putFloat("queryLon", (float) round2).putInt("queryNx", grid[0]).putInt("queryNy", grid[1]).putString("locationNote", str).apply();
-        worker.execute(new Runnable() { // from class: kr.weathermood.app.WeatherRepository$$ExternalSyntheticLambda2
-            @Override // java.lang.Runnable
-            public final void run() {
-                WeatherRepository.lambda$2(context, round, round2, str);
-            }
-        });
+        Settings.get(context)
+                .edit()
+                .putFloat("queryLat", (float) round)
+                .putFloat("queryLon", (float) round2)
+                .putInt("queryNx", grid[0])
+                .putInt("queryNy", grid[1])
+                .putString("locationNote", str)
+                .apply();
+        worker.execute(
+                new Runnable() {
+                    @Override
+                    public final void run() {
+                        WeatherRepository.lambda$2(context, round, round2, str);
+                    }
+                });
     }
 
-    static /* synthetic */ void lambda$2(Context context, double d, double d2, String str) {
+    static void lambda$2(Context context, double d, double d2, String str) {
         SharedPreferences prefs = Settings.get(context);
         try {
             if (d < 32.0d || d > 39.5d || d2 < 123.0d || d2 > 133.0d) {
@@ -289,7 +379,8 @@ final class WeatherRepository {
             try {
                 observations = request(key, "getUltraSrtNcst", base, grid);
             } catch (IOException e) {
-                if (!(e instanceof KmaRequest.Failure) || !"03".equals(((KmaRequest.Failure) e).code)) {
+                if (!(e instanceof KmaRequest.Failure)
+                        || !"03".equals(((KmaRequest.Failure) e).code)) {
                     throw e;
                 }
                 base = base.minusHours(1L);
@@ -298,9 +389,12 @@ final class WeatherRepository {
             HashMap<String, Double> observed = new HashMap<>();
             for (int i = 0; i < observations.length(); i++) {
                 JSONObject item = observations.getJSONObject(i);
-                observed.put(item.getString("category"), Double.valueOf(item.getDouble("obsrValue")));
+                observed.put(
+                        item.getString("category"), Double.valueOf(item.getDouble("obsrValue")));
             }
-            if (!observed.containsKey("T1H") || !observed.containsKey("PTY") || !observed.containsKey("WSD")) {
+            if (!observed.containsKey("T1H")
+                    || !observed.containsKey("PTY")
+                    || !observed.containsKey("WSD")) {
                 throw new IOException("기상청 실황 자료가 불완전합니다");
             }
             // Forecast mode is always on since 0.70.0.
@@ -316,17 +410,21 @@ final class WeatherRepository {
                 try {
                     items = request(key, "getUltraSrtFcst", forecastBaseTime, grid);
                 } catch (IOException e) {
-                    if (!(e instanceof KmaRequest.Failure) || !"03".equals(((KmaRequest.Failure) e).code)) {
+                    if (!(e instanceof KmaRequest.Failure)
+                            || !"03".equals(((KmaRequest.Failure) e).code)) {
                         throw e;
                     }
                     items = request(key, "getUltraSrtFcst", forecastBaseTime.minusHours(1L), grid);
                 }
-                String nowStamp = KmaLogic.date(now.atZone(KmaLogic.KST)) + KmaLogic.time(now.atZone(KmaLogic.KST));
+                String nowStamp =
+                        KmaLogic.date(now.atZone(KmaLogic.KST))
+                                + KmaLogic.time(now.atZone(KmaLogic.KST));
                 String target = "";
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
                     String stamp = item.getString("fcstDate") + item.getString("fcstTime");
-                    if (stamp.compareTo(nowStamp) >= 0 && (target.isEmpty() || stamp.compareTo(target) < 0)) {
+                    if (stamp.compareTo(nowStamp) >= 0
+                            && (target.isEmpty() || stamp.compareTo(target) < 0)) {
                         target = stamp;
                     }
                 }
@@ -334,7 +432,10 @@ final class WeatherRepository {
                     JSONObject item = items.getJSONObject(i);
                     if ((item.getString("fcstDate") + item.getString("fcstTime")).equals(target)) {
                         try {
-                            forecast.put(item.getString("category"), Double.valueOf(Double.parseDouble(item.getString("fcstValue"))));
+                            forecast.put(
+                                    item.getString("category"),
+                                    Double.valueOf(
+                                            Double.parseDouble(item.getString("fcstValue"))));
                         } catch (NumberFormatException e) {
                             // Skip values that are not numbers.
                         }
@@ -343,7 +444,10 @@ final class WeatherRepository {
                 forecastValid = KmaLogic.validWeather(forecast, true);
                 forecastError = forecastValid ? "" : "현재 이후의 예보 항목이 충분하지 않습니다";
                 if (forecastValid) {
-                    forecastBase = items.getJSONObject(0).getString("baseDate") + " " + items.getJSONObject(0).getString("baseTime");
+                    forecastBase =
+                            items.getJSONObject(0).getString("baseDate")
+                                    + " "
+                                    + items.getJSONObject(0).getString("baseTime");
                     forecastTime = target;
                 }
             } catch (Exception e) {
@@ -356,11 +460,16 @@ final class WeatherRepository {
             HashMap<String, Double> values = useForecast ? forecast : observed;
             int pty = values.getOrDefault("PTY", Double.valueOf(0.0d)).intValue();
             int sky = forecast.getOrDefault("SKY", Double.valueOf(1.0d)).intValue();
-            int lightning = useForecast ? forecast.getOrDefault("LGT", Double.valueOf(0.0d)).intValue() : 0;
+            int lightning =
+                    useForecast ? forecast.getOrDefault("LGT", Double.valueOf(0.0d)).intValue() : 0;
             int hour = now.atZone(KmaLogic.KST).getHour();
-            String sourceLabel = useForecast
-                    ? "초단기예보 " + forecastTime.substring(8, 10) + ":" + forecastTime.substring(10)
-                    : "초단기실황 " + KmaLogic.time(base).substring(0, 2) + ":00";
+            String sourceLabel =
+                    useForecast
+                            ? "초단기예보 "
+                                    + forecastTime.substring(8, 10)
+                                    + ":"
+                                    + forecastTime.substring(10)
+                            : "초단기실황 " + KmaLogic.time(base).substring(0, 2) + ":00";
             StringBuilder status = new StringBuilder("기상청 연결됨");
             if (forecastValid) {
                 status.append(" · 초단기예보 적용 · 예보 시각 ");
@@ -382,7 +491,9 @@ final class WeatherRepository {
                     .putFloat("observedTemp", observed.get("T1H").floatValue())
                     .putLong("observedAt", base.toInstant().toEpochMilli())
                     .putFloat("wind", values.getOrDefault("WSD", observed.get("WSD")).floatValue())
-                    .putFloat("windDirection", values.getOrDefault("VEC", Double.valueOf(0.0d)).floatValue())
+                    .putFloat(
+                            "windDirection",
+                            values.getOrDefault("VEC", Double.valueOf(0.0d)).floatValue())
                     .putBoolean("day", hour >= 6 && hour < 19)
                     .putLong("weatherAt", System.currentTimeMillis())
                     .putString("weatherError", forecastValid ? "" : forecastError)
@@ -396,7 +507,9 @@ final class WeatherRepository {
         } catch (Exception e) {
             String message = e instanceof IOException ? e.getMessage() : "인터넷 연결 또는 응답 자료를 확인해 주세요";
             prefs.edit().putString("weatherError", message).apply();
-            status(context, "연결 실패 · " + message + (prefs.contains("weatherAt") ? " · 마지막 자료 유지" : ""));
+            status(
+                    context,
+                    "연결 실패 · " + message + (prefs.contains("weatherAt") ? " · 마지막 자료 유지" : ""));
         } finally {
             busy.set(false);
         }

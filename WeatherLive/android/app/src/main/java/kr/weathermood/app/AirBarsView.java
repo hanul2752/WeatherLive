@@ -5,8 +5,10 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
-import java.util.Locale;
+
 import org.json.JSONObject;
+
+import java.util.Locale;
 
 /** Six pollutant rows: name, value with grade, and a bar split at the grade thresholds (환경부 기준). */
 final class AirBarsView extends View {
@@ -28,12 +30,12 @@ final class AirBarsView extends View {
     }
 
     static final Item[] ITEMS = {
-        new Item("미세먼지 PM10", "pm10Value", new double[]{30, 80, 150}, "%.0f"),
-        new Item("초미세먼지 PM2.5", "pm25Value", new double[]{15, 35, 75}, "%.0f"),
-        new Item("오존 O3", "o3Value", new double[]{0.030, 0.090, 0.150}, "%.3f"),
-        new Item("이산화질소 NO2", "no2Value", new double[]{0.030, 0.060, 0.200}, "%.3f"),
-        new Item("일산화탄소 CO", "coValue", new double[]{2.0, 9.0, 15.0}, "%.1f"),
-        new Item("아황산가스 SO2", "so2Value", new double[]{0.020, 0.050, 0.150}, "%.3f"),
+        new Item("미세먼지 PM10", "pm10Value", new double[] {30, 80, 150}, "%.0f"),
+        new Item("초미세먼지 PM2.5", "pm25Value", new double[] {15, 35, 75}, "%.0f"),
+        new Item("오존 O3", "o3Value", new double[] {0.030, 0.090, 0.150}, "%.3f"),
+        new Item("이산화질소 NO2", "no2Value", new double[] {0.030, 0.060, 0.200}, "%.3f"),
+        new Item("일산화탄소 CO", "coValue", new double[] {2.0, 9.0, 15.0}, "%.1f"),
+        new Item("아황산가스 SO2", "so2Value", new double[] {0.020, 0.050, 0.150}, "%.3f"),
     };
 
     private static final float ROW = 66;
@@ -81,7 +83,10 @@ final class AirBarsView extends View {
     protected void onMeasure(int widthSpec, int heightSpec) {
         // Rows spread out over a taller card so the page is filled.
         int min = Math.round(ITEMS.length * ROW * d);
-        int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY ? Math.max(min, MeasureSpec.getSize(heightSpec)) : min;
+        int h =
+                MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY
+                        ? Math.max(min, MeasureSpec.getSize(heightSpec))
+                        : min;
         setMeasuredDimension(MeasureSpec.getSize(widthSpec), Math.min(h, Math.round(min * 1.6f)));
     }
 
@@ -101,12 +106,14 @@ final class AirBarsView extends View {
             text.setTextAlign(Paint.Align.LEFT);
             canvas.drawText(item.name, pad, top + 22 * d, text);
             text.setTextAlign(Paint.Align.RIGHT);
-            String label = g < 0 ? "-" : GRADES[g] + " " + String.format(Locale.KOREA, item.format, v);
+            String label =
+                    g < 0 ? "-" : GRADES[g] + " " + String.format(Locale.KOREA, item.format, v);
             text.setColor(g < 0 ? HourlyChartView.MUTED : HourlyChartView.TEXT);
             canvas.drawText(label, w - pad, top + 22 * d, text);
             if (g >= 0) {
                 bar.setColor(COLORS[g]);
-                canvas.drawCircle(w - pad - text.measureText(label) - 9 * d, top + 17 * d, 5 * d, bar);
+                canvas.drawCircle(
+                        w - pad - text.measureText(label) - 9 * d, top + 17 * d, 5 * d, bar);
             }
             // Four segments, each a quarter of the width, value placed inside its grade segment.
             float x0 = pad;
@@ -132,7 +139,11 @@ final class AirBarsView extends View {
             text.setColor(HourlyChartView.MUTED);
             text.setTextAlign(Paint.Align.CENTER);
             for (int s = 0; s < 3; s++) {
-                canvas.drawText(String.format(Locale.KOREA, item.format, item.limits[s]), x0 + (s + 1) * span, by + 22 * d, text);
+                canvas.drawText(
+                        String.format(Locale.KOREA, item.format, item.limits[s]),
+                        x0 + (s + 1) * span,
+                        by + 22 * d,
+                        text);
             }
         }
     }

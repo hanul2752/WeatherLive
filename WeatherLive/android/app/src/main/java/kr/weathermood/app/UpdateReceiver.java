@@ -9,7 +9,8 @@ import android.content.pm.PackageInstaller;
 public final class UpdateReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        int status =
+                intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) {
@@ -17,8 +18,11 @@ public final class UpdateReceiver extends BroadcastReceiver {
                 try {
                     context.startActivity(confirm);
                 } catch (RuntimeException e) {
-                    Settings.get(context).edit().putString("updateError", "설치 화면을 열지 못했습니다. 앱을 연 상태에서 다시 눌러 주세요")
-                            .remove("updateProgress").apply();
+                    Settings.get(context)
+                            .edit()
+                            .putString("updateError", "설치 화면을 열지 못했습니다. 앱을 연 상태에서 다시 눌러 주세요")
+                            .remove("updateProgress")
+                            .apply();
                 }
             }
             return;
@@ -28,10 +32,17 @@ public final class UpdateReceiver extends BroadcastReceiver {
             return;
         }
         String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-        String text = status == PackageInstaller.STATUS_FAILURE_ABORTED ? "설치를 취소했습니다"
-                : status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
-                ? "설치할 수 없는 파일입니다 (서명 또는 버전 불일치)"
-                : "설치에 실패했습니다" + (message == null ? "" : " · " + message);
-        Settings.get(context).edit().putString("updateError", text).remove("updateProgress").apply();
+        String text =
+                status == PackageInstaller.STATUS_FAILURE_ABORTED
+                        ? "설치를 취소했습니다"
+                        : status == PackageInstaller.STATUS_FAILURE_CONFLICT
+                                        || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
+                                ? "설치할 수 없는 파일입니다 (서명 또는 버전 불일치)"
+                                : "설치에 실패했습니다" + (message == null ? "" : " · " + message);
+        Settings.get(context)
+                .edit()
+                .putString("updateError", text)
+                .remove("updateProgress")
+                .apply();
     }
 }

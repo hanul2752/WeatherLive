@@ -10,11 +10,13 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Morning umbrella alert: the first time the screen shows the wallpaper in the
@@ -26,8 +28,7 @@ final class UmbrellaAlert {
     static final String CHANNEL = "umbrella";
     static final int[] THRESHOLDS = {30, 40, 50, 60};
 
-    private UmbrellaAlert() {
-    }
+    private UmbrellaAlert() {}
 
     static boolean enabled(SharedPreferences prefs) {
         return prefs.getBoolean("umbrellaOn", true);
@@ -116,25 +117,35 @@ final class UmbrellaAlert {
     }
 
     private static void show(Context app, String text) {
-        if (Build.VERSION.SDK_INT >= 33 && app.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 33
+                && app.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
             return;
         }
         NotificationManager nm = app.getSystemService(NotificationManager.class);
         if (nm == null) {
             return;
         }
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "아침 우산 알림", NotificationManager.IMPORTANCE_DEFAULT));
-        PendingIntent open = PendingIntent.getActivity(app, 31, new Intent(app, ForecastActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        nm.createNotificationChannel(
+                new NotificationChannel(
+                        CHANNEL, "아침 우산 알림", NotificationManager.IMPORTANCE_DEFAULT));
+        PendingIntent open =
+                PendingIntent.getActivity(
+                        app,
+                        31,
+                        new Intent(app, ForecastActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String place = PlaceName.cached(Settings.get(app));
-        Notification n = new Notification.Builder(app, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(place.isEmpty() ? "오늘 날씨" : place + " · 오늘 날씨")
-                .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .build();
+        Notification n =
+                new Notification.Builder(app, CHANNEL)
+                        .setSmallIcon(R.drawable.ic_notify)
+                        .setContentTitle(place.isEmpty() ? "오늘 날씨" : place + " · 오늘 날씨")
+                        .setContentText(text)
+                        .setStyle(new Notification.BigTextStyle().bigText(text))
+                        .setContentIntent(open)
+                        .setAutoCancel(true)
+                        .build();
         nm.notify(31, n);
     }
 
@@ -150,8 +161,13 @@ final class UmbrellaAlert {
         if (!next.isAfter(n)) {
             next = next.plusDays(1);
         }
-        PendingIntent pi = PendingIntent.getBroadcast(app, 32, new Intent(app, UmbrellaReceiver.class).setAction(UmbrellaReceiver.ACTION_PREFETCH),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi =
+                PendingIntent.getBroadcast(
+                        app,
+                        32,
+                        new Intent(app, UmbrellaReceiver.class)
+                                .setAction(UmbrellaReceiver.ACTION_PREFETCH),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), pi);
     }
 }

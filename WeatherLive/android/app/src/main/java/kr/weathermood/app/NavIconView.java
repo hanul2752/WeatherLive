@@ -9,7 +9,15 @@ import android.view.View;
 
 /** Line icons of the bottom menu and the top bar, drawn on a 24-unit grid. */
 final class NavIconView extends View {
-    static final int TODAY = 0, WEEK = 1, MAP = 2, AIR = 3, MEDIA = 4, MENU = 5, PLUS = 6, PIN = 7, REFRESH = 8;
+    static final int TODAY = 0,
+            WEEK = 1,
+            MAP = 2,
+            AIR = 3,
+            MEDIA = 4,
+            MENU = 5,
+            PLUS = 6,
+            PIN = 7,
+            REFRESH = 8;
     private final int kind;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();

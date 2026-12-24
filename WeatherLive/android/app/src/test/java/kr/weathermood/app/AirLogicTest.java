@@ -3,10 +3,11 @@ package kr.weathermood.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.time.ZonedDateTime;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
+
+import java.time.ZonedDateTime;
 
 public class AirLogicTest {
     @Test
@@ -49,19 +50,38 @@ public class AirLogicTest {
 
     @Test
     public void uvUrlUsesV5() throws Exception {
-        String url = AirRepository.uvUrl("abcDEF123==", "4300000000", ZonedDateTime.of(2026, 11, 30, 6, 0, 0, 0, KmaLogic.KST));
-        assertTrue(url, url.startsWith("https://apis.data.go.kr/1360000/LivingWthrIdxServiceV5/getUVIdxV5?"));
+        String url =
+                AirRepository.uvUrl(
+                        "abcDEF123==",
+                        "4300000000",
+                        ZonedDateTime.of(2026, 11, 30, 6, 0, 0, 0, KmaLogic.KST));
+        assertTrue(
+                url,
+                url.startsWith(
+                        "https://apis.data.go.kr/1360000/LivingWthrIdxServiceV5/getUVIdxV5?"));
         assertTrue(url, url.contains("areaNo=4300000000") && url.contains("time=2026113006"));
     }
 
     @Test
     public void airKoreaItemsAsArray() throws Exception {
         JSONObject item = new JSONObject().put("stationName", "복대동").put("tm", 1.2);
-        String body = new JSONObject().put("response", new JSONObject()
-                .put("header", new JSONObject().put("resultCode", "00"))
-                .put("body", new JSONObject().put("items", new JSONArray().put(item)).put("totalCount", 1))).toString();
-        assertEquals("복대동", AirRepository.items(body, 200, "측정소").getJSONObject(0).getString("stationName"));
-        String bad = "{\"OpenAPI_ServiceResponse\":{\"cmmMsgHeader\":{\"errMsg\":\"SERVICE_KEY_IS_NOT_REGISTERED_ERROR\",\"returnReasonCode\":\"30\"}}}";
+        String body =
+                new JSONObject()
+                        .put(
+                                "response",
+                                new JSONObject()
+                                        .put("header", new JSONObject().put("resultCode", "00"))
+                                        .put(
+                                                "body",
+                                                new JSONObject()
+                                                        .put("items", new JSONArray().put(item))
+                                                        .put("totalCount", 1)))
+                        .toString();
+        assertEquals(
+                "복대동",
+                AirRepository.items(body, 200, "측정소").getJSONObject(0).getString("stationName"));
+        String bad =
+                "{\"OpenAPI_ServiceResponse\":{\"cmmMsgHeader\":{\"errMsg\":\"SERVICE_KEY_IS_NOT_REGISTERED_ERROR\",\"returnReasonCode\":\"30\"}}}";
         try {
             AirRepository.items(bad, 403, "미세먼지");
             org.junit.Assert.fail();
@@ -73,7 +93,8 @@ public class AirLogicTest {
 
     @Test
     public void tmMatchesReferenceProjection() {
-        // Reference values from PROJ: +proj=tmerc +lat_0=38 +lon_0=127 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +towgs84=-146.43,507.89,681.46
+        // Reference values from PROJ: +proj=tmerc +lat_0=38 +lon_0=127 +k=1 +x_0=200000 +y_0=500000
+        // +ellps=bessel +towgs84=-146.43,507.89,681.46
         double[] p = AirRepository.Tm.fromWgs84(36.627, 127.436);
         assertEquals(239187.2, p[0], 1.0);
         assertEquals(347408.5, p[1], 1.0);

@@ -12,6 +12,7 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+
 import java.io.InputStream;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -37,18 +38,22 @@ final class ClipPlayer {
         void source(Bitmap sheet, int tile, Rect out);
     }
 
-    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "WeatherLive clip");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService LOADER =
+            Executors.newSingleThreadExecutor(
+                    r -> {
+                        Thread t = new Thread(r, "WeatherLive clip");
+                        t.setDaemon(true);
+                        return t;
+                    });
 
     private final String pattern;
     private final int sheets;
     private final int tiles;
     private final float fps;
+
     /** Sheet the loop returns to; the sheet before it is the blend partner of the last sheet. */
     private final int loopSheet;
+
     private final Layout layout;
     private final int width;
     private final int height;
@@ -59,8 +64,14 @@ final class ClipPlayer {
     private final Paint litMask = new Paint();
     private final Paint screen = new Paint();
     private final android.graphics.Matrix litMatrix = new android.graphics.Matrix();
-    private static final Shader LIT_MASK = new android.graphics.RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFFFFFFF, 0xC0FFFFFF, 0x50FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.3f, 0.65f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader LIT_MASK =
+            new android.graphics.RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFFFFFFFF, 0xC0FFFFFF, 0x50FFFFFF, 0x00FFFFFF},
+                    new float[] {0f, 0.3f, 0.65f, 1f},
+                    Shader.TileMode.CLAMP);
     private Sheet partner;
     private volatile Sheet ready;
     private volatile boolean loading;
@@ -90,7 +101,15 @@ final class ClipPlayer {
         }
     }
 
-    ClipPlayer(String pattern, int sheets, int tiles, float fps, int loopSheet, int width, int height, Layout layout) {
+    ClipPlayer(
+            String pattern,
+            int sheets,
+            int tiles,
+            float fps,
+            int loopSheet,
+            int width,
+            int height,
+            Layout layout) {
         this.pattern = pattern;
         this.sheets = sheets;
         this.tiles = tiles;
@@ -100,11 +119,14 @@ final class ClipPlayer {
         this.height = height;
         this.layout = layout;
         // Trim the light fringe left around cut-out clouds: alpha' = 1.3 a - 0.3.
-        paint.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                1f, 0f, 0f, 0f, 0f,
-                0f, 1f, 0f, 0f, 0f,
-                0f, 0f, 1f, 0f, 0f,
-                0f, 0f, 0f, 1.3f, -76f}));
+        paint.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            1f, 0f, 0f, 0f, 0f,
+                            0f, 1f, 0f, 0f, 0f,
+                            0f, 0f, 1f, 0f, 0f,
+                            0f, 0f, 0f, 1.3f, -76f
+                        }));
         fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         // Light from inside: brightness of the cloud -> lavender-white light, strong contrast.
         float[] lm = new float[20];
@@ -124,18 +146,24 @@ final class ClipPlayer {
         litMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         screen.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         // Occluder: alpha from darkness (dark cloud -> opaque, sky gaps -> clear).
-        occluder.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                0f, 0f, 0f, 0f, 0f,
-                0f, 0f, 0f, 0f, 0f,
-                0f, 0f, 0f, 0f, 0f,
-                -1.09f, -2.15f, -0.4f, 0f, 408f}));
+        occluder.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            -1.09f, -2.15f, -0.4f, 0f, 408f
+                        }));
         cutOut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         // Front cloud: brightness 40 or less -> fully solid, 90 or more -> clear.
-        frontCloud.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                0f, 0f, 0f, 0f, 0f,
-                0f, 0f, 0f, 0f, 0f,
-                0f, 0f, 0f, 0f, 0f,
-                -1.53f, -3.01f, -0.56f, 0f, 459f}));
+        frontCloud.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            -1.53f, -3.01f, -0.56f, 0f, 459f
+                        }));
         frontCut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         cutOut.setAlpha(205); // a little light still comes through thick cloud
     }
@@ -149,11 +177,14 @@ final class ClipPlayer {
         raggedBase = on;
         if (on && keepDark.getColorFilter() == null) {
             // brightness 70 or less kept, 130 or more removed.
-            keepDark.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                    0f, 0f, 0f, 0f, 0f,
-                    0f, 0f, 0f, 0f, 0f,
-                    0f, 0f, 0f, 0f, 0f,
-                    -1.275f, -2.51f, -0.47f, 0f, 552f}));
+            keepDark.setColorFilter(
+                    new ColorMatrixColorFilter(
+                            new float[] {
+                                0f, 0f, 0f, 0f, 0f,
+                                0f, 0f, 0f, 0f, 0f,
+                                0f, 0f, 0f, 0f, 0f,
+                                -1.275f, -2.51f, -0.47f, 0f, 552f
+                            }));
             keepDark.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         }
     }
@@ -164,11 +195,12 @@ final class ClipPlayer {
             return;
         }
         tone = k;
-        paint.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                k, 0f, 0f, 0f, 0f,
-                0f, k, 0f, 0f, 0f,
-                0f, 0f, k * 1.02f, 0f, 0f,
-                0f, 0f, 0f, 1.3f, -76f}));
+        paint.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            k, 0f, 0f, 0f, 0f, 0f, k, 0f, 0f, 0f, 0f, 0f, k * 1.02f, 0f, 0f, 0f, 0f,
+                            0f, 1.3f, -76f
+                        }));
     }
 
     /**
@@ -177,7 +209,15 @@ final class ClipPlayer {
      * is brighter, so its shape shows) and added onto the scene, fading out
      * over an irregular ellipse of radii rx, ry.
      */
-    void drawLit(Canvas canvas, RectF dest, Rect crop, float x, float y, float rx, float ry, float alpha) {
+    void drawLit(
+            Canvas canvas,
+            RectF dest,
+            Rect crop,
+            float x,
+            float y,
+            float rx,
+            float ry,
+            float alpha) {
         Sheet s = current;
         if (s == null || alpha <= 0.003f) {
             return;
@@ -193,12 +233,19 @@ final class ClipPlayer {
         // light's soft ellipse, brightened into light and screened on.
         if (litShaderFor != s.bitmap) {
             litShaderFor = s.bitmap;
-            litBitmap = new android.graphics.BitmapShader(s.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            litCompose = new android.graphics.ComposeShader(litBitmap, LIT_MASK, PorterDuff.Mode.DST_IN);
+            litBitmap =
+                    new android.graphics.BitmapShader(
+                            s.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            litCompose =
+                    new android.graphics.ComposeShader(litBitmap, LIT_MASK, PorterDuff.Mode.DST_IN);
         }
         layout.source(s.bitmap, shownTile, src);
         if (crop != null) {
-            src.set(src.left + crop.left, src.top + crop.top, src.left + crop.right, src.top + crop.bottom);
+            src.set(
+                    src.left + crop.left,
+                    src.top + crop.top,
+                    src.left + crop.right,
+                    src.top + crop.bottom);
         }
         litSrc.set(src);
         litBitmapMatrix.setRectToRect(litSrc, dest, android.graphics.Matrix.ScaleToFit.FILL);
@@ -221,11 +268,15 @@ final class ClipPlayer {
             return;
         }
         if (cutPaint.getXfermode() == null) {
-            if (trim) cutPaint.setColorFilter(new ColorMatrixColorFilter(new float[]{
-                    1f, 0f, 0f, 0f, 0f,
-                    0f, 1f, 0f, 0f, 0f,
-                    0f, 0f, 1f, 0f, 0f,
-                    0f, 0f, 0f, 1.3f, -76f}));
+            if (trim)
+                cutPaint.setColorFilter(
+                        new ColorMatrixColorFilter(
+                                new float[] {
+                                    1f, 0f, 0f, 0f, 0f,
+                                    0f, 1f, 0f, 0f, 0f,
+                                    0f, 0f, 1f, 0f, 0f,
+                                    0f, 0f, 0f, 1.3f, -76f
+                                }));
             cutPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         }
         drawTile(canvas, s.bitmap, shownTile, dest, null, 1f, cutPaint, alpha);
@@ -242,16 +293,30 @@ final class ClipPlayer {
     private final Paint cutOut = new Paint();
     private final Paint fadeIn = new Paint();
     private final android.graphics.Matrix glowMatrix = new android.graphics.Matrix();
-    private static final Shader GLOW = new android.graphics.RadialGradient(0f, 0f, 1f,
-            new int[]{0xFFFFFFFF, 0xF2F4F0FF, 0xA0C8BEF4, 0x408A82D8, 0x008A82D8},
-            new float[]{0f, 0.18f, 0.45f, 0.75f, 1f}, Shader.TileMode.CLAMP);
+    private static final Shader GLOW =
+            new android.graphics.RadialGradient(
+                    0f,
+                    0f,
+                    1f,
+                    new int[] {0xFFFFFFFF, 0xF2F4F0FF, 0xA0C8BEF4, 0x408A82D8, 0x008A82D8},
+                    new float[] {0f, 0.18f, 0.45f, 0.75f, 1f},
+                    Shader.TileMode.CLAMP);
 
     /**
      * Light under and behind the clouds, as when lightning lights the rain and
      * air below the cloud base: a glow around (x, y) that thick, dark cloud in
      * the frame now shown hides, so the cloud's underside stands out against it.
      */
-    void drawGlowBehind(Canvas canvas, RectF dest, Rect crop, float fadePart, float x, float y, float rx, float ry, float alpha) {
+    void drawGlowBehind(
+            Canvas canvas,
+            RectF dest,
+            Rect crop,
+            float fadePart,
+            float x,
+            float y,
+            float rx,
+            float ry,
+            float alpha) {
         Sheet s = current;
         if (alpha <= 0.003f) {
             return;
@@ -269,7 +334,13 @@ final class ClipPlayer {
         canvas.drawRect(l, t, r, b, glowPaint);
         if (s != null) {
             // Cut the glow where the cloud is thick (dark), fading like the clip itself.
-            int cut = canvas.saveLayer(Math.max(l, dest.left), Math.max(t, dest.top), Math.min(r, dest.right), Math.min(b, dest.bottom + 2f), cutOut);
+            int cut =
+                    canvas.saveLayer(
+                            Math.max(l, dest.left),
+                            Math.max(t, dest.top),
+                            Math.min(r, dest.right),
+                            Math.min(b, dest.bottom + 2f),
+                            cutOut);
             drawTile(canvas, s.bitmap, shownTile, dest, crop, 1f, occluder, 1f);
             canvas.drawRect(dest.left - 2f, dest.top - 2f, dest.right + 2f, dest.bottom + 2f, fade);
             canvas.restoreToCount(cut);
@@ -286,13 +357,27 @@ final class ClipPlayer {
      * hides that light completely, so its outline shows sharply against it;
      * thin edges let some light through, so they glow at the rim.
      */
-    void cutByCloud(Canvas canvas, RectF dest, Rect crop, float l, float t, float r, float b, float strength) {
+    void cutByCloud(
+            Canvas canvas,
+            RectF dest,
+            Rect crop,
+            float l,
+            float t,
+            float r,
+            float b,
+            float strength) {
         Sheet s = current;
         if (s == null) {
             return;
         }
         frontCut.setAlpha(Math.max(0, Math.min(255, Math.round(strength * 255f))));
-        int cut = canvas.saveLayer(Math.max(l, dest.left), Math.max(t, dest.top), Math.min(r, dest.right), Math.min(b, dest.bottom + 2f), frontCut);
+        int cut =
+                canvas.saveLayer(
+                        Math.max(l, dest.left),
+                        Math.max(t, dest.top),
+                        Math.min(r, dest.right),
+                        Math.min(b, dest.bottom + 2f),
+                        frontCut);
         drawTile(canvas, s.bitmap, shownTile, dest, crop, 1f, frontCloud, 1f);
         canvas.drawRect(dest.left - 2f, dest.top - 2f, dest.right + 2f, dest.bottom + 2f, fade);
         canvas.restoreToCount(cut);
@@ -335,7 +420,14 @@ final class ClipPlayer {
      * {@code fadePart}. {@code crop} picks the part of the frame shown
      * (null for the whole frame).
      */
-    boolean draw(AssetManager assets, Canvas canvas, float t, RectF dest, float fadePart, Rect crop, float alpha) {
+    boolean draw(
+            AssetManager assets,
+            Canvas canvas,
+            float t,
+            RectF dest,
+            float fadePart,
+            Rect crop,
+            float alpha) {
         if (unavailable) {
             return false;
         }
@@ -344,7 +436,11 @@ final class ClipPlayer {
             if (current == null && arrived.index == 0) {
                 current = arrived;
                 ready = null;
-            } else if (loopSheet > 0 && current != null && current.index == sheets - 1 && arrived.index == loopSheet - 1 && partner == null) {
+            } else if (loopSheet > 0
+                    && current != null
+                    && current.index == sheets - 1
+                    && arrived.index == loopSheet - 1
+                    && partner == null) {
                 partner = arrived;
                 ready = null;
             }
@@ -401,10 +497,20 @@ final class ClipPlayer {
             fadeTop = dest.top;
             fadeBottom = dest.bottom;
             float start = dest.bottom - dest.height() * fadePart;
-            fadeShader = new LinearGradient(0f, start, 0f, dest.bottom, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP);
+            fadeShader =
+                    new LinearGradient(
+                            0f,
+                            start,
+                            0f,
+                            dest.bottom,
+                            0xFF000000,
+                            0x00000000,
+                            Shader.TileMode.CLAMP);
             fade.setShader(fadeShader);
         }
-        int save = canvas.saveLayer(dest.left - 1f, dest.top - 1f, dest.right + 1f, dest.bottom + 1f, null);
+        int save =
+                canvas.saveLayer(
+                        dest.left - 1f, dest.top - 1f, dest.right + 1f, dest.bottom + 1f, null);
         drawTile(canvas, current.bitmap, tile, dest, crop, alpha * (1f - blend));
         if (blend > 0f) {
             drawTile(canvas, partner.bitmap, tile, dest, crop, alpha * blend);
@@ -425,7 +531,11 @@ final class ClipPlayer {
         }
         if (raggedBase) {
             canvas.save();
-            canvas.clipRect(dest.left - 2f, dest.bottom - dest.height() * fadePart * 1.8f, dest.right + 2f, dest.bottom + 2f);
+            canvas.clipRect(
+                    dest.left - 2f,
+                    dest.bottom - dest.height() * fadePart * 1.8f,
+                    dest.right + 2f,
+                    dest.bottom + 2f);
             drawTile(canvas, current.bitmap, tile, dest, crop, 1f, keepDark, 1f);
             canvas.restore();
         }
@@ -435,15 +545,28 @@ final class ClipPlayer {
         return true;
     }
 
-    private void drawTile(Canvas canvas, Bitmap sheet, int tile, RectF dest, Rect crop, float alpha) {
+    private void drawTile(
+            Canvas canvas, Bitmap sheet, int tile, RectF dest, Rect crop, float alpha) {
         drawTile(canvas, sheet, tile, dest, crop, 1f, paint, alpha);
     }
 
-    private void drawTile(Canvas canvas, Bitmap sheet, int tile, RectF dest, Rect crop, float unused, Paint p0, float alpha) {
+    private void drawTile(
+            Canvas canvas,
+            Bitmap sheet,
+            int tile,
+            RectF dest,
+            Rect crop,
+            float unused,
+            Paint p0,
+            float alpha) {
         Paint p = p0;
         layout.source(sheet, tile, src);
         if (crop != null) {
-            src.set(src.left + crop.left, src.top + crop.top, src.left + crop.right, src.top + crop.bottom);
+            src.set(
+                    src.left + crop.left,
+                    src.top + crop.top,
+                    src.left + crop.right,
+                    src.top + crop.bottom);
         }
         p.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255f))));
         canvas.drawBitmap(sheet, src, dest, p);
@@ -457,24 +580,26 @@ final class ClipPlayer {
         if (r != null && r.index == index) {
             return;
         }
-        if ((current != null && current.index == index) || (partner != null && partner.index == index)) {
+        if ((current != null && current.index == index)
+                || (partner != null && partner.index == index)) {
             return;
         }
         loading = true;
-        LOADER.execute(() -> {
-            try (InputStream in = assets.open(String.format(Locale.ROOT, pattern, index))) {
-                Bitmap b = BitmapFactory.decodeStream(in);
-                if (b == null || b.getWidth() != width || b.getHeight() != height) {
-                    unavailable = true;
-                    return;
-                }
-                ready = new Sheet(index, b, measure(b));
-            } catch (Exception e) {
-                unavailable = true;
-            } finally {
-                loading = false;
-            }
-        });
+        LOADER.execute(
+                () -> {
+                    try (InputStream in = assets.open(String.format(Locale.ROOT, pattern, index))) {
+                        Bitmap b = BitmapFactory.decodeStream(in);
+                        if (b == null || b.getWidth() != width || b.getHeight() != height) {
+                            unavailable = true;
+                            return;
+                        }
+                        ready = new Sheet(index, b, measure(b));
+                    } catch (Exception e) {
+                        unavailable = true;
+                    } finally {
+                        loading = false;
+                    }
+                });
     }
 
     /** Average brightness of each frame (sparse samples), for flashes. */
@@ -487,9 +612,17 @@ final class ClipPlayer {
             int n = 0;
             for (int y = 0; y < 12; y++) {
                 for (int x = 0; x < 12; x++) {
-                    int px = b.getPixel(r.left + (x * 2 + 1) * r.width() / 24, r.top + (y * 2 + 1) * r.height() / 24);
+                    int px =
+                            b.getPixel(
+                                    r.left + (x * 2 + 1) * r.width() / 24,
+                                    r.top + (y * 2 + 1) * r.height() / 24);
                     float a = ((px >>> 24) & 255) / 255f;
-                    sum += a * (0.3f * ((px >> 16) & 255) + 0.59f * ((px >> 8) & 255) + 0.11f * (px & 255)) / 255f;
+                    sum +=
+                            a
+                                    * (0.3f * ((px >> 16) & 255)
+                                            + 0.59f * ((px >> 8) & 255)
+                                            + 0.11f * (px & 255))
+                                    / 255f;
                     n++;
                 }
             }

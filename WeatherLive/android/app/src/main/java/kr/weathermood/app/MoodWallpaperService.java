@@ -21,10 +21,9 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
-import java.io.File;
-import kr.weathermood.app.MoodWallpaperService;
 
-/* loaded from: classes.dex */
+import java.io.File;
+
 public class MoodWallpaperService extends WallpaperService {
     static File photoFile(Context context) {
         return new File(context.getFilesDir(), "wallpaper-background.jpg");
@@ -34,7 +33,8 @@ public class MoodWallpaperService extends WallpaperService {
         try {
             WallpaperInfo wallpaperInfo = WallpaperManager.getInstance(context).getWallpaperInfo();
             if (wallpaperInfo != null) {
-                if (new ComponentName(context, (Class<?>) MoodWallpaperService.class).equals(wallpaperInfo.getComponent())) {
+                if (new ComponentName(context, (Class<?>) MoodWallpaperService.class)
+                        .equals(wallpaperInfo.getComponent())) {
                     return true;
                 }
             }
@@ -44,7 +44,8 @@ public class MoodWallpaperService extends WallpaperService {
         }
     }
 
-    static boolean canAnimate(boolean z, boolean z2, boolean z3, boolean z4, boolean z5, boolean z6) {
+    static boolean canAnimate(
+            boolean z, boolean z2, boolean z3, boolean z4, boolean z5, boolean z6) {
         if (z && z2 && z3 && z4) {
             return !z5 || z6;
         }
@@ -64,10 +65,38 @@ public class MoodWallpaperService extends WallpaperService {
         if (bitmap == null || bitmap.isRecycled()) {
             return;
         }
-        float scale = PhotoFraming.scale(bitmap.getWidth(), bitmap.getHeight(), canvas.getWidth(), canvas.getHeight(), f3);
-        float left = PhotoFraming.left(bitmap.getWidth(), bitmap.getHeight(), canvas.getWidth(), canvas.getHeight(), f, f3);
-        float pVar = PhotoFraming.top(bitmap.getWidth(), bitmap.getHeight(), canvas.getWidth(), canvas.getHeight(), f2, f3);
-        canvas.drawBitmap(bitmap, (Rect) null, new RectF(left, pVar, (bitmap.getWidth() * scale) + left, (bitmap.getHeight() * scale) + pVar), new Paint(2));
+        float scale =
+                PhotoFraming.scale(
+                        bitmap.getWidth(),
+                        bitmap.getHeight(),
+                        canvas.getWidth(),
+                        canvas.getHeight(),
+                        f3);
+        float left =
+                PhotoFraming.left(
+                        bitmap.getWidth(),
+                        bitmap.getHeight(),
+                        canvas.getWidth(),
+                        canvas.getHeight(),
+                        f,
+                        f3);
+        float pVar =
+                PhotoFraming.top(
+                        bitmap.getWidth(),
+                        bitmap.getHeight(),
+                        canvas.getWidth(),
+                        canvas.getHeight(),
+                        f2,
+                        f3);
+        canvas.drawBitmap(
+                bitmap,
+                (Rect) null,
+                new RectF(
+                        left,
+                        pVar,
+                        (bitmap.getWidth() * scale) + left,
+                        (bitmap.getHeight() * scale) + pVar),
+                new Paint(2));
     }
 
     protected File backgroundFile() {
@@ -99,80 +128,110 @@ public class MoodWallpaperService extends WallpaperService {
             this.power = (PowerManager) MoodWallpaperService.this.getSystemService("power");
             this.canvasRoute = new WallpaperCanvas();
             this.charging = true;
-            this.frame = new Runnable() { // from class: kr.weathermood.app.MoodWallpaperService$MoodEngine$$ExternalSyntheticLambda0
-                @Override // java.lang.Runnable
-                public final void run() {
-                    MoodWallpaperService.MoodEngine.this.draw();
-                }
-            };
-            this.weather = new Runnable() { // from class: kr.weathermood.app.MoodWallpaperService.MoodEngine.1
-                @Override // java.lang.Runnable
-                public void run() {
-                    if (MoodEngine.this.destroyed || !MoodEngine.this.visible || !MoodEngine.this.power.isInteractive() || MoodEngine.this.isPreview() || !MoodEngine.this.prefs.getBoolean("wallpaperEnabled", true)) {
-                        return;
-                    }
-                    if (!WallpaperSessionService.running) {
-                        WeatherRepository.refresh(MoodWallpaperService.this, false);
-                    }
-                    MoodEngine.this.handler.postDelayed(this, PowerPolicy.weatherInterval(MoodEngine.this.prefs.getBoolean("eco", true), MoodEngine.this.power.isPowerSaveMode()));
-                }
-            };
-            this.changes = new SharedPreferences.OnSharedPreferenceChangeListener() { // from class: kr.weathermood.app.MoodWallpaperService$MoodEngine$$ExternalSyntheticLambda1
-                @Override // android.content.SharedPreferences.OnSharedPreferenceChangeListener
-                public final void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String str) {
-                    MoodWallpaperService.MoodEngine.this.m31lambda$1$krweathermoodappMoodWallpaperService$MoodEngine(sharedPreferences, str);
-                }
-            };
-            this.receiver = new BroadcastReceiver() { // from class: kr.weathermood.app.MoodWallpaperService.MoodEngine.2
-                @Override // android.content.BroadcastReceiver
-                public void onReceive(Context context, Intent intent) {
-                    String action = intent.getAction();
-                    if ("android.intent.action.BATTERY_CHANGED".equals(action)) {
-                        int intExtra = intent.getIntExtra("scale", 100);
-                        MoodEngine.this.lowBattery = intExtra > 0 && (intent.getIntExtra("level", 100) * 100) / intExtra <= 15;
-                        MoodEngine.this.charging = intent.getIntExtra("plugged", 0) != 0;
-                    }
-                    if (!MoodEngine.this.isPreview()) {
-                        if ("android.intent.action.SCREEN_OFF".equals(action)) {
-                            Settings.randomScreenOff(MoodEngine.this.prefs);
-                        } else if ("android.intent.action.SCREEN_ON".equals(action) && MoodEngine.this.power.isInteractive()) {
-                            Settings.randomScreenOn(MoodEngine.this.prefs);
+            this.frame =
+                    new Runnable() {
+                        @Override
+                        public final void run() {
+                            MoodWallpaperService.MoodEngine.this.draw();
                         }
-                    }
-                    if ("android.intent.action.SCREEN_OFF".equals(action) || !MoodEngine.this.power.isInteractive()) {
-                        MoodEngine.this.handler.removeCallbacks(MoodEngine.this.frame);
-                        MoodEngine.this.handler.removeCallbacks(MoodEngine.this.weather);
-                        if (MoodEngine.this.renderer != null) {
-                            MoodEngine.this.renderer.pause();
-                            return;
+                    };
+            this.weather =
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (MoodEngine.this.destroyed
+                                    || !MoodEngine.this.visible
+                                    || !MoodEngine.this.power.isInteractive()
+                                    || MoodEngine.this.isPreview()
+                                    || !MoodEngine.this.prefs.getBoolean(
+                                            "wallpaperEnabled", true)) {
+                                return;
+                            }
+                            if (!WallpaperSessionService.running) {
+                                WeatherRepository.refresh(MoodWallpaperService.this, false);
+                            }
+                            MoodEngine.this.handler.postDelayed(
+                                    this,
+                                    PowerPolicy.weatherInterval(
+                                            MoodEngine.this.prefs.getBoolean("eco", true),
+                                            MoodEngine.this.power.isPowerSaveMode()));
                         }
-                        return;
-                    }
-                    MoodEngine.this.requestDraw();
-                    MoodEngine.this.requestWeather();
-                }
-            };
+                    };
+            this.changes =
+                    new SharedPreferences.OnSharedPreferenceChangeListener() {
+                        @Override
+                        public final void onSharedPreferenceChanged(
+                                SharedPreferences sharedPreferences, String str) {
+                            MoodWallpaperService.MoodEngine.this
+                                    .m31lambda$1$krweathermoodappMoodWallpaperService$MoodEngine(
+                                            sharedPreferences, str);
+                        }
+                    };
+            this.receiver =
+                    new BroadcastReceiver() {
+                        @Override
+                        public void onReceive(Context context, Intent intent) {
+                            String action = intent.getAction();
+                            if ("android.intent.action.BATTERY_CHANGED".equals(action)) {
+                                int intExtra = intent.getIntExtra("scale", 100);
+                                MoodEngine.this.lowBattery =
+                                        intExtra > 0
+                                                && (intent.getIntExtra("level", 100) * 100)
+                                                                / intExtra
+                                                        <= 15;
+                                MoodEngine.this.charging = intent.getIntExtra("plugged", 0) != 0;
+                            }
+                            if (!MoodEngine.this.isPreview()) {
+                                if ("android.intent.action.SCREEN_OFF".equals(action)) {
+                                    Settings.randomScreenOff(MoodEngine.this.prefs);
+                                } else if ("android.intent.action.SCREEN_ON".equals(action)
+                                        && MoodEngine.this.power.isInteractive()) {
+                                    Settings.randomScreenOn(MoodEngine.this.prefs);
+                                }
+                            }
+                            if ("android.intent.action.SCREEN_OFF".equals(action)
+                                    || !MoodEngine.this.power.isInteractive()) {
+                                MoodEngine.this.handler.removeCallbacks(MoodEngine.this.frame);
+                                MoodEngine.this.handler.removeCallbacks(MoodEngine.this.weather);
+                                if (MoodEngine.this.renderer != null) {
+                                    MoodEngine.this.renderer.pause();
+                                    return;
+                                }
+                                return;
+                            }
+                            MoodEngine.this.requestDraw();
+                            MoodEngine.this.requestWeather();
+                        }
+                    };
         }
 
         public void requestWeather() {
             this.handler.removeCallbacks(this.weather);
-            if (!this.destroyed && this.visible && this.power.isInteractive() && !isPreview() && this.prefs.getBoolean("wallpaperEnabled", true)) {
+            if (!this.destroyed
+                    && this.visible
+                    && this.power.isInteractive()
+                    && !isPreview()
+                    && this.prefs.getBoolean("wallpaperEnabled", true)) {
                 this.handler.post(this.weather);
             }
         }
 
-        /* renamed from: lambda$1$kr-weathermood-app-MoodWallpaperService$MoodEngine, reason: not valid java name */
-        /* synthetic */ void m31lambda$1$krweathermoodappMoodWallpaperService$MoodEngine(SharedPreferences sharedPreferences, String str) {
+        void m31lambda$1$krweathermoodappMoodWallpaperService$MoodEngine(
+                SharedPreferences sharedPreferences, String str) {
             if ("wallpaperPhotoRevision".equals(str)) {
                 loadPhoto();
             }
             requestDraw();
-            if ("auto".equals(str) || "frostEnabled".equals(str) || "frostThreshold".equals(str) || "wallpaperEnabled".equals(str) || "eco".equals(str)) {
+            if ("auto".equals(str)
+                    || "frostEnabled".equals(str)
+                    || "frostThreshold".equals(str)
+                    || "wallpaperEnabled".equals(str)
+                    || "eco".equals(str)) {
                 requestWeather();
             }
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onCreate(SurfaceHolder surfaceHolder) {
             super.onCreate(surfaceHolder);
             setTouchEventsEnabled(false);
@@ -184,14 +243,21 @@ public class MoodWallpaperService extends WallpaperService {
             intentFilter.addAction("android.intent.action.SCREEN_ON");
             intentFilter.addAction("android.intent.action.BATTERY_CHANGED");
             intentFilter.addAction("android.os.action.POWER_SAVE_MODE_CHANGED");
-            Intent registerReceiver = Build.VERSION.SDK_INT >= 33 ? MoodWallpaperService.this.registerReceiver(this.receiver, intentFilter, 4) : MoodWallpaperService.this.registerReceiver(this.receiver, intentFilter);
+            Intent registerReceiver =
+                    Build.VERSION.SDK_INT >= 33
+                            ? MoodWallpaperService.this.registerReceiver(
+                                    this.receiver, intentFilter, 4)
+                            : MoodWallpaperService.this.registerReceiver(
+                                    this.receiver, intentFilter);
             if (registerReceiver != null) {
                 this.receiver.onReceive(MoodWallpaperService.this, registerReceiver);
             }
         }
 
         private void loadPhoto() {
-            Bitmap decodeFile = BitmapFactory.decodeFile(MoodWallpaperService.this.backgroundFile().getAbsolutePath());
+            Bitmap decodeFile =
+                    BitmapFactory.decodeFile(
+                            MoodWallpaperService.this.backgroundFile().getAbsolutePath());
             Bitmap bitmap = this.photo;
             this.photo = decodeFile;
             if (bitmap != null) {
@@ -206,7 +272,7 @@ public class MoodWallpaperService extends WallpaperService {
             }
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onVisibilityChanged(boolean z) {
             this.visible = z;
             if (z && !isPreview()) {
@@ -232,7 +298,7 @@ public class MoodWallpaperService extends WallpaperService {
             }
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onSurfaceCreated(SurfaceHolder surfaceHolder) {
             super.onSurfaceCreated(surfaceHolder);
             this.canvasRoute.reset();
@@ -240,7 +306,7 @@ public class MoodWallpaperService extends WallpaperService {
             requestDraw();
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onSurfaceChanged(SurfaceHolder surfaceHolder, int i, int i2, int i3) {
             super.onSurfaceChanged(surfaceHolder, i, i2, i3);
             this.surface = true;
@@ -248,7 +314,7 @@ public class MoodWallpaperService extends WallpaperService {
             requestDraw();
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onSurfaceDestroyed(SurfaceHolder surfaceHolder) {
             this.surface = false;
             this.handler.removeCallbacks(this.frame);
@@ -266,21 +332,21 @@ public class MoodWallpaperService extends WallpaperService {
             return this.viewport;
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onSurfaceRedrawNeeded(SurfaceHolder surfaceHolder) {
             super.onSurfaceRedrawNeeded(surfaceHolder);
             foldViewport().surfaceChanged();
             requestDraw();
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onOffsetsChanged(float f, float f2, float f3, float f4, int i, int i2) {
             super.onOffsetsChanged(f, f2, f3, f4, i, i2);
             foldViewport().offsetsChanged(f, f2, i, i2);
             requestDraw();
         }
 
-        @Override // android.service.wallpaper.WallpaperService.Engine
+        @Override
         public void onDestroy() {
             this.destroyed = true;
             this.handler.removeCallbacksAndMessages(null);
@@ -304,14 +370,35 @@ public class MoodWallpaperService extends WallpaperService {
             if (this.destroyed || !this.visible || !this.surface || !this.power.isInteractive()) {
                 return;
             }
-            boolean canAnimate = MoodWallpaperService.canAnimate(this.visible, this.surface, this.power.isInteractive(), this.prefs.getBoolean("wallpaperEnabled", true), this.lowBattery, this.charging);
-            int frameDelay = this.renderer.frameDelay(PowerPolicy.frameDelay(canAnimate, this.power.isInteractive(), false, this.lowBattery, this.charging, this.power.isPowerSaveMode(), this.prefs.getBoolean("eco", true), 50, Settings.amount(this.prefs), Settings.speed(this.prefs)));
+            boolean canAnimate =
+                    MoodWallpaperService.canAnimate(
+                            this.visible,
+                            this.surface,
+                            this.power.isInteractive(),
+                            this.prefs.getBoolean("wallpaperEnabled", true),
+                            this.lowBattery,
+                            this.charging);
+            int frameDelay =
+                    this.renderer.frameDelay(
+                            PowerPolicy.frameDelay(
+                                    canAnimate,
+                                    this.power.isInteractive(),
+                                    false,
+                                    this.lowBattery,
+                                    this.charging,
+                                    this.power.isPowerSaveMode(),
+                                    this.prefs.getBoolean("eco", true),
+                                    50,
+                                    Settings.amount(this.prefs),
+                                    Settings.speed(this.prefs)));
             if (frameDelay == 0) {
                 this.renderer.settle();
             }
-            if ((this.photo == null || this.photo.isRecycled()) && SystemClock.uptimeMillis() - this.photoTriedAt > 5000L
+            if ((this.photo == null || this.photo.isRecycled())
+                    && SystemClock.uptimeMillis() - this.photoTriedAt > 5000L
                     && MoodWallpaperService.this.backgroundFile().exists()) {
-                // The photo can be missing after memory pressure: reload it rather than show a blank frame.
+                // The photo can be missing after memory pressure: reload it rather than show a
+                // blank frame.
                 this.photoTriedAt = SystemClock.uptimeMillis();
                 loadPhoto();
             }
@@ -319,7 +406,16 @@ public class MoodWallpaperService extends WallpaperService {
             try {
                 canvas = this.canvasRoute.lock(getSurfaceHolder());
                 if (canvas != null) {
-                    foldViewport().draw(this, canvas, this.photo, this.renderer, this.prefs.getFloat("photoAnchorX", 0.5f), this.prefs.getFloat("photoAnchorY", 0.5f), this.prefs.getFloat("photoZoom", 1.0f), canAnimate);
+                    foldViewport()
+                            .draw(
+                                    this,
+                                    canvas,
+                                    this.photo,
+                                    this.renderer,
+                                    this.prefs.getFloat("photoAnchorX", 0.5f),
+                                    this.prefs.getFloat("photoAnchorY", 0.5f),
+                                    this.prefs.getFloat("photoZoom", 1.0f),
+                                    canAnimate);
                 }
             } catch (IllegalArgumentException | IllegalStateException e) {
                 // The surface went away while drawing.
@@ -348,7 +444,7 @@ public class MoodWallpaperService extends WallpaperService {
         }
     }
 
-    @Override // android.service.wallpaper.WallpaperService
+    @Override
     public WallpaperService.Engine onCreateEngine() {
         return new MoodEngine();
     }

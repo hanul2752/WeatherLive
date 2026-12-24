@@ -1,11 +1,19 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class PowerPolicy {
-    private PowerPolicy() {
-    }
+    private PowerPolicy() {}
 
-    public static int frameDelay(boolean z, boolean z2, boolean z3, boolean z4, boolean z5, boolean z6, boolean z7, int i, int i2, int i3) {
+    public static int frameDelay(
+            boolean z,
+            boolean z2,
+            boolean z3,
+            boolean z4,
+            boolean z5,
+            boolean z6,
+            boolean z7,
+            int i,
+            int i2,
+            int i3) {
         if (!z || !z2 || z3) {
             return 0;
         }

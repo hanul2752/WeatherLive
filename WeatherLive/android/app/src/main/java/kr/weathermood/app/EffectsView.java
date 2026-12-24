@@ -9,7 +9,6 @@ import android.graphics.Canvas;
 import android.os.PowerManager;
 import android.view.View;
 
-/* loaded from: classes.dex */
 final class EffectsView extends View {
     private boolean active;
     private final SharedPreferences.OnSharedPreferenceChangeListener changes;
@@ -24,10 +23,10 @@ final class EffectsView extends View {
     void setForcedEffect(String effect) {
         renderer.setForced(effect);
     }
+
     private final Runnable tick;
 
-    /* renamed from: lambda$1$kr-weathermood-app-EffectsView, reason: not valid java name */
-    /* synthetic */ void m0lambda$1$krweathermoodappEffectsView(SharedPreferences sharedPreferences, String str) {
+    void m0lambda$1$krweathermoodappEffectsView(SharedPreferences sharedPreferences, String str) {
         if (this.active) {
             invalidate();
         }
@@ -35,18 +34,22 @@ final class EffectsView extends View {
 
     EffectsView(Context context) {
         super(context);
-        this.tick = new Runnable() { // from class: kr.weathermood.app.EffectsView$$ExternalSyntheticLambda0
-            @Override // java.lang.Runnable
-            public final void run() {
-                EffectsView.this.invalidate();
-            }
-        };
-        this.changes = new SharedPreferences.OnSharedPreferenceChangeListener() { // from class: kr.weathermood.app.EffectsView$$ExternalSyntheticLambda1
-            @Override // android.content.SharedPreferences.OnSharedPreferenceChangeListener
-            public final void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String str) {
-                EffectsView.this.m0lambda$1$krweathermoodappEffectsView(sharedPreferences, str);
-            }
-        };
+        this.tick =
+                new Runnable() {
+                    @Override
+                    public final void run() {
+                        EffectsView.this.invalidate();
+                    }
+                };
+        this.changes =
+                new SharedPreferences.OnSharedPreferenceChangeListener() {
+                    @Override
+                    public final void onSharedPreferenceChanged(
+                            SharedPreferences sharedPreferences, String str) {
+                        EffectsView.this.m0lambda$1$krweathermoodappEffectsView(
+                                sharedPreferences, str);
+                    }
+                };
         this.renderer = new MoodRenderer(context);
         this.prefs = Settings.get(context);
         this.power = (PowerManager) context.getSystemService("power");
@@ -56,7 +59,9 @@ final class EffectsView extends View {
         setFocusable(false);
         setImportantForAccessibility(2);
         this.prefs.registerOnSharedPreferenceChangeListener(this.changes);
-        Intent registerReceiver = context.registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
+        Intent registerReceiver =
+                context.registerReceiver(
+                        null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
         if (registerReceiver != null) {
             battery(registerReceiver);
         }
@@ -89,12 +94,28 @@ final class EffectsView extends View {
         this.renderer.close();
     }
 
-    @Override // android.view.View
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         removeCallbacks(this.tick);
-        boolean z = this.active && this.power.isInteractive() && !this.keyguard.isKeyguardLocked() && (!this.lowBattery || this.charging);
-        int frameDelay = this.renderer.frameDelay(PowerPolicy.frameDelay(z, this.power.isInteractive(), this.keyguard.isKeyguardLocked(), this.lowBattery, this.charging, this.power.isPowerSaveMode(), this.prefs.getBoolean("eco", true), 50, Settings.amount(this.prefs), Settings.speed(this.prefs)));
+        boolean z =
+                this.active
+                        && this.power.isInteractive()
+                        && !this.keyguard.isKeyguardLocked()
+                        && (!this.lowBattery || this.charging);
+        int frameDelay =
+                this.renderer.frameDelay(
+                        PowerPolicy.frameDelay(
+                                z,
+                                this.power.isInteractive(),
+                                this.keyguard.isKeyguardLocked(),
+                                this.lowBattery,
+                                this.charging,
+                                this.power.isPowerSaveMode(),
+                                this.prefs.getBoolean("eco", true),
+                                50,
+                                Settings.amount(this.prefs),
+                                Settings.speed(this.prefs)));
         if (frameDelay == 0) {
             this.renderer.settle();
         }

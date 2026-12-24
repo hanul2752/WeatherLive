@@ -12,7 +12,6 @@ import android.service.wallpaper.WallpaperService;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
-/* loaded from: classes.dex */
 final class WallpaperViewport {
     private boolean haveOffsets;
     private int offsetX;
@@ -26,8 +25,7 @@ final class WallpaperViewport {
     private float fractionX = Float.NaN;
     private float fractionY = Float.NaN;
 
-    WallpaperViewport() {
-    }
+    WallpaperViewport() {}
 
     void surfaceChanged() {
         this.recheckAt = 0L;
@@ -41,7 +39,15 @@ final class WallpaperViewport {
         this.haveOffsets = true;
     }
 
-    void draw(WallpaperService.Engine engine, Canvas canvas, Bitmap bitmap, MoodRenderer moodRenderer, float f, float f2, float f3, boolean z) {
+    void draw(
+            WallpaperService.Engine engine,
+            Canvas canvas,
+            Bitmap bitmap,
+            MoodRenderer moodRenderer,
+            float f,
+            float f2,
+            float f3,
+            boolean z) {
         int i;
         int i2;
         boolean isPreview = engine.isPreview();
@@ -63,7 +69,16 @@ final class WallpaperViewport {
         } else {
             i2 = 0;
         }
-        viewportGeometry.update(width, height, i, i2, !isPreview && this.haveOffsets, this.offsetX, this.offsetY, this.fractionX, this.fractionY);
+        viewportGeometry.update(
+                width,
+                height,
+                i,
+                i2,
+                !isPreview && this.haveOffsets,
+                this.offsetX,
+                this.offsetY,
+                this.fractionX,
+                this.fractionY);
         // Always fill the frame first: a frame posted without drawing shows as a black
         // (or stale) flash, especially behind see-through apps.
         canvas.drawColor(-15655899);
@@ -101,7 +116,11 @@ final class WallpaperViewport {
         Context displayContext;
         WindowManager windowManager;
         if (Build.VERSION.SDK_INT >= 29 && (displayContext = engine.getDisplayContext()) != null) {
-            if (Build.VERSION.SDK_INT >= 30 && (windowManager = (WindowManager) displayContext.getSystemService(WindowManager.class)) != null) {
+            if (Build.VERSION.SDK_INT >= 30
+                    && (windowManager =
+                                    (WindowManager)
+                                            displayContext.getSystemService(WindowManager.class))
+                            != null) {
                 try {
                     Rect bounds = windowManager.getMaximumWindowMetrics().getBounds();
                     if (bounds.width() > 0 && bounds.height() > 0) {

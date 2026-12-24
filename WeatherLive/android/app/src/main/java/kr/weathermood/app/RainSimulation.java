@@ -5,7 +5,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Random;
 
-/* loaded from: classes.dex */
 public final class RainSimulation {
     public static final int MAX = 20;
     private static final int MAX_BEADS = 210;
@@ -95,7 +94,10 @@ public final class RainSimulation {
         }
 
         double progress(double d) {
-            double clamp = 1.0d - RainSimulation.clamp((d - this.born) / RainSimulation.SPLASH_SETTLE, 0.0d, 1.0d);
+            double clamp =
+                    1.0d
+                            - RainSimulation.clamp(
+                                    (d - this.born) / RainSimulation.SPLASH_SETTLE, 0.0d, 1.0d);
             return 1.0d - (clamp * clamp);
         }
     }
@@ -111,16 +113,22 @@ public final class RainSimulation {
             this.beads.subList(0, size).clear();
         }
         while (i < clamp) {
-            double nextDouble = (((i + this.beadRandom.nextDouble()) * d) * 3.141592653589793d) / clamp;
+            double nextDouble =
+                    (((i + this.beadRandom.nextDouble()) * d) * 3.141592653589793d) / clamp;
             double nextDouble2 = ((this.beadRandom.nextDouble() * 0.95d) + 0.54d) * d2;
-            double clamp2 = clamp(drop.x + (Math.cos(nextDouble) * nextDouble2), 2.0d, 358.0d) - drop.x;
-            double clamp3 = clamp(drop.y + (nextDouble2 * Math.sin(nextDouble)), 2.0d, this.H - 2) - drop.y;
+            double clamp2 =
+                    clamp(drop.x + (Math.cos(nextDouble) * nextDouble2), 2.0d, 358.0d) - drop.x;
+            double clamp3 =
+                    clamp(drop.y + (nextDouble2 * Math.sin(nextDouble)), 2.0d, this.H - 2) - drop.y;
             if (i == 0) {
                 pow = 3.8d;
             } else if (i == 1) {
                 pow = 3.1d;
             } else {
-                pow = i == 2 ? 2.7d : (Math.pow(this.beadRandom.nextDouble(), 1.8d) * 1.74d) + 0.72d;
+                pow =
+                        i == 2
+                                ? 2.7d
+                                : (Math.pow(this.beadRandom.nextDouble(), 1.8d) * 1.74d) + 0.72d;
             }
             this.beads.add(new Bead(drop.x, drop.y, clamp2, clamp3, pow, this.time));
             i++;
@@ -221,11 +229,28 @@ public final class RainSimulation {
         int min = Math.min(105, Math.round(this.H * 0.14f));
         int i2 = 0;
         while (i2 < min) {
-            this.beads.add(new Bead((this.beadRandom.nextDouble() * 354.0d) + 3.0d, (this.beadRandom.nextDouble() * (this.H - 2)) + 3.0d, 0.0d, 0.0d, (Math.pow(this.beadRandom.nextDouble(), 2.2d) * 2.4d) + 0.75d, -2.0d));
+            this.beads.add(
+                    new Bead(
+                            (this.beadRandom.nextDouble() * 354.0d) + 3.0d,
+                            (this.beadRandom.nextDouble() * (this.H - 2)) + 3.0d,
+                            0.0d,
+                            0.0d,
+                            (Math.pow(this.beadRandom.nextDouble(), 2.2d) * 2.4d) + 0.75d,
+                            -2.0d));
             i2++;
             d = 0.0d;
         }
-        double[][] dArr = {new double[]{77.0d, 65.0d, 5.7d, 1.0d}, new double[]{222.0d, 115.0d, 5.2d, 0.0d}, new double[]{302.0d, 190.0d, 4.5d, 0.0d}, new double[]{80.0d, 188.0d, 3.8d, 0.0d}, new double[]{146.0d, 280.0d, 3.1d, 0.0d}, new double[]{225.0d, 290.0d, 3.8d, 0.0d}, new double[]{65.0d, 430.0d, 4.2d, 0.0d}, new double[]{284.0d, 443.0d, 3.4d, 0.0d}, new double[]{162.0d, 550.0d, 3.7d, 0.0d}};
+        double[][] dArr = {
+            new double[] {77.0d, 65.0d, 5.7d, 1.0d},
+            new double[] {222.0d, 115.0d, 5.2d, 0.0d},
+            new double[] {302.0d, 190.0d, 4.5d, 0.0d},
+            new double[] {80.0d, 188.0d, 3.8d, 0.0d},
+            new double[] {146.0d, 280.0d, 3.1d, 0.0d},
+            new double[] {225.0d, 290.0d, 3.8d, 0.0d},
+            new double[] {65.0d, 430.0d, 4.2d, 0.0d},
+            new double[] {284.0d, 443.0d, 3.4d, 0.0d},
+            new double[] {162.0d, 550.0d, 3.7d, 0.0d}
+        };
         int i3 = 0;
         while (i3 < Math.min(this.target, 9)) {
             double d2 = dArr[i3][0];
@@ -259,7 +284,14 @@ public final class RainSimulation {
         if (this.drops.size() >= this.target) {
             this.drops.remove(this.drops.size() - 1);
         }
-        Drop create = create(clamp(d, 20.0d, 340.0d), clamp(d2, 20.0d, this.H - 20), 10.5d, true, this.rng.nextDouble() * 6.0d, this.time);
+        Drop create =
+                create(
+                        clamp(d, 20.0d, 340.0d),
+                        clamp(d2, 20.0d, this.H - 20),
+                        10.5d,
+                        true,
+                        this.rng.nextDouble() * 6.0d,
+                        this.time);
         this.drops.add(create);
         splash(create);
         this.impacts++;
@@ -278,7 +310,14 @@ public final class RainSimulation {
             d = nextDouble;
             d2 = nextDouble2;
         }
-        this.drops.add(create(d, d2, ((Math.pow(this.rng.nextDouble(), 1.4d) * 3.5d) + 1.3d) * 2.1d, false, this.rng.nextDouble() * 6.0d, this.time));
+        this.drops.add(
+                create(
+                        d,
+                        d2,
+                        ((Math.pow(this.rng.nextDouble(), 1.4d) * 3.5d) + 1.3d) * 2.1d,
+                        false,
+                        this.rng.nextDouble() * 6.0d,
+                        this.time));
         this.impacts++;
     }
 
@@ -299,7 +338,9 @@ public final class RainSimulation {
                 int i2 = this.filmOwner[i];
                 int i3 = i2 % 256;
                 double d3 = this.ownerTravel[i3] - this.filmArc[i];
-                if (this.ownerTags[i3] != i2 || this.time - this.filmAt[i] > 6.0d || d3 > this.filmRadius[i] * 10.0d) {
+                if (this.ownerTags[i3] != i2
+                        || this.time - this.filmAt[i] > 6.0d
+                        || d3 > this.filmRadius[i] * 10.0d) {
                     this.film[i] = 0.0f;
                 } else {
                     float[] fArr = this.film;
@@ -337,7 +378,25 @@ public final class RainSimulation {
                 }
             }
             next.moving = next.state != 0;
-            next.speed += ((next.state == 0 ? 0.0d : Math.min(225.0d, ((next.state == 1 ? 30 : 110) * Math.pow(cbrt / 4.5d, 1.45d)) * ((Math.sin((this.time * ((Math.sin(next.phase) * 0.1d) + 0.63d)) + next.phase) * 0.2d) + 0.8d))) - next.speed) * Math.min(1.0d, (next.state == 0 ? 14 : 4) * clamp);
+            next.speed +=
+                    ((next.state == 0
+                                            ? 0.0d
+                                            : Math.min(
+                                                    225.0d,
+                                                    ((next.state == 1 ? 30 : 110)
+                                                                    * Math.pow(cbrt / 4.5d, 1.45d))
+                                                            * ((Math.sin(
+                                                                                    (this.time
+                                                                                                    * ((Math
+                                                                                                                            .sin(
+                                                                                                                                    next.phase)
+                                                                                                                    * 0.1d)
+                                                                                                            + 0.63d))
+                                                                                            + next.phase)
+                                                                            * 0.2d)
+                                                                    + 0.8d)))
+                                    - next.speed)
+                            * Math.min(1.0d, (next.state == 0 ? 14 : 4) * clamp);
             if (next.speed < 0.05d) {
                 d2 = 0.0d;
                 next.speed = 0.0d;
@@ -347,7 +406,9 @@ public final class RainSimulation {
             if (next.speed != d2) {
                 double d4 = next.x;
                 double d5 = next.y;
-                double sin = (Math.sin((next.y * 0.024d) + next.phase) * 0.029d) + (Math.sin((next.y * 0.061d) - (next.phase * 0.7d)) * 0.015d);
+                double sin =
+                        (Math.sin((next.y * 0.024d) + next.phase) * 0.029d)
+                                + (Math.sin((next.y * 0.061d) - (next.phase * 0.7d)) * 0.015d);
                 Iterator<Drop> it2 = this.drops.iterator();
                 double d6 = 0.0d;
                 while (it2.hasNext()) {
@@ -381,10 +442,18 @@ public final class RainSimulation {
             r15 = 1;
         } else {
             r15 = 1;
-            Drop create = create((this.rng.nextDouble() * 290.0d) + 35.0d, (this.rng.nextDouble() * this.H * 0.6d) + 28.0d, (this.rng.nextDouble() * 4.2d) + 9.8d, true, this.rng.nextDouble() * 6.0d, this.time);
+            Drop create =
+                    create(
+                            (this.rng.nextDouble() * 290.0d) + 35.0d,
+                            (this.rng.nextDouble() * this.H * 0.6d) + 28.0d,
+                            (this.rng.nextDouble() * 4.2d) + 9.8d,
+                            true,
+                            this.rng.nextDouble() * 6.0d,
+                            this.time);
             if (this.drops.size() >= this.target) {
                 for (int size = this.drops.size() - 1; size >= 0; size--) {
-                    if (this.drops.get(size).y > this.H * 0.85d || this.drops.get(size).state == 0) {
+                    if (this.drops.get(size).y > this.H * 0.85d
+                            || this.drops.get(size).state == 0) {
                         this.drops.remove(size);
                         break;
                     }
@@ -414,7 +483,9 @@ public final class RainSimulation {
                         double d14 = (drop3.y - drop4.y) / 1.08d;
                         double d15 = cbrt2 + cbrt3;
                         if ((d13 * d13) + (d14 * d14) < d15 * d15 * 0.9d) {
-                            if (drop4.speed <= 0.1d || (drop4.v <= drop3.v && (drop4.v != drop3.v || size2 >= i6))) {
+                            if (drop4.speed <= 0.1d
+                                    || (drop4.v <= drop3.v
+                                            && (drop4.v != drop3.v || size2 >= i6))) {
                                 double d16 = drop3.v;
                                 double d17 = drop4.v;
                                 drop3.v += d17;
@@ -426,7 +497,10 @@ public final class RainSimulation {
                                 drop3.moving = true;
                                 drop3.until = this.time + 0.6d + (this.rng.nextDouble() * 0.8d);
                                 drop3.impactT = this.time;
-                                this.maxMergeError = Math.max(this.maxMergeError, Math.abs((drop3.v - d16) - d17));
+                                this.maxMergeError =
+                                        Math.max(
+                                                this.maxMergeError,
+                                                Math.abs((drop3.v - d16) - d17));
                                 this.drops.remove(size2);
                                 if (size2 < i6) {
                                     i6--;
@@ -447,7 +521,8 @@ public final class RainSimulation {
             }
         }
         while (true) {
-            if (this.drops.size() < 2 || (this.time > this.refillAt && this.drops.size() < this.target)) {
+            if (this.drops.size() < 2
+                    || (this.time > this.refillAt && this.drops.size() < this.target)) {
                 spawn(true);
                 this.refillAt = this.time + 0.9d;
             } else {
@@ -547,14 +622,18 @@ public final class RainSimulation {
                 double d10 = (i - d) / d3;
                 double d11 = (max2 - d2) / d8;
                 double atan2 = Math.atan2(d11, d10);
-                double sin = (Math.sin((3.0d * atan2) + d5) * 0.012d) + 1.0d + (Math.cos((atan2 * 5.0d) - d5) * 0.008d);
+                double sin =
+                        (Math.sin((3.0d * atan2) + d5) * 0.012d)
+                                + 1.0d
+                                + (Math.cos((atan2 * 5.0d) - d5) * 0.008d);
                 double d12 = ((d10 * d10) + (d11 * d11)) / (sin * sin);
                 if (d12 < 1.0d) {
                     float pow = (float) (Math.pow(1.0d - d12, 0.62d) * d6);
                     int i2 = (max2 * W) + i;
                     float f = this.field[i2];
                     float max3 = Math.max(0.09f - Math.abs(f - pow), 0.0f) / 0.09f;
-                    this.field[i2] = Math.min(1.0f, Math.max(f, pow) + (max3 * max3 * 0.09f * 0.25f));
+                    this.field[i2] =
+                            Math.min(1.0f, Math.max(f, pow) + (max3 * max3 * 0.09f * 0.25f));
                 }
             }
         }
@@ -570,7 +649,19 @@ public final class RainSimulation {
             if (i >= this.film.length) {
                 break;
             }
-            double clamp = this.filmRadius[i] > 0.0f ? clamp(1.0d - (Math.max(0.0d, this.ownerTravel[this.filmOwner[i] % 256] - this.filmArc[i]) / (this.filmRadius[i] * 10.0d)), 0.0d, 1.0d) : 0.0d;
+            double clamp =
+                    this.filmRadius[i] > 0.0f
+                            ? clamp(
+                                    1.0d
+                                            - (Math.max(
+                                                            0.0d,
+                                                            this.ownerTravel[
+                                                                            this.filmOwner[i] % 256]
+                                                                    - this.filmArc[i])
+                                                    / (this.filmRadius[i] * 10.0d)),
+                                    0.0d,
+                                    1.0d)
+                            : 0.0d;
             this.field[i] = (float) (this.film[i] * clamp * clamp * (3.0d - (clamp * 2.0d)));
             i++;
         }
@@ -578,7 +669,13 @@ public final class RainSimulation {
         while (it.hasNext()) {
             Bead next = it.next();
             double progress = next.progress(this.time);
-            cap(next.x + (next.dx * progress), next.y + (next.dy * progress), next.radius * ((progress * 0.35d) + 0.65d), 0.95d, 0.045d * next.x, 0.66d);
+            cap(
+                    next.x + (next.dx * progress),
+                    next.y + (next.dy * progress),
+                    next.radius * ((progress * 0.35d) + 0.65d),
+                    0.95d,
+                    0.045d * next.x,
+                    0.66d);
             d2 = 0.0d;
             d = 10.0d;
         }
@@ -601,20 +698,38 @@ public final class RainSimulation {
             double clamp2 = clamp(next2.speed / 115.0d, 0.0d, 1.0d);
             if (clamp2 > 0.05d) {
                 cap(next2.x, next2.y - (0.53d * d6), d6 * 0.7d, 1.28d, next2.phase, clamp2 * 0.7d);
-                cap(next2.x, next2.y - (0.95d * d6), 0.46d * d6, 1.62d, next2.phase, clamp2 * 0.52d);
+                cap(
+                        next2.x,
+                        next2.y - (0.95d * d6),
+                        0.46d * d6,
+                        1.62d,
+                        next2.phase,
+                        clamp2 * 0.52d);
             }
             double d7 = this.time - next2.releaseT;
             double hypot = Math.hypot(next2.x - next2.attachX, next2.y - next2.attachY);
             if (d7 >= 0.0d && d7 < 0.25d && hypot < next2.r * 1.2d) {
                 double d8 = (1.0d - (d7 / 0.25d)) * 0.42d;
-                cap(next2.attachX, next2.attachY - (next2.r * 0.15d), next2.r * ((0.3d * d8) + 0.4d), 1.0d, next2.phase, 0.48d * d8);
+                cap(
+                        next2.attachX,
+                        next2.attachY - (next2.r * 0.15d),
+                        next2.r * ((0.3d * d8) + 0.4d),
+                        1.0d,
+                        next2.phase,
+                        0.48d * d8);
             }
             double d9 = (this.time - next2.mergeT) / 0.25d;
             if (d9 >= 0.0d && d9 < 1.0d) {
                 for (int i2 = 0; i2 <= 5; i2++) {
                     double d10 = i2 / 5.0d;
                     double d11 = 1.0d - d10;
-                    cap((next2.mx * d11) + (next2.x * d10), (next2.y * d10) + (next2.my * d11), next2.mr * (1.0d - (0.8d * d9)) * ((d10 * 0.25d) + 0.75d), 1.0d, next2.phase, (1.0d - d9) * 0.7d);
+                    cap(
+                            (next2.mx * d11) + (next2.x * d10),
+                            (next2.y * d10) + (next2.my * d11),
+                            next2.mr * (1.0d - (0.8d * d9)) * ((d10 * 0.25d) + 0.75d),
+                            1.0d,
+                            next2.phase,
+                            (1.0d - d9) * 0.7d);
                 }
             }
             d2 = 0.0d;

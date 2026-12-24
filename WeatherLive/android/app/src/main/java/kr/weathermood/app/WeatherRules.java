@@ -2,13 +2,13 @@ package kr.weathermood.app;
 
 import java.util.Random;
 
-/* loaded from: classes.dex */
 public final class WeatherRules {
-    public static final String[] EFFECTS = {"petals", "sun", "leaves", "snow", "rain", "thunder", "frost", "cloud"};
+    public static final String[] EFFECTS = {
+        "petals", "sun", "leaves", "snow", "rain", "thunder", "frost", "cloud"
+    };
     public static final String[] NAMES = {"봄꽃", "맑음", "가을", "함박눈", "빗방울", "천둥번개", "서리꽃", "흐림"};
 
-    private WeatherRules() {
-    }
+    private WeatherRules() {}
 
     public static String name(String str) {
         if ("none".equals(str)) {
@@ -44,7 +44,8 @@ public final class WeatherRules {
         if (d2 < 0.0d) {
             i2 = ((i2 + 5) % 12) + 1;
         }
-        // Clear sky: petals in spring (March to May) and leaves in autumn (September to November), day or night.
+        // Clear sky: petals in spring (March to May) and leaves in autumn (September to November),
+        // day or night.
         if (i2 >= 3 && i2 <= 5) {
             return "petals";
         }

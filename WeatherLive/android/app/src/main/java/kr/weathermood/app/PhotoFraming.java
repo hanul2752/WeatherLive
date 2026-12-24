@@ -1,9 +1,7 @@
 package kr.weathermood.app;
 
-/* loaded from: classes.dex */
 public final class PhotoFraming {
-    private PhotoFraming() {
-    }
+    private PhotoFraming() {}
 
     public static float zoom(float f) {
         if (Float.isFinite(f)) {

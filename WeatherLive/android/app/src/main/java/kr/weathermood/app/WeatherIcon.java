@@ -18,10 +18,12 @@ public final class WeatherIcon extends Drawable {
     private static final int[] WHITE = {0xFFFFFFFF, 0xFFE6EBF0, 0xFFA9B4C0};
     private static final int[] GREY = {0xFFE9EDF1, 0xFFB9C2CC, 0xFF7D8894};
     private static final int[] DARK = {0xFFB4BCC6, 0xFF7A8490, 0xFF454D57};
+
     /** Cloud puffs: x, y, radius. */
     private static final float[][] PUFFS = {
-            {8.5f, 19.5f, 4f}, {24.5f, 19f, 4.3f}, {12.5f, 14.5f, 4.8f}, {20.5f, 12.8f, 5.3f},
-            {16f, 15.5f, 6f}, {11.5f, 19f, 4.6f}, {20.5f, 18.5f, 5f}, {15.5f, 20.5f, 4.2f}};
+        {8.5f, 19.5f, 4f}, {24.5f, 19f, 4.3f}, {12.5f, 14.5f, 4.8f}, {20.5f, 12.8f, 5.3f},
+        {16f, 15.5f, 6f}, {11.5f, 19f, 4.6f}, {20.5f, 18.5f, 5f}, {15.5f, 20.5f, 4.2f}
+    };
 
     private final String name;
     private final int size;
@@ -75,11 +77,23 @@ public final class WeatherIcon extends Drawable {
     }
 
     private void sun(Canvas c) {
-        fill(new RadialGradient(16f, 16f, 15.5f, new int[]{0x66FFC23A, 0x33FFB02E, 0x00FFA726},
-                new float[]{0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new RadialGradient(
+                        16f,
+                        16f,
+                        15.5f,
+                        new int[] {0x66FFC23A, 0x33FFB02E, 0x00FFA726},
+                        new float[] {0.45f, 0.7f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawCircle(16f, 16f, 15.5f, p);
-        fill(new RadialGradient(16f, 16f, 15.5f, new int[]{0x88FFD54F, 0x00FFC107},
-                new float[]{0.5f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new RadialGradient(
+                        16f,
+                        16f,
+                        15.5f,
+                        new int[] {0x88FFD54F, 0x00FFC107},
+                        new float[] {0.5f, 1f},
+                        Shader.TileMode.CLAMP));
         for (int i = 0; i < 12; i++) {
             c.save();
             c.rotate(i * 30f, 16f, 16f);
@@ -91,8 +105,14 @@ public final class WeatherIcon extends Drawable {
             c.drawPath(path, p);
             c.restore();
         }
-        fill(new RadialGradient(13.2f, 12.7f, 11.2f, new int[]{0xFFFFF6C4, 0xFFFFCB3D, 0xFFF59A1B},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new RadialGradient(
+                        13.2f,
+                        12.7f,
+                        11.2f,
+                        new int[] {0xFFFFF6C4, 0xFFFFCB3D, 0xFFF59A1B},
+                        new float[] {0f, 0.55f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawCircle(16f, 16f, 9f, p);
     }
 
@@ -115,7 +135,15 @@ public final class WeatherIcon extends Drawable {
                 cloud.op(one, Path.Op.UNION);
             }
         }
-        fill(new LinearGradient(0f, 7f, 0f, 24.5f, tone, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new LinearGradient(
+                        0f,
+                        7f,
+                        0f,
+                        24.5f,
+                        tone,
+                        new float[] {0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawPath(cloud, p);
         c.save();
         c.clipPath(cloud);
@@ -144,8 +172,14 @@ public final class WeatherIcon extends Drawable {
         path.cubicTo(-1.05f, 2.7f, -1.9f, 2.1f, -1.9f, 0.7f);
         path.cubicTo(-1.9f, -0.8f, -0.5f, -2.4f, 0f, -4.2f);
         path.close();
-        fill(new RadialGradient(0.6f, 1.2f, 3.4f, new int[]{0xE0BFE8FF, 0xD058A8F0, 0xE01C5FBF},
-                new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new RadialGradient(
+                        0.6f,
+                        1.2f,
+                        3.4f,
+                        new int[] {0xE0BFE8FF, 0xD058A8F0, 0xE01C5FBF},
+                        new float[] {0f, 0.6f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawPath(path, p);
         fill(null);
         p.setColor(0xEEFFFFFF);
@@ -179,8 +213,14 @@ public final class WeatherIcon extends Drawable {
     }
 
     private void bolt(Canvas c) {
-        fill(new RadialGradient(16.5f, 25f, 9f, new int[]{0x88FFE27A, 0x22FFC107, 0x00FFC107},
-                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new RadialGradient(
+                        16.5f,
+                        25f,
+                        9f,
+                        new int[] {0x88FFE27A, 0x22FFC107, 0x00FFC107},
+                        new float[] {0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawCircle(16.5f, 25f, 9f, p);
         path.reset();
         path.moveTo(18.5f, 19f);
@@ -191,8 +231,15 @@ public final class WeatherIcon extends Drawable {
         path.lineTo(17.3f, 23.5f);
         path.lineTo(19.8f, 19f);
         path.close();
-        fill(new LinearGradient(14f, 19f, 18f, 31f, new int[]{0xFFFFFDE8, 0xFFFFE066, 0xFFFFA000},
-                new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
+        fill(
+                new LinearGradient(
+                        14f,
+                        19f,
+                        18f,
+                        31f,
+                        new int[] {0xFFFFFDE8, 0xFFFFE066, 0xFFFFA000},
+                        new float[] {0f, 0.4f, 1f},
+                        Shader.TileMode.CLAMP));
         c.drawPath(path, p);
         fill(null);
         p.setStyle(Paint.Style.STROKE);
@@ -217,10 +264,8 @@ public final class WeatherIcon extends Drawable {
     }
 
     @Override
-    public void setAlpha(int alpha) {
-    }
+    public void setAlpha(int alpha) {}
 
     @Override
-    public void setColorFilter(ColorFilter cf) {
-    }
+    public void setColorFilter(ColorFilter cf) {}
 }
