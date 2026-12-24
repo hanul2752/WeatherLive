@@ -96,10 +96,6 @@ final class MoodRenderer {
     private final Shader snowSoft;
     private final Shader snowSharp;
 
-    /** Flakes up to this radius keep their size; larger ones shrink, so the largest (12.6) becomes 8.8. */
-    private static final float SNOW_KEEP = 4.0f;
-
-    private static final float SNOW_SHRINK = 0.56f;
     private final Path crystal = new Path();
     private ColorMatrixColorFilter sourceVisibility;
     private final Paint spritePaint;
@@ -1438,11 +1434,6 @@ final class MoodRenderer {
                                 Math.min(0.72f, GroundPerspective.projected(this.motion.depth));
                         boolean defocused = false;
                         float base = this.motion.size * 0.42f * (0.45f + near * 1.5f);
-                        // The largest are 30% smaller than they were; the small ones stay as they
-                        // are.
-                        if (base > SNOW_KEEP) {
-                            base = SNOW_KEEP + (base - SNOW_KEEP) * SNOW_SHRINK;
-                        }
                         float alpha =
                                 Math.min(1.0f, f * 1.25f)
                                         * this.motion.fade
