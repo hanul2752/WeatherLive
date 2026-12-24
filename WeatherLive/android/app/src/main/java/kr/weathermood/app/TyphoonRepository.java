@@ -96,6 +96,8 @@ final class TyphoonRepository {
                                             e instanceof IOException && e.getMessage() != null
                                                     ? e.getMessage()
                                                     : "태풍 응답 형식을 확인해 주세요");
+                                    ExtrasRepository.keep(
+                                            current, out, "list", ExtrasRepository.KEEP_MS);
                                 }
                                 File f = file(app);
                                 File tmp = new File(f.getPath() + ".tmp");

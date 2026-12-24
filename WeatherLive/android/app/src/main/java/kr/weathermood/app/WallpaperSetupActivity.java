@@ -447,12 +447,10 @@ public final class WallpaperSetupActivity extends Activity {
                                 System.currentTimeMillis(),
                                 sharedPreferences.getLong("wallpaperPhotoRevision", 0L) + 1))
                 .putBoolean("wallpaperEnabled", true)
-                .putBoolean("overlayEnabled", false)
                 .commit()) {
             this.status.setText("사진 설정을 저장하지 못했습니다. 다시 적용하세요.");
             return;
         }
-        stopService(new Intent(this, (Class<?>) HomeEffectsService.class));
         if (!MoodWallpaperService.selected(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("홈 및 잠금화면 선택")

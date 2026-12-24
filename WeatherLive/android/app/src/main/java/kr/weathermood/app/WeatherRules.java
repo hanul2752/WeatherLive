@@ -22,7 +22,7 @@ public final class WeatherRules {
         return "꽃잎";
     }
 
-    public static String select(int i, double d, int i2, boolean z, double d2) {
+    public static String select(int i, double d, int i2, double d2) {
         if (i == 95 || i == 96 || i == 99) {
             return "thunder";
         }
@@ -52,7 +52,8 @@ public final class WeatherRules {
         if (i2 >= 9 && i2 <= 11) {
             return "leaves";
         }
-        return z ? "sun" : "none";
+        // The renderer draws the sun by day and the moon from sunset to sunrise.
+        return "sun";
     }
 
     private static int[] shuffled(long j, long j2) {

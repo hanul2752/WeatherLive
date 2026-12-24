@@ -237,10 +237,9 @@ final class WidgetRenderer {
         return bmp;
     }
 
-    /** True when the live wallpaper or the home screen overlay already draws the effect. */
+    /** True when the live wallpaper already draws the effect. */
     static boolean wallpaperEffect(SharedPreferences prefs) {
-        return prefs.getBoolean("wallpaperEnabled", false)
-                || prefs.getBoolean("overlayEnabled", false);
+        return prefs.getBoolean("wallpaperEnabled", false);
     }
 
     /** A still frame of the app's current background effect, after letting particles spread. */

@@ -106,7 +106,6 @@ final class WeatherRepository {
                             .apply();
                     if (!z4
                             && !hasBackground(applicationContext)
-                            && !HomeEffectsService.locationActive
                             && !WallpaperSessionService.locationActive) {
                         if (sharedPreferences.contains("lat")) {
                             fetch(

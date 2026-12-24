@@ -99,10 +99,6 @@ public class MoodWallpaperService extends WallpaperService {
                 new Paint(2));
     }
 
-    protected File backgroundFile() {
-        return photoFile(this);
-    }
-
     class MoodEngine extends WallpaperService.Engine {
         private final WallpaperCanvas canvasRoute;
         private final SharedPreferences.OnSharedPreferenceChangeListener changes;
@@ -112,6 +108,7 @@ public class MoodWallpaperService extends WallpaperService {
         private final Handler handler;
         private boolean lowBattery;
         private Bitmap photo;
+        private long photoRevision;
         private long photoTriedAt = -10000L;
         private final PowerManager power;
         private final SharedPreferences prefs;
@@ -254,10 +251,20 @@ public class MoodWallpaperService extends WallpaperService {
             }
         }
 
+        /** Reads the photo again only when it was replaced or is missing. */
+        private void loadPhotoIfChanged() {
+            if (this.photo == null
+                    || this.photo.isRecycled()
+                    || this.photoRevision != this.prefs.getLong("wallpaperPhotoRevision", 0L)) {
+                loadPhoto();
+            }
+        }
+
         private void loadPhoto() {
+            this.photoRevision = this.prefs.getLong("wallpaperPhotoRevision", 0L);
             Bitmap decodeFile =
                     BitmapFactory.decodeFile(
-                            MoodWallpaperService.this.backgroundFile().getAbsolutePath());
+                            photoFile(MoodWallpaperService.this).getAbsolutePath());
             Bitmap bitmap = this.photo;
             this.photo = decodeFile;
             if (bitmap != null) {
@@ -292,7 +299,7 @@ public class MoodWallpaperService extends WallpaperService {
                 }
             }
             if (z) {
-                loadPhoto();
+                loadPhotoIfChanged();
                 requestDraw();
                 requestWeather();
             }
@@ -396,7 +403,7 @@ public class MoodWallpaperService extends WallpaperService {
             }
             if ((this.photo == null || this.photo.isRecycled())
                     && SystemClock.uptimeMillis() - this.photoTriedAt > 5000L
-                    && MoodWallpaperService.this.backgroundFile().exists()) {
+                    && photoFile(MoodWallpaperService.this).exists()) {
                 // The photo can be missing after memory pressure: reload it rather than show a
                 // blank frame.
                 this.photoTriedAt = SystemClock.uptimeMillis();

@@ -90,12 +90,10 @@ final class Settings {
     static void closeEffects(Context context) {
         get(context)
                 .edit()
-                .putBoolean("overlayEnabled", false)
                 .putBoolean("wallpaperEnabled", false)
                 .putBoolean("randomWakePending", false)
                 .putBoolean("frostWakePending", false)
                 .apply();
-        context.stopService(new Intent(context, (Class<?>) HomeEffectsService.class));
         context.stopService(new Intent(context, (Class<?>) WallpaperSessionService.class));
     }
 
@@ -124,7 +122,6 @@ final class Settings {
                 sharedPreferences.getInt("code", -1),
                 sharedPreferences.getFloat("wind", 0.0f),
                 Calendar.getInstance().get(2) + 1,
-                isDay(sharedPreferences),
                 sharedPreferences.getFloat("lat", 37.0f));
     }
 
@@ -178,8 +175,7 @@ final class Settings {
     static void randomScreenOff(SharedPreferences sharedPreferences) {
         sharedPreferences.edit().putBoolean("frostWakePending", true).apply();
         if (random(sharedPreferences)) {
-            if (sharedPreferences.getBoolean("overlayEnabled", false)
-                    || sharedPreferences.getBoolean("wallpaperEnabled", false)) {
+            if (sharedPreferences.getBoolean("wallpaperEnabled", false)) {
                 sharedPreferences.edit().putBoolean("randomWakePending", true).apply();
             }
         }
@@ -202,8 +198,7 @@ final class Settings {
             SharedPreferences.Editor putBoolean =
                     sharedPreferences.edit().putBoolean("randomWakePending", false);
             if (random(sharedPreferences)
-                    && (sharedPreferences.getBoolean("overlayEnabled", false)
-                            || sharedPreferences.getBoolean("wallpaperEnabled", false))) {
+                    && sharedPreferences.getBoolean("wallpaperEnabled", false)) {
                 long randomSlot = randomSlot(sharedPreferences);
                 putBoolean.putLong(
                         "randomWakeSlot", randomSlot == Long.MAX_VALUE ? 0L : randomSlot + 1);
@@ -246,10 +241,5 @@ final class Settings {
             sharedPreferences.edit().putBoolean("frostCold", false).apply();
         }
         return -1L;
-    }
-
-    static boolean isDay(SharedPreferences sharedPreferences) {
-        Calendar calendar = Calendar.getInstance();
-        return calendar.get(11) >= 6 && calendar.get(11) < 19;
     }
 }

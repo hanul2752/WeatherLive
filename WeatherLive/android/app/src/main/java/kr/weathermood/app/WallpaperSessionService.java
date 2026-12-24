@@ -57,6 +57,11 @@ public final class WallpaperSessionService extends Service {
                         WallpaperSessionService.this.wakePending = false;
                         WallpaperSessionService.this.pauseSchedule();
                         WallpaperSessionService.this.schedule();
+                        if (recent(
+                                Settings.get(WallpaperSessionService.this).getLong("weatherAt", 0L),
+                                System.currentTimeMillis())) {
+                            return;
+                        }
                         if (WallpaperSessionService.locationActive) {
                             WeatherRepository.refresh(WallpaperSessionService.this, true);
                         } else {
@@ -71,6 +76,13 @@ public final class WallpaperSessionService extends Service {
     private boolean scheduled;
     private boolean wakePending;
 
+    /** Unlocking again within this time after a successful update does not ask again. */
+    static final long UNLOCK_REFRESH_MS = 10 * 60 * 1000L;
+
+    static boolean recent(long weatherAt, long now) {
+        return now >= weatherAt && now - weatherAt < UNLOCK_REFRESH_MS;
+    }
+
     public boolean unlocked() {
         return ((PowerManager) getSystemService("power")).isInteractive()
                 && !((KeyguardManager) getSystemService("keyguard")).isKeyguardLocked();
@@ -81,13 +93,15 @@ public final class WallpaperSessionService extends Service {
             return;
         }
         this.scheduled = true;
-        Settings.get(this)
-                .edit()
-                .putLong(
-                        "nextWeatherAt",
-                        System.currentTimeMillis() + PowerPolicy.weatherInterval(false, false))
-                .apply();
-        this.handler.postDelayed(this.periodic, PowerPolicy.weatherInterval(false, false));
+        long now = System.currentTimeMillis();
+        long weatherAt = Settings.get(this).getLong("weatherAt", 0L);
+        long delay = PowerPolicy.weatherInterval(false, false);
+        if (recent(weatherAt, now)) {
+            // Counted from the last update, so skipped unlocks do not push the next one back.
+            delay -= now - weatherAt;
+        }
+        Settings.get(this).edit().putLong("nextWeatherAt", now + delay).apply();
+        this.handler.postDelayed(this.periodic, delay);
     }
 
     public void pauseSchedule() {

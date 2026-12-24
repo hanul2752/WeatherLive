@@ -123,6 +123,7 @@ final class AirRepository {
                                             e instanceof IOException
                                                     ? e.getMessage()
                                                     : "미세먼지 응답 형식을 확인해 주세요";
+                                    keepAir(current, result);
                                 }
                                 String uvError = "";
                                 try {
@@ -159,6 +160,7 @@ final class AirRepository {
                                             e instanceof IOException
                                                     ? e.getMessage()
                                                     : "자외선 응답 형식을 확인해 주세요";
+                                    keepUv(current, result);
                                 }
                                 result.put("airError", airError).put("uvError", uvError);
                                 File out = file(app, place);
@@ -182,6 +184,31 @@ final class AirRepository {
                         },
                         "air")
                 .start();
+    }
+
+    private static boolean samePlace(JSONObject last, JSONObject result) {
+        return last != null
+                && Math.abs(last.optDouble("lat") - result.optDouble("lat")) < 0.01
+                && Math.abs(last.optDouble("lon") - result.optDouble("lon")) < 0.01;
+    }
+
+    /** Failed request: the last readings of the same place stay, with the station they came from. */
+    static void keepAir(JSONObject last, JSONObject result) throws JSONException {
+        if (!samePlace(last, result)
+                || !ExtrasRepository.keep(last, result, "air", ExtrasRepository.KEEP_SHORT_MS)) {
+            return;
+        }
+        for (String field : new String[] {"station", "nearby", "stationAddr", "stationNote"}) {
+            result.put(field, last.opt(field));
+        }
+    }
+
+    /** Failed request: the last UV forecast of the same place stays (it covers three days). */
+    static void keepUv(JSONObject last, JSONObject result) throws JSONException {
+        if (samePlace(last, result)
+                && ExtrasRepository.keep(last, result, "uv", ExtrasRepository.KEEP_MS)) {
+            result.put("uvIssue", last.optString("uvIssue"));
+        }
     }
 
     /** Nearest station via 측정소정보; without it, the nearest station of the province via 대기오염정보 only. */
@@ -262,6 +289,7 @@ final class AirRepository {
         JSONObject best = null;
         double bestKm = Double.MAX_VALUE;
         boolean placesChanged = false;
+        int lookupFailures = 0;
         for (int i = 0; i < list.length(); i++) {
             JSONObject item = list.getJSONObject(i);
             String name = item.optString("stationName");
@@ -271,9 +299,15 @@ final class AirRepository {
                 continue;
             }
             String placeKey = sido + " " + name;
-            if (!places.has(placeKey)) {
-                places.put(placeKey, geocode(app, placeKey));
-                placesChanged = true;
+            if (lookupFailures < MAX_LOOKUP_FAILURES
+                    && needsLookup(places.opt(placeKey), System.currentTimeMillis())) {
+                try {
+                    places.put(placeKey, geocode(app, placeKey));
+                    placesChanged = true;
+                } catch (IOException e) {
+                    // No answer (offline): not saved, so the next refresh asks again.
+                    lookupFailures++;
+                }
             }
             JSONArray ll = places.optJSONArray(placeKey);
             if (ll == null || ll.length() != 2) {
@@ -313,20 +347,38 @@ final class AirRepository {
         }
     }
 
-    /** [lat, lon] for a station name such as "충북 복대동", or JSONObject.NULL when not found. */
-    private static Object geocode(Context app, String query) {
+    /** Stop asking after this many lookups without an answer in one refresh. */
+    private static final int MAX_LOOKUP_FAILURES = 3;
+
+    /** A station that was not found is looked up again after a day. */
+    private static final long LOOKUP_RETRY_MS = 24 * 60 * 60 * 1000L;
+
+    /** Saved entry: [lat, lon] is final; a time means "not found then"; null is from older versions. */
+    static boolean needsLookup(Object saved, long now) {
+        if (saved instanceof JSONArray) {
+            return false;
+        }
+        if (saved instanceof Number) {
+            long age = now - ((Number) saved).longValue();
+            return age < 0 || age >= LOOKUP_RETRY_MS;
+        }
+        return true;
+    }
+
+    /** [lat, lon] for a station name such as "충북 복대동", or the time now when not found. */
+    private static Object geocode(Context app, String query) throws IOException {
         if (!android.location.Geocoder.isPresent()) {
-            return JSONObject.NULL;
+            return System.currentTimeMillis();
         }
         try {
             java.util.List<android.location.Address> found =
                     new android.location.Geocoder(app, Locale.KOREA).getFromLocationName(query, 1);
             if (found == null || found.isEmpty()) {
-                return JSONObject.NULL;
+                return System.currentTimeMillis();
             }
             return new JSONArray().put(found.get(0).getLatitude()).put(found.get(0).getLongitude());
-        } catch (IOException | IllegalArgumentException | JSONException e) {
-            return JSONObject.NULL;
+        } catch (IllegalArgumentException | JSONException e) {
+            return System.currentTimeMillis();
         }
     }
 

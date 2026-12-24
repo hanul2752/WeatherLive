@@ -55,6 +55,34 @@ final class ExtrasRepository {
         }
     }
 
+    /** How long the last good data stays on screen while new requests fail. */
+    static final long KEEP_MS = 24 * 60 * 60 * 1000L;
+
+    /** Warnings and air readings change what people do: dropped sooner. */
+    static final long KEEP_SHORT_MS = 3 * 60 * 60 * 1000L;
+
+    /** When a part was really fetched (files of older versions have one time for all parts). */
+    static long fetchedAt(JSONObject data, String part) {
+        return data.optLong(part + "At", data.optLong("fetchedAt"));
+    }
+
+    /**
+     * After a failed request, copies the last good value of {@code part} (and its time) into the
+     * new result, unless it is older than {@code maxAge}. True when it was kept.
+     */
+    static boolean keep(JSONObject last, JSONObject out, String part, long maxAge)
+            throws JSONException {
+        if (last == null || last.isNull(part)) {
+            return false;
+        }
+        long at = fetchedAt(last, part);
+        if (out.getLong("fetchedAt") - at > maxAge) {
+            return false;
+        }
+        out.put(part, last.get(part)).put(part + "At", at);
+        return true;
+    }
+
     static void refresh(Context context, boolean force) {
         Context app = context.getApplicationContext();
         SharedPreferences prefs = Settings.get(app);
@@ -89,11 +117,13 @@ final class ExtrasRepository {
                                             warnings(ApiKeys.key(prefs, ApiKeys.WARN), now));
                                 } catch (IOException | JSONException e) {
                                     out.put("warningsError", message(e));
+                                    keep(current, out, "warnings", KEEP_SHORT_MS);
                                 }
                                 try {
                                     out.put("radar", radar(ApiKeys.key(prefs, ApiKeys.RADAR), now));
                                 } catch (IOException | JSONException e) {
                                     out.put("radarError", message(e));
+                                    keep(current, out, "radar", KEEP_MS);
                                 }
                                 try {
                                     out.put(
@@ -101,6 +131,7 @@ final class ExtrasRepository {
                                             satellite(ApiKeys.key(prefs, ApiKeys.SAT), now));
                                 } catch (IOException | JSONException e) {
                                     out.put("satelliteError", message(e));
+                                    keep(current, out, "satellite", KEEP_MS);
                                 }
                                 try {
                                     out.put(
@@ -108,6 +139,7 @@ final class ExtrasRepository {
                                             lightning(ApiKeys.key(prefs, ApiKeys.LGT), now));
                                 } catch (IOException | JSONException e) {
                                     out.put("lightningError", message(e));
+                                    keep(current, out, "lightning", KEEP_MS);
                                 }
                                 File f = file(app);
                                 File tmp = new File(f.getPath() + ".tmp");

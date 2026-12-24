@@ -69,7 +69,6 @@ public final class MainActivity extends Activity {
     private TextView locationStatus;
     private Button modeAuto;
     private Button modeManual;
-    private boolean pendingEnable;
     private SharedPreferences prefs;
     private EffectsView preview;
     private Bitmap previewBitmap;
@@ -173,7 +172,6 @@ public final class MainActivity extends Activity {
         }
         this.prefs = Settings.get(this);
         int i = 1;
-        this.pendingEnable = bundle != null && bundle.getBoolean("pendingEnable", false);
         getWindow().clearFlags(1048576);
         getWindow().setFormat(-1);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
@@ -781,12 +779,7 @@ public final class MainActivity extends Activity {
     }
 
     private void beginEnable() {
-        this.prefs
-                .edit()
-                .putBoolean("wallpaperEnabled", true)
-                .putBoolean("overlayEnabled", false)
-                .apply();
-        stopService(new Intent(this, (Class<?>) HomeEffectsService.class));
+        this.prefs.edit().putBoolean("wallpaperEnabled", true).apply();
         if (BuildConfig.SESSION_SERVICE)
             try {
                 startForegroundService(new Intent(this, (Class<?>) WallpaperSessionService.class));
@@ -1015,13 +1008,6 @@ public final class MainActivity extends Activity {
                 toast("위치 자동갱신을 시작하지 못했습니다. 앱에서 위치·날씨 새로고침을 이용해 주세요.");
             }
         }
-        if (HomeEffectsService.running) {
-            try {
-                startForegroundService(new Intent(this, (Class<?>) HomeEffectsService.class));
-            } catch (IllegalStateException e2) {
-            } catch (SecurityException e3) {
-            }
-        }
     }
 
     @Override
@@ -1125,19 +1111,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void openSettings(String str, Uri uri) {
-        try {
-            Intent intent = new Intent(str);
-            if (uri != null) {
-                intent.setData(uri);
-            }
-            startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            this.pendingEnable = false;
-            toast("휴대폰 설정에서 해당 권한을 열어 주세요.");
-        }
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -1185,7 +1158,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle bundle) {
         super.onSaveInstanceState(bundle);
-        bundle.putBoolean("pendingEnable", this.pendingEnable);
         bundle.putBoolean("liveTab", this.liveTabShown);
     }
 

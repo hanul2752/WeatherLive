@@ -398,7 +398,49 @@ public class ForecastActivity extends Activity {
         render();
     }
 
+    /** Page now shown (tab, item and place) and its scroll position still to be put back, or -1. */
+    private String shownPage = "";
+
+    private int pendingScroll = -1;
+
+    /** Height of the nationwide map card from the last layout, so a rebuilt page starts at full size. */
+    private int mapHeight;
+
+    /** Rebuilds the page; the same page keeps the scroll position the user was looking at. */
     private void render() {
+        Places.Place shown = Places.active(this);
+        String key = tab + ":" + media + ":" + (shown == null ? "-" : shown.id);
+        if (!key.equals(shownPage)) {
+            pendingScroll = -1;
+        } else if (pendingScroll < 0 && page.getChildAt(0) instanceof ScrollView) {
+            pendingScroll = page.getChildAt(0).getScrollY();
+        }
+        shownPage = key;
+        renderPage();
+        if (pendingScroll > 0 && page.getChildAt(0) instanceof ScrollView) {
+            restoreScroll((ScrollView) page.getChildAt(0));
+        } else {
+            pendingScroll = -1;
+        }
+    }
+
+    /** Puts the scroll position back after the first layout, before anything is drawn. */
+    private void restoreScroll(ScrollView scroll) {
+        scroll.addOnLayoutChangeListener(
+                new View.OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(
+                            View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                        v.removeOnLayoutChangeListener(this);
+                        if (page.getChildAt(0) == v && pendingScroll > 0) {
+                            v.scrollTo(0, pendingScroll);
+                            pendingScroll = -1;
+                        }
+                    }
+                });
+    }
+
+    private void renderPage() {
         renderUpdate();
         renderWallpaperBar();
         place.setText(placeLabel(Places.active(this)));
@@ -526,11 +568,13 @@ public class ForecastActivity extends Activity {
             card.addView(src);
             // The map takes the whole visible page; warnings and typhoons are below it, a scroll
             // away.
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, dp(520));
+            LinearLayout.LayoutParams mlp =
+                    new LinearLayout.LayoutParams(-1, mapHeight > 0 ? mapHeight : dp(520));
             content.addView(card, mlp);
             scroll.addOnLayoutChangeListener(
                     (v, l, t, r, b, ol, ot, or, ob) -> {
                         int h = Math.max(dp(360), b - t - dp(12));
+                        mapHeight = h;
                         if (mlp.height != h) {
                             mlp.height = h;
                             card.post(card::requestLayout);
@@ -863,7 +907,7 @@ public class ForecastActivity extends Activity {
             return;
         }
         LightningMapView map = new LightningMapView(this);
-        long at = extras.optLong("fetchedAt");
+        long at = ExtrasRepository.fetchedAt(extras, "lightning");
         map.setStrikes(strikes, at);
         card.addView(map, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         String when =
@@ -1020,7 +1064,11 @@ public class ForecastActivity extends Activity {
             card.addView(t);
             return content;
         }
-        String key = media + ":" + extras.optLong("fetchedAt");
+        // Kept frames keep their time, so a failed refresh does not restart the animation.
+        String key =
+                media
+                        + ":"
+                        + ExtrasRepository.fetchedAt(extras, media == 0 ? "radar" : "satellite");
         if (player == null || !key.equals(playerKey)) {
             if (player != null) {
                 player.close();
@@ -1185,7 +1233,12 @@ public class ForecastActivity extends Activity {
         uvText.setLineSpacing(0, 1.2f);
         uvCard.addView(uvText);
         if (uv >= 0) {
-            uvCard.addView(text(PlaceName.admin(prefs) + " · 기상청 생활기상지수", 12, MUTED));
+            Places.Place active = Places.active(this);
+            String uvPlace = active.here() ? PlaceName.admin(prefs) : active.admin;
+            if (uvPlace.isEmpty()) {
+                uvPlace = active.name;
+            }
+            uvCard.addView(text(uvPlace + " · 기상청 생활기상지수", 12, MUTED));
         }
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
         ulp.topMargin = dp(8);
@@ -1305,8 +1358,7 @@ public class ForecastActivity extends Activity {
         }
         double wind =
                 now != null ? now.optDouble("wsd", 0) : hour != null ? hour.optDouble("WSD", 0) : 0;
-        return WeatherRules.select(
-                KmaLogic.code(pty, sky, 0), wind, n.getMonthValue(), Settings.isDay(prefs), p.lat);
+        return WeatherRules.select(KmaLogic.code(pty, sky, 0), wind, n.getMonthValue(), p.lat);
     }
 
     private static String placeLabel(Places.Place p) {

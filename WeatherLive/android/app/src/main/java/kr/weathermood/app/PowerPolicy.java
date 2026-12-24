@@ -26,13 +26,6 @@ public final class PowerPolicy {
         return z7 ? 67 : 33;
     }
 
-    public static long foregroundPollDelay(boolean z, boolean z2, boolean z3, boolean z4) {
-        if (!z || z2) {
-            return 0L;
-        }
-        return z3 ? z4 ? 500 : 250 : z4 ? 3000 : 1500;
-    }
-
     public static long weatherInterval(boolean z, boolean z2) {
         return 1800000L;
     }
