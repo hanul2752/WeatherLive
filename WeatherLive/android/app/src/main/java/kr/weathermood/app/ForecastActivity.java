@@ -39,6 +39,7 @@ public class ForecastActivity extends Activity {
         NavIconView.TODAY, NavIconView.WEEK, NavIconView.MAP, NavIconView.AIR, NavIconView.MEDIA
     };
     private static final int GOLD = 0xFFE8D29A;
+    private static final int NAV_IDLE = 0xFF8E9DAD;
     private static final int SOFT = 0xFFC9D4DF;
     private static final int RAIN = 0xFF7FB8F0;
     private static final int GLASS = 0xB8141E2C;
@@ -50,6 +51,7 @@ public class ForecastActivity extends Activity {
     private FrameLayout page;
     private final NavIconView[] tabIcons = new NavIconView[TABS.length];
     private final TextView[] tabLabels = new TextView[TABS.length];
+    private TextView settingsLabel;
     private LinearLayout dots;
     private LinearLayout wallpaperBar;
     private int tab;
@@ -185,30 +187,10 @@ public class ForecastActivity extends Activity {
         mlp.rightMargin = dp(44); // as wide as the + button, so the place stays in the middle
         bar.addView(middle, mlp);
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        // Second line: the place dots in the middle, settings on the right. Settings stay out of
-        // the first line because the sun is drawn in the top right corner and hid the white text.
-        FrameLayout line = new FrameLayout(this);
-        line.setPadding(dp(16), 0, dp(16), 0);
         dots = new LinearLayout(this);
         dots.setGravity(Gravity.CENTER);
-        line.addView(dots, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        // Settings: a labelled pill (앱 설정 and 날씨라이브 effects inside).
-        LinearLayout menu = new LinearLayout(this);
-        menu.setGravity(Gravity.CENTER_VERTICAL);
-        menu.setPadding(dp(12), 0, dp(14), 0);
-        menu.setBackground(round(0x14FFFFFF, 22));
-        menu.setClickable(true);
-        menu.setContentDescription("설정");
-        menu.addView(
-                new NavIconView(this, NavIconView.MENU, TEXT),
-                new LinearLayout.LayoutParams(dp(18), dp(18)));
-        TextView menuText = text("설정", 14, TEXT);
-        menuText.setTypeface(Typeface.DEFAULT_BOLD);
-        menuText.setPadding(dp(6), 0, 0, 0);
-        menu.addView(menuText);
-        menu.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
-        line.addView(menu, new FrameLayout.LayoutParams(-2, dp(44), Gravity.END));
-        column.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        dots.setPadding(0, dp(8), 0, 0);
+        column.addView(dots, new LinearLayout.LayoutParams(-1, -2));
         updateBar = button("");
         updateBar.setTextSize(14);
         updateBar.setOnClickListener(
@@ -268,33 +250,54 @@ public class ForecastActivity extends Activity {
         nav.setBackground(navBg);
         for (int i = 0; i < TABS.length; i++) {
             final int index = i;
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
-            item.setClickable(true);
-            item.setContentDescription(TABS[i]);
-            item.setOnClickListener(
+            tabIcons[i] = new NavIconView(this, TAB_ICONS[i], MUTED);
+            tabLabels[i] = new TextView(this);
+            addNavItem(
+                    nav,
+                    tabIcons[i],
+                    tabLabels[i],
+                    TABS[i],
                     v -> {
                         tab = index;
                         render();
                     });
-            NavIconView icon = new NavIconView(this, TAB_ICONS[i], MUTED);
-            item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
-            TextView label = new TextView(this);
-            label.setText(TABS[i]);
-            label.setTextSize(13);
-            label.setTypeface(Typeface.DEFAULT_BOLD);
-            label.setGravity(Gravity.CENTER);
-            label.setPadding(0, dp(2), 0, 0);
-            item.addView(label, new LinearLayout.LayoutParams(-2, -2));
-            nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1.0f));
-            tabIcons[i] = icon;
-            tabLabels[i] = label;
         }
+        // Last item: opens the settings screen (앱 설정 and 날씨라이브 effects inside), not a tab.
+        settingsLabel = new TextView(this);
+        settingsLabel.setTextColor(NAV_IDLE);
+        addNavItem(
+                nav,
+                new NavIconView(this, NavIconView.MENU, NAV_IDLE),
+                settingsLabel,
+                "설정",
+                v -> startActivity(new Intent(this, MainActivity.class)));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, dp(64));
         nlp.setMargins(dp(16), dp(6), dp(16), dp(12));
         column.addView(nav, nlp);
         setContentView(root);
+    }
+
+    /** One item of the bottom menu: an icon over its label. */
+    private void addNavItem(
+            LinearLayout nav,
+            NavIconView icon,
+            TextView label,
+            String name,
+            View.OnClickListener onClick) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setClickable(true);
+        item.setContentDescription(name);
+        item.setOnClickListener(onClick);
+        item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        label.setText(name);
+        label.setTextSize(13);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(0, dp(2), 0, 0);
+        item.addView(label, new LinearLayout.LayoutParams(-2, -2));
+        nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1.0f));
     }
 
     @Override
@@ -452,14 +455,16 @@ public class ForecastActivity extends Activity {
         place.setText(placeLabel(Places.active(this)));
         effects.setForcedEffect(placeEffect(Places.active(this)));
         for (int i = 0; i < TABS.length; i++) {
-            int c = i == tab ? GOLD : 0xFF8E9DAD;
+            int c = i == tab ? GOLD : NAV_IDLE;
             tabIcons[i].setColor(c);
             tabLabels[i].setTextColor(c);
         }
         renderDots();
+        int labelSize = Math.max(10, 11 + 2 * Settings.textStep(prefs));
         for (TextView l : tabLabels) {
-            l.setTextSize(Math.max(10, 11 + 2 * Settings.textStep(prefs)));
+            l.setTextSize(labelSize);
         }
+        settingsLabel.setTextSize(labelSize);
         page.removeAllViews();
         TyphoonRepository.refresh(this, false);
         if (tab == 2) {
@@ -478,7 +483,7 @@ public class ForecastActivity extends Activity {
         }
         if (!WeatherRepository.configured(prefs)) {
             page.addView(
-                    notice("기상청 인증키를 등록하면 예보를 볼 수 있어요.\n오른쪽 위 ☰ 설정에서 ‘인증키 등록’을 눌러 주세요.", true));
+                    notice("기상청 인증키를 등록하면 예보를 볼 수 있어요.\n오른쪽 아래 ☰ 설정에서 ‘인증키 등록’을 눌러 주세요.", true));
             return;
         }
         if (Places.active(this) == null) {
