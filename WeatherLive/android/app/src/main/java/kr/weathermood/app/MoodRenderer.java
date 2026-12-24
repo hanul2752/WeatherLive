@@ -68,6 +68,7 @@ final class MoodRenderer {
     private final Shader lensHalo;
     private final ParticleMotion.Sample motion;
     private final LeafFlight flight = new LeafFlight();
+    private final SnowFall snowFall = new SnowFall();
     private final StormLight stormLight = new StormLight();
     private final Paint paint;
     private float particleVisibilityScale;
@@ -979,15 +980,23 @@ final class MoodRenderer {
         Shader shader = null;
         int i4 = 1;
         int[] depthOrder = equals ? depthOrder(true, min) : null;
+        if (equals) {
+            this.snowFall.advance(this.t, min, this.sceneWidth, this.sceneHeight, this.seeds);
+        }
         if (!equals && Float.isInfinite(this.retireCutoff)) {
             this.flight.advance(this.t, min, this.sceneWidth, this.sceneHeight, equals2, 1.0f, this.seeds);
         }
         int i5 = 0;
         while (i5 < min) {
             int i6 = equals ? depthOrder[i5] : i5;
-            ParticleMotion.sample(this.t, this.sceneHeight, i6, this.seeds[i6], equals ? 2 : equals2 ? i4 : 0, z, this.motion);
-            // Spread across a wider scene (sample() works in 400 units).
-            this.motion.x *= this.sceneWidth / 400.0f;
+            if (equals) {
+                // Gravity and the wind move it (see SnowFall).
+                this.snowFall.place(i6, this.seeds[i6], this.motion);
+            } else {
+                ParticleMotion.sample(this.t, this.sceneHeight, i6, this.seeds[i6], equals2 ? i4 : 0, z, this.motion);
+                // Spread across a wider scene (sample() works in 400 units).
+                this.motion.x *= this.sceneWidth / 400.0f;
+            }
             this.petalView = -1;
             this.curlTilt = (float) Math.acos(Math.max(-1.0f, Math.min(1.0f, this.motion.scaleY)));
             this.curlBend = 0.0f;
