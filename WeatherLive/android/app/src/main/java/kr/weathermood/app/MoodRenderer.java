@@ -69,6 +69,10 @@ final class MoodRenderer {
     private final ParticleMotion.Sample motion;
     private final LeafFlight flight = new LeafFlight();
     private final SnowFall snowFall = new SnowFall();
+    /** The six-armed crystals among the snow fall the same way. */
+    private static final int MAX_CRYSTALS = 64;
+    private final SnowFall crystalFall = new SnowFall();
+    private final float[][] crystalSeeds = new float[MAX_CRYSTALS][];
     private final StormLight stormLight = new StormLight();
     private final Paint paint;
     private float particleVisibilityScale;
@@ -95,6 +99,9 @@ final class MoodRenderer {
     private final int[] snowOrder;
     private final Shader snowSoft;
     private final Shader snowSharp;
+    /** Flakes up to this radius keep their size; larger ones shrink, so the largest (12.6) becomes 8.8. */
+    private static final float SNOW_KEEP = 4.0f;
+    private static final float SNOW_SHRINK = 0.56f;
     private final Path crystal = new Path();
     private ColorMatrixColorFilter sourceVisibility;
     private final Paint spritePaint;
@@ -440,6 +447,11 @@ final class MoodRenderer {
                 this.seeds[i4][i5] = (float) (sin - Math.floor(sin));
             }
         }
+        for (int k = 0; k < MAX_CRYSTALS; k++) {
+            this.crystalSeeds[k] = this.seeds[255 - k].clone();
+            // Always near: only there can a crystal be seen.
+            this.crystalSeeds[k][7] = 0.6f + 0.3f * this.crystalSeeds[k][7];
+        }
         try (InputStream open = this.context.getAssets().open("botanical-atlas.webp")) {
             BitmapFactory.Options options = new BitmapFactory.Options();
             // Full resolution: leaves are drawn large enough to show the half-size copy's blur.
@@ -749,7 +761,7 @@ final class MoodRenderer {
                 // The same overcast clouds as 흐림, with the snowfall drawn over them.
                 clouds(canvas, f, amount);
                 botanicals(canvas, "snow", f, Math.round(max * 1.6f * (this.sceneWidth / 400.0f)), false);
-                windowFlakes(canvas, f, amount);
+                crystalFlakes(canvas, f, amount);
                 break;
             case "rain":
                 // An overcast sky (the same clouds as 흐림) drifting above the rain.
@@ -1117,6 +1129,10 @@ final class MoodRenderer {
                         float near = Math.min(0.72f, GroundPerspective.projected(this.motion.depth));
                         boolean defocused = false;
                         float base = this.motion.size * 0.42f * (0.45f + near * 1.5f);
+                        // The largest are 30% smaller than they were; the small ones stay as they are.
+                        if (base > SNOW_KEEP) {
+                            base = SNOW_KEEP + (base - SNOW_KEEP) * SNOW_SHRINK;
+                        }
                         float alpha = Math.min(1.0f, f * 1.25f) * this.motion.fade * (0.3f + near * 0.85f);
                         canvas.scale(base, base * this.motion.scaleY);
                         this.paint.setShader(defocused || near < 0.3f ? this.snowSoft : this.snowSharp);
@@ -1147,62 +1163,35 @@ final class MoodRenderer {
     }
 
     /**
-     * Snow on the window: now and then a flake lands on the glass, shows its
-     * six-armed crystal for a moment, then melts away (shrinks and fades; no
-     * water drop is left). Stateless: each slot repeats on its own cycle.
+     * The few flakes near enough to show their six-armed crystal. They fall and
+     * slowly turn like the rest of the snow (see SnowFall).
      */
-    private void windowFlakes(Canvas canvas, float f, int amount) {
-        int slots = Math.round(Math.min(8, 3 + amount / 20) * (this.sceneWidth / 400.0f));
-        float period = 3.4f;
+    private void crystalFlakes(Canvas canvas, float f, int amount) {
+        int count = Math.min(MAX_CRYSTALS, Math.round(Math.min(8, 3 + amount / 20) * (this.sceneWidth / 400.0f)));
+        this.crystalFall.advance(this.t, count, this.sceneWidth, this.sceneHeight, this.crystalSeeds);
         Paint.Style oldStyle = this.paint.getStyle();
-        for (int k = 0; k < slots; k++) {
-            float phase = (this.t * 0.6f + k * period / slots) / period;
-            int cycle = (int) Math.floor(phase);
-            float local = (phase - cycle) * period;
-            if (local > 2.6f) {
+        for (int k = 0; k < count; k++) {
+            this.crystalFall.place(k, this.crystalSeeds[k], this.motion);
+            // While snow is giving way to another effect, no new flake comes in.
+            if (this.motion.born > this.retireCutoff) {
                 continue;
             }
-            // While snow is giving way to another effect, no new flake lands;
-            // the ones already on the glass melt as usual.
-            float landedAt = (cycle * period - k * period / slots) / 0.6f;
-            if (landedAt > this.retireCutoff) {
-                continue;
-            }
-            int seed = k * 7919 + cycle * 104729;
-            float x = 24.0f + rnd(seed, 41) * (this.sceneWidth - 48.0f);
-            float y = 24.0f + rnd(seed, 42) * Math.max(40.0f, this.sceneHeight - 48.0f);
-            float size = 5.5f + rnd(seed, 43) * 6.0f;
-            float scale;
-            float alpha;
-            if (local < 0.18f) {
-                scale = 0.7f + local / 0.18f * 0.3f;
-                alpha = local / 0.18f;
-            } else if (local < 1.1f) {
-                scale = 1.0f;
-                alpha = 1.0f;
-            } else {
-                float m = (local - 1.1f) / 1.5f;
-                scale = 1.0f - m * 0.45f;
-                alpha = 1.0f - m * m * (3.0f - 2.0f * m);
-            }
-            if (alpha <= 0.01f) {
-                continue;
-            }
+            float size = 5.5f + rnd(k * 7919 + this.motion.generation * 104729, 43) * 6.0f;
             canvas.save();
-            canvas.translate(x, y);
-            canvas.rotate(rnd(seed, 44) * 60.0f);
-            canvas.scale(size * scale, size * scale);
+            canvas.translate(this.motion.x, this.motion.y);
+            canvas.rotate(this.motion.angle);
+            canvas.scale(size, size);
             // Soft glow behind the crystal.
-            color(-1, Math.min(1.0f, f) * alpha * 0.35f);
+            color(-1, Math.min(1.0f, f) * 0.35f);
             this.paint.setStyle(Paint.Style.FILL);
             this.paint.setShader(this.snowSoft);
             canvas.drawCircle(0.0f, 0.0f, 0.9f, this.paint);
             this.paint.setShader(null);
-            // Six arms with side branches; arms get thinner as it melts.
-            color(-1, Math.min(1.0f, f * 1.2f) * alpha * 0.8f);
+            // Six arms with side branches.
+            color(-1, Math.min(1.0f, f * 1.2f) * 0.8f);
             this.paint.setStyle(Paint.Style.STROKE);
             this.paint.setStrokeCap(Paint.Cap.ROUND);
-            this.paint.setStrokeWidth(0.11f * (0.6f + 0.4f * scale));
+            this.paint.setStrokeWidth(0.11f);
             crystal.reset();
             for (int arm = 0; arm < 6; arm++) {
                 double a = Math.toRadians(arm * 60 - 90);
