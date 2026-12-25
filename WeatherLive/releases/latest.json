@@ -1,7 +1,7 @@
 {
-  "versionCode": 201,
-  "versionName": "1.8.19",
-  "apk": "WeatherLive-1.8.19.apk",
-  "sha256": "2a2a209078d150d96028f9b471a54956a2c1fc16ad85f1bf670c4618e1f40021",
-  "notes": "맑은 날 렌즈 플레어가 더 진하고 다양해졌고, 햇빛과 함께 더 크게 움직여요."
+  "versionCode": 202,
+  "versionName": "1.8.20",
+  "apk": "WeatherLive-1.8.20.apk",
+  "sha256": "a454250948a528bd7093a11b605289dbdddb18aa0445eef9b97c27908f450a87",
+  "notes": "주간 위젯의 날짜 칸이 가지런해졌고, 최고기온이 먼저 나와요."
 }

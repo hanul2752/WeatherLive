@@ -327,14 +327,14 @@ final class WidgetRows {
             boolean withPop,
             float cellDp) {
         RemoteViews v = rowViews(context, pageDp, withPop);
-        // As large as fits every day of the row: on one line, or the low over the high when that is
+        // As large as fits every day of the row: on one line, or the high over the low when that is
         // larger. The whole row shares the lines and the size, so that the days line up.
         float oneLine = WidgetText.dp(context, DAY_TEMP_SP);
         float twoLines = stackedDp(context, pageDp, withPop);
         for (WeeklyDays.Day d : row) {
             String lo = degrees(d.min);
             String hi = degrees(d.max);
-            oneLine = Math.min(oneLine, fitDp(context, lo + " " + hi, cellDp, DAY_TEMP_SP));
+            oneLine = Math.min(oneLine, fitDp(context, hi + " " + lo, cellDp, DAY_TEMP_SP));
             twoLines = Math.min(twoLines, widthDp(context, lo, hi, cellDp));
         }
         boolean stacked = twoLines > oneLine * 1.1f;
@@ -348,10 +348,12 @@ final class WidgetRows {
             v.setTextColor(LABEL[i], d.date.equals(today) ? GOLD : SOFT);
             v.setViewVisibility(ICON[i], View.VISIBLE);
             v.setImageViewBitmap(ICON[i], icon(context, d.pmIcon));
-            String lo = degrees(d.min);
-            SpannableStringBuilder sb = new SpannableStringBuilder(lo);
-            sb.setSpan(new ForegroundColorSpan(COLD), 0, lo.length(), 0);
-            sb.append(stacked ? "\n" : " ").append(degrees(d.max));
+            // The high comes first, then the low in blue.
+            SpannableStringBuilder sb = new SpannableStringBuilder(degrees(d.max));
+            sb.append(stacked ? "\n" : " ");
+            int low = sb.length();
+            sb.append(degrees(d.min));
+            sb.setSpan(new ForegroundColorSpan(COLD), low, sb.length(), 0);
             v.setInt(TEMP[i], "setMaxLines", stacked ? 2 : 1);
             v.setInt(TEMP[i], "setGravity", android.view.Gravity.CENTER_HORIZONTAL);
             v.setTextViewTextSize(

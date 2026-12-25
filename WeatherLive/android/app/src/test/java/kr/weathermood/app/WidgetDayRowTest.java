@@ -108,21 +108,28 @@ public class WidgetDayRowTest {
     public void mildWeekStaysOnOneLine() {
         TextView t = layOut(MILD, 358, 95, true).findViewById(TEMP[0]);
         assertEquals(1, t.getLineCount());
+        assertEquals("9° 6°", t.getText().toString());
+    }
+
+    @Test
+    public void highComesFirstInAColdWeek() {
+        TextView t = layOut(COLD, 358, 95, true).findViewById(TEMP[1]);
+        assertEquals("-5°\n-10°", t.getText().toString());
     }
 
     /** Draws the row to PREVIEW_DIR when it is set. */
     @Test
     public void render() throws Exception {
         org.junit.Assume.assumeTrue(System.getenv("PREVIEW_DIR") != null);
-        for (int width : new int[] {320, 358}) {
-            View row = layOut(COLD, width, 95, true);
+        for (int[][] temps : new int[][][] {COLD, MILD}) {
+            View row = layOut(temps, 358, 95, true);
             Bitmap b =
                     Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
             b.eraseColor(0xFF35424E);
             row.draw(new Canvas(b));
             try (FileOutputStream out =
                     new FileOutputStream(
-                            new File(System.getenv("PREVIEW_DIR"), "day_row_" + width + ".png"))) {
+                            new File(System.getenv("PREVIEW_DIR"), "day_row_" + (temps == COLD ? "cold" : "mild") + ".png"))) {
                 b.compress(Bitmap.CompressFormat.PNG, 100, out);
             }
         }
