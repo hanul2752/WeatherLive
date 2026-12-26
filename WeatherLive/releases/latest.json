@@ -1,7 +1,7 @@
 {
-  "versionCode": 202,
-  "versionName": "1.8.20",
-  "apk": "WeatherLive-1.8.20.apk",
-  "sha256": "a454250948a528bd7093a11b605289dbdddb18aa0445eef9b97c27908f450a87",
-  "notes": "주간 위젯의 날짜 칸이 가지런해졌고, 최고기온이 먼저 나와요."
+  "versionCode": 203,
+  "versionName": "1.8.21",
+  "apk": "WeatherLive-1.8.21.apk",
+  "sha256": "666b7f0acc94aa45878eabb33266b25a1f5efe3272e07fb7739041b793eb785d",
+  "notes": "위젯의 빈 여백을 줄이고 글씨를 키웠어요. 최고/최저기온·강수확률·초미세먼지도 더 보여요."
 }
