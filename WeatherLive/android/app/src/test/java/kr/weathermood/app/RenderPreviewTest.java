@@ -786,7 +786,7 @@ public class RenderPreviewTest {
             c.drawBitmap(r.render(WidgetRenderer.SMALL, w, h), 0, 0, null);
             return b;
         }
-        android.widget.RemoteViews rv = WidgetProvider.build(app, kind, 1, r, w, h);
+        android.widget.RemoteViews rv = WidgetProvider.build(app, kind, 1, r, wDp, hDp);
         android.app.Activity act =
                 Robolectric.buildActivity(android.app.Activity.class).setup().get();
         android.widget.FrameLayout host = new android.widget.FrameLayout(act);

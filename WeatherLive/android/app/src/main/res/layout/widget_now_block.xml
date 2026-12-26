@@ -1,125 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/now_block"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <LinearLayout
-        android:id="@+id/now_block"
+        android:id="@+id/now_top"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="13dp"
+        android:paddingEnd="13dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingEnd="14dp">
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <TextClock
-                android:id="@+id/clock_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-light"
-                android:format12Hour="h:mm"
-                android:format24Hour="H:mm"
-                android:includeFontPadding="false"
-                android:shadowColor="#80000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
-                android:textColor="#FFEEF2F6"
-                android:textSize="52sp" />
-
-            <TextClock
-                android:id="@+id/clock_date"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:format12Hour="M월 d일 (E) a"
-                android:format24Hour="M월 d일 (E)"
-                android:shadowColor="#80000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
-                android:textColor="#FFB9C6D3"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
+        <TextClock
+            android:id="@+id/clock_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/now_pm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:textColor="#FFEEF2F6"
-                android:textSize="11sp" />
-
-            <ImageView
-                android:id="@+id/now_icon"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/now_place"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:shadowColor="#80000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
-                android:textColor="#FFEEF2F6"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/now_temp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:shadowColor="#80000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
-                android:textColor="#FFE8D29A"
-                android:textSize="20sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/now_refresh"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="4dp"
-        android:layout_marginTop="2dp"
-        android:contentDescription="새로고침">
-
-        <TextView
-            android:id="@+id/now_refresh_icon"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
+            android:fallbackLineSpacing="false"
+            android:fontFamily="sans-serif-light"
+            android:format12Hour="h:mm"
+            android:format24Hour="H:mm"
             android:includeFontPadding="false"
+            android:maxLines="1"
             android:shadowColor="#80000000"
             android:shadowDy="1"
             android:shadowRadius="3"
-            android:text="↻"
             android:textColor="#FFEEF2F6"
-            android:textSize="22sp" />
+            android:textSize="44sp" />
 
-        <ProgressBar
-            android:id="@+id/now_refresh_spin"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_gravity="center"
-            android:indeterminate="true"
-            android:indeterminateTint="#FFEEF2F6"
-            android:visibility="gone" />
-    </FrameLayout>
+        <FrameLayout
+            android:id="@+id/now_refresh"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="새로고침">
+
+            <TextView
+                android:id="@+id/now_refresh_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="↻"
+                android:textColor="#FFEEF2F6"
+                android:textSize="22sp" />
+
+            <ProgressBar
+                android:id="@+id/now_refresh_spin"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateTint="#FFEEF2F6"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/now_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/now_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:fallbackLineSpacing="false"
+            android:fontFamily="sans-serif-light"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#FFE8D29A"
+            android:textSize="30sp" />
+
+        <TextView
+            android:id="@+id/now_range"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:fallbackLineSpacing="false"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#FFEEF2F6"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:paddingStart="13dp"
+        android:paddingEnd="13dp"
+        android:paddingBottom="7dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextClock
+            android:id="@+id/clock_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fallbackLineSpacing="false"
+            android:format12Hour="M월 d일 (E) a"
+            android:format24Hour="M월 d일 (E)"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#FFEEF2F6"
+            android:textSize="14sp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/now_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fallbackLineSpacing="false"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#FFEEF2F6"
+            android:textSize="14sp" />
+    </LinearLayout>
 </FrameLayout>

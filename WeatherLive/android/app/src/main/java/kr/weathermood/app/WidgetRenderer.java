@@ -69,6 +69,9 @@ final class WidgetRenderer {
         int humidity = -1;
 
         double feels = Double.NaN;
+
+        /** Wind speed (m/s) or NaN. */
+        double wind = Double.NaN;
     }
 
     /**
@@ -133,13 +136,16 @@ final class WidgetRenderer {
         if (hour != null && hour.has("REH")) {
             x.humidity = hour.optInt("REH");
         }
-        double wind =
+        x.wind =
                 prefs.contains("weatherAt")
                         ? prefs.getFloat("wind", 0f)
                         : hour != null && hour.has("WSD") ? hour.optDouble("WSD") : Double.NaN;
         x.feels =
                 feelsLike(
-                        x.temp, wind, x.humidity >= 0 ? x.humidity : Double.NaN, n.getMonthValue());
+                        x.temp,
+                        x.wind,
+                        x.humidity >= 0 ? x.humidity : Double.NaN,
+                        n.getMonthValue());
         x.range = ForecastActivity.todayRange(forecast);
         x.days =
                 WeeklyDays.build(
@@ -217,7 +223,7 @@ final class WidgetRenderer {
         Data x = data();
         if (kind == LARGE) {
             float top = h * 0.5f;
-            drawRow(c, x, 0, 0, w, top, true);
+            drawRow(c, x, 0, 0, w, top);
             Paint line = new Paint();
             line.setColor(0x26FFFFFF);
             c.drawRect(16 * d, top, w - 16 * d, top + Math.max(1, d / 2), line);
@@ -231,8 +237,10 @@ final class WidgetRenderer {
                                             + " 갱신"
                                     : "");
             text(c, foot, 16 * d, h - 9 * d, 11 * d, SOFT, Paint.Align.LEFT, false);
+        } else if (kind == MEDIUM) {
+            drawRow(c, x, 0, 0, w, h);
         } else {
-            drawRow(c, x, 0, 0, w, h, kind == MEDIUM);
+            drawSmall(c, x, w, h);
         }
         return bmp;
     }
@@ -297,15 +305,45 @@ final class WidgetRenderer {
         e.draw(c);
     }
 
-    /** Current conditions on the left; the next hours (medium/large) or icon and high/low (small) on the right. */
-    private void drawRow(
-            Canvas c,
-            Data x,
-            float left,
-            float top,
-            float right,
-            float bottom,
-            boolean hoursOnRight) {
+    /**
+     * 2×1: the temperature, the icon and the high over the low; below them the place, the sky and
+     * the chance of rain. Everything is as large as the card allows.
+     */
+    private void drawSmall(Canvas c, Data x, int w, int h) {
+        float padX = WidgetFit.PAD_X * d;
+        float padY = 9 * d;
+        float room = w - 2 * padX;
+        // The lower line, then the upper one in the rest of the height.
+        String where = WidgetFit.where(x);
+        String pop = x.pop < 0 ? "" : "강수 " + x.pop + "%";
+        float line = WidgetFit.fit(where + pop, room - 7 * d, Math.min(h * 0.2f, 20 * d));
+        float yLine = h - padY - line * 0.12f;
+        text(c, where, padX, yLine, line, SOFT, Paint.Align.LEFT, false);
+        text(c, pop, w - padX, yLine, line, x.pop >= 30 ? RAIN : SOFT, Paint.Align.RIGHT, false);
+        // The digits (0.71 of the text size) fill that height, less when the text is long.
+        String temp = WidgetFit.temp(x.temp);
+        String high = x.range == null ? "" : WidgetFit.high(x);
+        String low = x.range == null ? "" : WidgetFit.low(x);
+        float bottom = yLine - line * 0.88f - 5 * d;
+        float digits = bottom - padY;
+        float big = digits / 0.71f;
+        float range =
+                Math.max(WidgetFit.width(high, 0.38f, false), WidgetFit.width(low, 0.38f, false));
+        float need = WidgetFit.width(temp, 1, true) + 0.85f + range;
+        big = Math.min(big, (room - 8 * d) / need);
+        float mid = padY + digits / 2;
+        text(c, temp, padX, mid + big * 0.355f, big, TEXT, Paint.Align.LEFT, true);
+        float side = big * 0.38f;
+        text(c, high, w - padX, mid - side * 0.14f, side, TEXT, Paint.Align.RIGHT, false);
+        text(c, low, w - padX, mid + side * 0.95f, side, RAIN, Paint.Align.RIGHT, false);
+        // The icon in the middle of what is left between them.
+        float from = padX + WidgetFit.width(temp, big, true);
+        float to = w - padX - range * big;
+        icon(c, x.icon, (from + to) / 2, mid, big * 0.85f);
+    }
+
+    /** Current conditions on the left and the next hours on the right. */
+    private void drawRow(Canvas c, Data x, float left, float top, float right, float bottom) {
         float H = bottom - top;
         float pad = 16 * d;
         float big = Math.min(H * 0.46f, 52 * d);
@@ -339,22 +377,6 @@ final class WidgetRenderer {
                 SOFT,
                 Paint.Align.LEFT,
                 false);
-        if (!hoursOnRight) {
-            float cx = right - pad - H * 0.2f;
-            icon(c, x.icon, cx, top + H * 0.38f, H * 0.34f);
-            if (x.pop >= 0) {
-                text(
-                        c,
-                        "강수 " + x.pop + "%",
-                        cx,
-                        top + H * 0.38f + H * 0.17f + small * 1.4f,
-                        small,
-                        x.pop >= 30 ? RAIN : SOFT,
-                        Paint.Align.CENTER,
-                        false);
-            }
-            return;
-        }
         // Next hours.
         float startX = left + Math.max(pad + big * 2.2f, (right - left) * 0.36f);
         float span = right - pad - startX;
