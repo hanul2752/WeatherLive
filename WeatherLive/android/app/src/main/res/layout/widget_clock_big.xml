@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_placeholder" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingStart="13dp"
+        android:paddingEnd="13dp"
+        android:paddingBottom="7dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/big_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:fontFamily="sans-serif-light"
+                android:format12Hour="hh:mm"
+                android:format24Hour="HH:mm"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="64sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/big_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/big_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fallbackLineSpacing="false"
+                    android:fontFamily="sans-serif-light"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:shadowColor="#80000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
+                    android:textColor="#FFE8D29A"
+                    android:textSize="34sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/big_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:format12Hour="M월 d일 EEEE"
+                android:format24Hour="M월 d일 EEEE"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="16sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/big_place"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/big_facts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/big_high"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/big_low"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FF8EC3F5"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/big_feels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/big_pop"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/big_pm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fallbackLineSpacing="false"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textColor="#FFEEF2F6"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
