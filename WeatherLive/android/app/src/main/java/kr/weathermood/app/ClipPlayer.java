@@ -259,6 +259,22 @@ final class ClipPlayer {
         litPaint.setShader(null);
     }
 
+    /** {@link #drawLit}, fading out at the bottom exactly like the clip itself (no straight edge). */
+    void drawLitFaded(
+            Canvas canvas,
+            RectF dest,
+            Rect crop,
+            float x,
+            float y,
+            float rx,
+            float ry,
+            float alpha) {
+        int save = canvas.saveLayer(dest, screen);
+        drawLit(canvas, dest, crop, x, y, rx, ry, alpha);
+        canvas.drawRect(dest.left - 2f, dest.top - 2f, dest.right + 2f, dest.bottom + 2f, fade);
+        canvas.restoreToCount(save);
+    }
+
     private final Paint cutPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     /** Erases what is under the clouds of the frame now shown (as solid as they are drawn). */
