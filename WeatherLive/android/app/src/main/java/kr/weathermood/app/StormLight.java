@@ -27,6 +27,12 @@ final class StormLight {
                     new float[] {0f, 0.55f, 1f},
                     Shader.TileMode.CLAMP);
 
+    /** Every cloud (흐림·눈·비·천둥번개) stays in this top part of the screen (user's choice). */
+    static final float CLOUD_SHARE = 0.3f;
+
+    /** The lower part of the overcast clip that fades into the photo. */
+    private static final float CLOUD_FADE = 0.45f;
+
     private static Shader tint;
     private static float tintHeight = -1f;
     private static boolean tintStorm;
@@ -54,7 +60,7 @@ final class StormLight {
                                     0f,
                                     height,
                                     new int[] {0xC40C1016, 0xAC10151C, 0x4410141A, 0x2410141A},
-                                    new float[] {0f, 0.4f, 0.55f, 1f},
+                                    new float[] {0f, CLOUD_SHARE, CLOUD_SHARE + 0.15f, 1f},
                                     Shader.TileMode.CLAMP)
                             : new LinearGradient(
                                     0f,
@@ -91,12 +97,13 @@ final class StormLight {
         paint.setShader(null);
     }
 
+    /** Larger clouds for a tall band; not drawn since every cloud became small (CLOUD_SHARE). */
     private final ClipPlayer greyClip =
             new ClipPlayer(
                     "sky/%03d.webp",
                     285, 1, 16f, 0, 1080, 1192, (sheet, tile, out) -> out.set(0, 0, 1080, 1192));
 
-    /** The same overcast footage cut wide and sharper, for wide (unfolded) screens. */
+    /** The same overcast footage cut wide and sharper: used on every screen. */
     private final ClipPlayer greyWide =
             new ClipPlayer(
                     "skyw/%03d.webp",
@@ -120,23 +127,17 @@ final class StormLight {
             boolean storm) {
         this.assets = assets;
         if (storm) {
-            // The storm deck ends near the middle of the screen; its base is where lightning leaves
-            // it.
-            float h = height * 0.4f;
+            // The storm deck ends at CLOUD_SHARE; its base is where lightning leaves it.
+            float h = height * CLOUD_SHARE;
             dest.set(0f, 0f, width, h);
             skyCrop(h, 1540, 2160);
             // The cloud layers are drawn with the lightning (see lightning()).
         } else {
-            // Top 60% of the screen, fading into the photo over its lower half.
-            float h = height * 0.6f;
+            // Always the wide clip: small clouds, so the whole sky fits in the short band.
+            float h = height * CLOUD_SHARE;
             dest.set(0f, 0f, width, h);
-            if (width / h > 400f / 330f) {
-                skyCrop(h, 2560, 1360);
-                greyWide.draw(assets, canvas, t, dest, 0.3f, crop, solid(f));
-            } else {
-                skyCrop(h, 1080, 1192);
-                greyClip.draw(assets, canvas, t, dest, 0.3f, crop, solid(f));
-            }
+            skyCrop(h, 2560, 1360);
+            greyWide.draw(assets, canvas, t, dest, CLOUD_FADE, crop, solid(f));
         }
     }
 
@@ -491,8 +492,10 @@ final class StormLight {
     static final int LAYERS = 3;
 
     /** Underside height (fraction of screen), size, drift speed, gap between copies, x shift, mirrored. */
-    // Undersides stay in the top 40% of the screen (back, middle, front layer).
-    private static final float[] L_EDGE = {0.27f, 0.34f, 0.4f, 0.4f, 0.4f};
+    // Undersides stay in the top CLOUD_SHARE of the screen (back, middle, front layer).
+    private static final float[] L_EDGE = {
+        CLOUD_SHARE * 0.675f, CLOUD_SHARE * 0.85f, CLOUD_SHARE, CLOUD_SHARE, CLOUD_SHARE
+    };
 
     private static final float[] L_SCALE = {0.42f, 0.5f, 0.58f, 0.68f, 0.78f};
     private static final float[] L_SPEED = {0.9f, 1.4f, 2.0f, 2.8f, 3.6f};
