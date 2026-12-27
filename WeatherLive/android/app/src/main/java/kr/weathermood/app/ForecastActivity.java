@@ -143,6 +143,7 @@ public class ForecastActivity extends Activity {
                         GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[] {-16051680, -15456717, -16051680}));
         effects = new EffectsView(this);
+        effects.setTallClouds(true);
         root.addView(effects, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout column = new LinearLayout(this);

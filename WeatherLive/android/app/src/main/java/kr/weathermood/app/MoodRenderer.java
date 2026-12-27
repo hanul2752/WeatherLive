@@ -365,6 +365,11 @@ final class MoodRenderer {
                 this.context.getAssets(), canvas, this.paint, this.sceneHeight, this.t, f, false);
     }
 
+    /** The app's weather screen shows tall clouds; everywhere else they stay in the top 30%. */
+    void setTallClouds(boolean tall) {
+        this.stormLight.tallClouds = tall;
+    }
+
     int frameDelay(int i) {
         return this.quality.delay(i);
     }
