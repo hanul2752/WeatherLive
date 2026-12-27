@@ -1,0 +1,48 @@
+// One raindrop on the glass (mock-up). dropAt() and blur() come from the app's RainGlassShader,
+// unchanged, so beads at rest look as they do now. New: flat disc on landing, trembling.
+uniform float3 D;    // centre, radius
+uniform float4 E;    // sag 0..1, stretch while running, flatness, tremble
+uniform float3 N;    // seeds
+uniform float3 M;
+uniform float4 B;    // bead it is becoming one with: centre, radius, 1 if any
+half4 disc(float2 fc,float flat1){
+ float2 p=fc-D.xy; float a=atan(p.y,p.x+1e-5);
+ // Rim breaks into uneven fingers.
+ float n=floor(8.+5.*N.x);
+ float ff=flat1*flat1;
+ float w=1.+ff*(.022*sin(n*a+N.y*40.)*(1.+.8*sin(3.*a+M.y*20.))+.018*sin((n+4.)*a+N.z*30.)+.035*sin(2.*a+M.x*9.)+.025*sin(3.*a+M.z*20.));
+ float r=length(p)*w/D.z;
+ float x=(r-.85)/.15;                       // -1..1 across the rolled-up rim
+ float ring=S(1.,.55,abs(x));
+ float up=-p.y/max(length(p),1e-3);         // 1 at the top of the disc
+ float lit=S(-.7,.7,-x*up-.15*p.x/D.z);
+ float3 behind=blur(fc);
+ float3 rim=mix(behind*.28,clamp(skyCol*1.05+.05,0.,1.),lit*.8);
+ // The film inside: almost clear, a little of the bright sky, faint ripples.
+ float in1=S(1.,.8,r);
+ float rip=.5+.5*sin(r*16.-flat1*7.);
+ float3 film=mix(blur(fc+p*.35),skyCol,.25+.2*rip);
+ float af=in1*(.22+.10*rip); float ar=ring*.85;
+ float al=ar+af*(1.-ar);
+ return half4(half3((rim*ar+film*af*(1.-ar))/max(al,1e-3)),half(al));
+}
+half4 main(float2 fc){
+ float2 q=fc-D.xy; q=float2(q.x/(1.+E.w),q.y*(1.+E.w));
+ float fl=E.z;
+ half4 o=half4(0.);
+ if(fl<1.){
+  if(B.w>.5){
+   float d1=length(q)/D.z,d2=length(fc-B.xy)/B.z;
+   float hk=.55; float hq=max(hk-abs(d1-d2),0.)/hk; float f=min(d1,d2)-hq*hq*hk*.25;
+   half4 dh=dropAt(D.xy+q*f/max(d1,1e-3),D.xy,D.z,E.x,N,M,E.y);
+   half4 dl=dropAt(B.xy+(fc-B.xy)*f/max(d2,1e-3),B.xy,B.z,.5,M,N,0.);
+   // One body of water: the light runs through both, no dark seam where they meet.
+   float w2=S(-.2,1.1,d1-d2)*.45;
+   o=half4(mix(dh.rgb,dl.rgb,half(w2)),max(dh.a,dl.a*half(S(-.12,.12,d1-d2))));
+  }else{o=dropAt(D.xy+q,D.xy,D.z,E.x,N,M,E.y);}
+ }
+ if(fl>0.){half4 k=disc(fc,fl);
+  float al=mix(float(o.a),float(k.a),fl);
+  o=half4(half3(mix(float3(o.rgb)*float(o.a),float3(k.rgb)*float(k.a),fl)/max(al,1e-3)),half(al));}
+ return half4(o.rgb*o.a,o.a);
+}

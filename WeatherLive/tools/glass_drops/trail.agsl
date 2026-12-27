@@ -1,0 +1,16 @@
+// Wet band behind a running drop: same width, strength and drying time as in the app now.
+uniform float4 P;    // start x, start y, slope, bend seed
+uniform float4 Q;    // head y, speed, radius, seconds since it left the pane
+float bends(float y){return 2.6*sin(y*.021+P.w)+1.2*sin(y*.057+P.w*2.3)+.35*sin(y*.21+P.w*4.1);}
+half4 main(float2 fc){
+ float cx=P.x+P.z*(fc.y-P.y)+bends(fc.y)-bends(P.y);
+ float e=abs(fc.x-cx)/(.45*Q.z);
+ float age=(Q.x-fc.y)/max(Q.y,1.)+Q.w;
+ float life=step(fc.y,Q.x)*(1.-S(.35,1.1,age))*S(P.y-2.,P.y+12.,fc.y);
+ if(life*step(e,1.2)<=0.){return half4(0.);}
+ float edge=S(.45,.8,e)*S(1.1,.85,e); float wet=S(1.,.8,e);
+ float aw=wet*life*.245, ae=edge*life*.315;
+ float3 c=blur(fc+float2((fc.x-cx)*.6,0.))*aw;
+ c=blur(fc)*.35*ae+c*(1.-ae);
+ return half4(half3(c),half(ae+aw*(1.-ae)));
+}
