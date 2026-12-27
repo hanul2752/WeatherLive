@@ -8,6 +8,9 @@ import java.util.Random;
  * <p>A raindrop hits the glass, spreads into a thin disc, is pulled back into a bead by surface
  * tension, trembles and comes to rest. Beads that touch become one. A bead sticks until it is too
  * heavy for its width; then it runs down, taking up what lies in its path.
+ *
+ * <p>The pane starts dry. A bead only comes from a landing, and only goes by becoming one with
+ * another bead or by running off the bottom: nothing fades in or out.
  */
 final class GlassDrops {
     // ---- 1. Principles: sizes, times and forces -------------------------------------------------
@@ -22,16 +25,16 @@ final class GlassDrops {
     /** Seconds two touching beads take to become one. */
     static final float JOIN = 0.18f;
     /** Beads wider than this (radius) are too heavy to stick; each spot of glass differs a little. */
-    static final float STICK_MIN = 10.9f, STICK_MAX = 12.8f;
+    static final float STICK_MIN = 10.4f, STICK_MAX = 12.4f;
     /** Running: pull, drag time and slowest speed (a running drop never stops half way). */
     static final float PULL = 900f, DRAG = 0.55f, SLOWEST = 110f, FASTEST = 430f;
-    static final float RUNNER_MAX = 15f;
+    static final float RUNNER_MAX = 16f;
     /** Raindrops per second on a 400 x 870 pane at amount 1, and how many of them are big. */
-    static final float RATE = 34f, BIG = 0.20f, MIDDLE = 0.36f;
+    static final float RATE = 30f, BIG = 0.22f, MIDDLE = 0.42f;
     /** Chance that a raindrop falls close to a bead that is already big. */
     static final float ON_BIG = 0.12f;
-    /** Beads older than this dry up. */
-    static final float DRY_AFTER = 34f, DRY_TIME = 6f;
+    /** Small raindrops spread and draw back faster; the least share of the times above. */
+    static final float QUICKEST = 0.45f;
     /** Wind: how far sideways a raindrop flies in, as a share of its fall. */
     static final float SLANT = 0.06f;
 
@@ -44,6 +47,9 @@ final class GlassDrops {
         float hit = -9f; // time of the last landing or joining on it
         float wobble; // strength of that
         boolean splash; // spreads into a disc when it lands
+        // Thrown out of another drop's rim: where from. It flies until `born`.
+        boolean thrown;
+        float outX, outY, thrownAt;
         // Running down: the path is x = px + slope * (y - py) + bends(y).
         boolean runs;
         float v, vTrail, px, py, slope, bend, gone = -1f;
@@ -95,6 +101,7 @@ final class GlassDrops {
                 run(d, dt);
             }
         }
+        handOver();
         drops.removeIf(this::finished);
     }
 
@@ -102,9 +109,9 @@ final class GlassDrops {
         float kind = random.nextFloat();
         float r =
                 kind < BIG ? range(6.8f, 10.8f)
-                        : kind < BIG + MIDDLE ? range(2.8f, 5.4f) : range(1.1f, 2.1f);
+                        : kind < BIG + MIDDLE ? range(2.8f, 5.4f) : range(1.4f, 2.4f);
         Drop d = add(range(0f, width), range(-10f, height), r, time + FLY);
-        d.splash = r > 2.5f;
+        d.splash = true;
         if (r > 2.5f && random.nextFloat() < ON_BIG) {
             Drop big = biggest();
             if (big != null) {
@@ -147,23 +154,32 @@ final class GlassDrops {
         }
         if (d.splash && d.r > 5.5f) {
             // Tiny droplets thrown out of the rim.
-            int n = 2 + random.nextInt(5);
+            int n = 1 + random.nextInt(4);
             for (int i = 0; i < n; i++) {
                 double a = random.nextFloat() * Math.PI * 2;
                 float far = d.r * range(2f, 3.3f);
-                add(
-                        d.x + (float) Math.cos(a) * far,
-                        d.y + (float) Math.sin(a) * far * 0.9f,
-                        range(0.7f, 1.6f),
-                        time + range(0.04f, 0.1f));
+                Drop t =
+                        add(
+                                d.x + (float) Math.cos(a) * far,
+                                d.y + (float) Math.sin(a) * far * 0.9f,
+                                range(0.7f, 1.6f),
+                                time + range(0.10f, 0.17f));
+                t.thrown = true;
+                t.thrownAt = time;
+                t.outX = d.x + (float) Math.cos(a) * d.r;
+                t.outY = d.y + (float) Math.sin(a) * d.r;
             }
         }
     }
 
     /** Lying on the glass: it settles to its size, and lets go when too heavy. */
     private void rest(Drop d, float dt) {
+        boolean swells = d.size - d.r > 0.05f;
         d.r += (d.size - d.r) * Math.min(1f, dt * 11f);
-        if (!d.runs && d.size > d.stick && time - d.born > SPREAD + RECOIL && time - d.hit > 0.12f) {
+        if (swells && !d.runs) {
+            touchNeighbours(d);
+        }
+        if (!d.runs && d.size > d.stick && time - d.born > (SPREAD + RECOIL) * pace(d) && time - d.hit > 0.12f) {
             d.runs = true;
             started++;
             d.v = 0f;
@@ -196,6 +212,19 @@ final class GlassDrops {
         }
     }
 
+    /** A bead that has grown runs into its neighbours: they become one too. */
+    private void touchNeighbours(Drop d) {
+        for (Drop o : new ArrayList<>(drops)) {
+            if (o != d && lies(o) && !o.runs && distance(d, o) < (d.r + o.r) * 0.95f) {
+                if (o.size > d.size) {
+                    join(d, o);
+                    return;
+                }
+                join(o, d);
+            }
+        }
+    }
+
     private void join(Drop small, Drop big) {
         small.into = big;
         small.joinAt = time;
@@ -205,7 +234,7 @@ final class GlassDrops {
         big.size =
                 (float) Math.cbrt(Math.pow(big.size, 3) + Math.pow(small.size, 3));
         float share = small.size / big.size;
-        if (!big.runs && share > 0.3f && time - big.born > SPREAD + RECOIL) {
+        if (!big.runs && share > 0.3f && time - big.born > (SPREAD + RECOIL) * pace(big)) {
             big.hit = time;
             big.wobble = Math.min(1f, share * 1.1f);
         }
@@ -229,9 +258,14 @@ final class GlassDrops {
         return d.px + d.slope * (y - d.py) + bends(y, d.bend) - bends(d.py, d.bend);
     }
 
+    /** A small raindrop is quicker: its share of the times above. */
+    private static float pace(Drop d) {
+        return Math.max(QUICKEST, Math.min(1f, d.size / 8f));
+    }
+
     /** Radius as drawn, and how flat (1 = thin disc, 0 = bead). */
     float drawnRadius(Drop d) {
-        float t = time - d.born;
+        float t = (time - d.born) / pace(d);
         if (!d.splash || d.into != null || t > SPREAD + RECOIL) {
             return d.r;
         }
@@ -246,14 +280,14 @@ final class GlassDrops {
 
     float flatness(Drop d) {
         float r = drawnRadius(d) / d.r;
-        return d.splash && d.into == null && time - d.born < SPREAD + RECOIL
+        return d.splash && d.into == null && time - d.born < (SPREAD + RECOIL) * pace(d)
                 ? Math.max(0f, Math.min(1f, (r - 1.05f) / 0.6f))
                 : 0f;
     }
 
     /** Stretch across (+) or down (-) while it trembles. */
     float tremble(Drop d) {
-        float t = time - d.hit - (d.hit == d.born ? SPREAD + RECOIL * 0.8f : 0f);
+        float t = time - d.hit - (d.hit == d.born ? (SPREAD + RECOIL * 0.8f) * pace(d) : 0f);
         if (t < 0f || t > 1f) {
             return 0f;
         }
@@ -288,12 +322,20 @@ final class GlassDrops {
         if (d.gone >= 0f) {
             return time - d.gone > 1.5f;
         }
-        // An old bead dries up instead of vanishing.
-        float dry = (time - d.born - DRY_AFTER * (0.6f + 0.8f * d.seed[0])) / DRY_TIME;
-        if (dry > 0f && !d.runs && d.size > 0f) {
-            d.size *= 0.995f;
+        return false;
+    }
+
+    /** The bead it was joining has itself joined another: go along with that one. */
+    private void handOver() {
+        for (Drop d : drops) {
+            if (d.into != null && d.into.into != null) {
+                d.into = d.into.into;
+                d.joinAt = time;
+                d.fromX = d.x - d.into.x;
+                d.fromY = d.y - d.into.y;
+                d.fromR = d.r;
+            }
         }
-        return d.size < 0.5f || dry > 3f && !d.runs;
     }
 
     private static float distance(Drop a, Drop b) {
@@ -331,11 +373,17 @@ final class GlassDrops {
                     n++;
                     big += d.r > 7 ? 1 : 0;
                 }
+                float x = d.x, y = d.y;
+                if (d.thrown && g.time < d.born) {
+                    float k = (g.time - d.thrownAt) / (d.born - d.thrownAt);
+                    x = d.outX + (d.x - d.outX) * k;
+                    y = d.outY + (d.y - d.outY) * k;
+                }
                 s.append(
                         String.format(
                                 "%.2f %.2f %.3f %.3f %.3f %.3f %.3f %d %.1f %.1f %.4f %.4f %.4f %.2f %.3f %d %d",
-                                d.x, d.y, g.drawnRadius(d), g.flatness(d), g.tremble(d),
-                                d.runs ? Math.min(1f, d.v / 220f) : 0f, g.time - d.born,
+                                x, y, g.drawnRadius(d), g.flatness(d), g.tremble(d),
+                                d.runs ? Math.min(1f, d.v / 220f) : 0f, d.thrown ? Math.max(0f, g.time - d.born) : g.time - d.born,
                                 d.runs ? 1 : 0, d.vTrail, d.px, d.py, d.slope, d.bend, d.r,
                                 d.gone < 0 ? 0f : g.time - d.gone,
                                 d.into == null ? -1 : g.drops.indexOf(d.into), d.splash ? 1 : 0));

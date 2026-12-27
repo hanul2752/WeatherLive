@@ -61,24 +61,31 @@ def streaks(c, t):
             c.drawLine(x - sl * l2 + dx, y - l2, x + dx, y, p)
 
 def new_glass(c, rows):
-    rows = [[float(v) for v in r.split()] for r in rows]
+    rows = [[float(v) for v in r.split()] for r in rows if r]
     for r in rows:
         x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into, splash = r[:17]
         if runs:
             u = common(TRAIL); u.setUniform('P', [px, py, slope, bend]); u.setUniform('Q', [y, max(v, 60.), r0, gone])
             c.drawRect(skia.Rect(min(x, px) - 25, py - 5, max(x, px) + 25, y), skia.Paint(Shader=u.makeShader()))
+    # Each bead is drawn as one body with the largest bead joining it; smaller ones slip in under it.
+    partner = {}
+    for r in rows:
+        if r[15] >= 0:
+            big = id(rows[int(r[15])])
+            if big not in partner or r[2] > partner[big][2]: partner[big] = r
+    merged = {id(q) for q in partner.values()}
     for r in sorted(rows, key=lambda r: r[2]):
         x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into, splash = r[:17]
         if gone > 0: continue
         if age < 0:                                   # flying in: a short streak ending on the glass
             if not splash: continue
-            s = max(0., 1 + age / .08); l = 46 * (1 - s) + 16; d = (1 - s) * 60
+            s = max(0., min(1., 1 + age / .08)); l = 46 * (1 - s) + 16; d = (1 - s) * 60
             p = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeCap=skia.Paint.kRound_Cap, StrokeWidth=r0 * .5,
                            Color=(int(150 * (.35 + .65 * s)) << 24) | 0xDCE8EE, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 1.1))
             c.drawLine(x + (d + l) * .06, y - d - l, x + d * .06, y - d, p); continue
-        if into >= 0: continue
+        if id(r) in merged: continue                  # drawn as one body with the bead it joins
         seeds = r[17:]
-        part = max((q for q in rows if q[15] >= 0 and int(q[15]) == rows.index(r)), key=lambda q: q[2], default=None)
+        part = partner.get(id(r))
         u = common(DROP); u.setUniform('D', [x, y, rad]); u.setUniform('N', seeds[:3]); u.setUniform('M', seeds[3:])
         u.setUniform('E', [min(1., max(0., (r0 - 1.6) / 7.)), .9 * el, fl, tr])
         u.setUniform('B', [part[0], part[1], max(part[2], .5), 1.] if part else [0., 0., 1., 0.])
