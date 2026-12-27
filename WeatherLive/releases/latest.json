@@ -1,7 +1,7 @@
 {
-  "versionCode": 203,
-  "versionName": "1.8.21",
-  "apk": "WeatherLive-1.8.21.apk",
-  "sha256": "666b7f0acc94aa45878eabb33266b25a1f5efe3272e07fb7739041b793eb785d",
-  "notes": "위젯의 빈 여백을 줄이고 글씨를 키웠어요. 최고/최저기온·강수확률·초미세먼지도 더 보여요."
+  "versionCode": 204,
+  "versionName": "1.8.22",
+  "apk": "WeatherLive-1.8.22.apk",
+  "sha256": "10d16d894db6eee0414ffeeb4c2105376e156e750b8d23845a243e15099cc84b",
+  "notes": "흐림·비·눈·천둥번개의 구름이 화면 위쪽 30%에만 보여요. 내 사진이 더 잘 보여요."
 }
