@@ -30,9 +30,9 @@ final class GlassDrops {
     static final float PULL = 900f, DRAG = 0.55f, SLOWEST = 110f, FASTEST = 430f;
     static final float RUNNER_MAX = 16f;
     /** Raindrops per second on a 400 x 870 pane at amount 1, and how many of them are big. */
-    static final float RATE = 30f, BIG = 0.22f, MIDDLE = 0.42f;
+    static final float RATE = 21f, BIG = 0.26f, MIDDLE = 0.48f;
     /** Chance that a raindrop falls close to a bead that is already big. */
-    static final float ON_BIG = 0.12f;
+    static final float ON_BIG = 0.20f;
     /** Small raindrops spread and draw back faster; the least share of the times above. */
     static final float QUICKEST = 0.45f;
     /** Wind: how far sideways a raindrop flies in, as a share of its fall. */
@@ -154,7 +154,7 @@ final class GlassDrops {
         }
         if (d.splash && d.r > 5.5f) {
             // Tiny droplets thrown out of the rim.
-            int n = 1 + random.nextInt(4);
+            int n = 1 + random.nextInt(3);
             for (int i = 0; i < n; i++) {
                 double a = random.nextFloat() * Math.PI * 2;
                 float far = d.r * range(2f, 3.3f);
