@@ -1005,9 +1005,11 @@ final class MoodRenderer {
                 // Downpour: slanting sheets of rain, lit up by the lightning.
                 downpour(canvas, f, 140 + Math.round(amount * 2.2f), this.stormLight.flash());
                 if (Float.isInfinite(this.retireCutoff)) {
-                    // Drops on the glass are nearest of all: drawn last.
+                    // Drops on the glass are nearest of all: drawn last, as see-through as before.
                     glassRain(
-                            canvas, -f * 0.8f, EffectDensity.glass(Math.round(effectValue * 0.8f)));
+                            canvas,
+                            -f * 0.56f,
+                            EffectDensity.glass(Math.round(effectValue * 0.8f)));
                 }
                 break;
             default:
