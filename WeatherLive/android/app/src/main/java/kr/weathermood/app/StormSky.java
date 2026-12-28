@@ -35,6 +35,12 @@ final class StormSky {
     private static final int FRAME_W = 766;
     private static final int FRAME_H = 560;
 
+    /** Row where the lower half of a picture begins. */
+    private static final int MASK = FRAME_H + ClipPlayer.COVER_GAP;
+
+    /** Clip seconds per second of the effect at the usual speed (50 of 100 runs it at 1.11). */
+    private static final float PACE = 0.9f;
+
     /** The picture reaches a little lower than the clouds' share of the screen (rags of vapour). */
     private static final float PICTURE = 430f / 382f;
 
@@ -111,7 +117,7 @@ final class StormSky {
         place(width, height * share);
         canvas.drawColor(Math.round(DIM * Math.max(0f, Math.min(1f, f))) << 24);
         for (Panel p : panels) {
-            p.clouds(assets, canvas, t, solid);
+            p.clouds(assets, canvas, t * PACE, solid);
         }
     }
 
@@ -313,7 +319,7 @@ final class StormSky {
         /** Takes away what the cloud in front of the channel hides. */
         private void hide(Canvas canvas, int k) {
             if (lit[k] != null) {
-                src.set(0, FRAME_H, FRAME_W, FRAME_H * 2);
+                src.set(0, MASK, FRAME_W, MASK + FRAME_H);
                 canvas.drawBitmap(lit[k], src, dest, IN_FRONT);
             }
         }
@@ -345,8 +351,8 @@ final class StormSky {
         private void load(AssetManager assets, Strike s, int i) {
             String name = String.format(Locale.ROOT, "storm/s%d%d.webp", s.ordinal(), i);
             try (InputStream in = assets.open(name)) {
-                Bitmap b = BitmapFactory.decodeStream(in);
-                if (lighting == s && b != null) {
+                Bitmap b = lightOnly(BitmapFactory.decodeStream(in));
+                if (lighting == s) {
                     lit[i] = b;
                 }
             } catch (Exception e) {
@@ -355,6 +361,32 @@ final class StormSky {
                 loading = false;
             }
         }
+    }
+
+    /**
+     * Black becomes clear in the upper half: the wallpaper draws effects on a see-through layer first,
+     * where black would darken the photo instead of adding nothing.
+     */
+    private static Bitmap lightOnly(Bitmap picture) {
+        Bitmap b = picture.copy(Bitmap.Config.ARGB_8888, true);
+        picture.recycle();
+        b.setHasAlpha(true);
+        int[] px = new int[FRAME_W * FRAME_H];
+        b.getPixels(px, 0, FRAME_W, 0, 0, FRAME_W, FRAME_H);
+        for (int i = 0; i < px.length; i++) {
+            int red = px[i] >> 16 & 255;
+            int green = px[i] >> 8 & 255;
+            int blue = px[i] & 255;
+            int a = Math.max(red, Math.max(green, blue));
+            if (a > 0) {
+                red = red * 255 / a;
+                green = green * 255 / a;
+                blue = blue * 255 / a;
+            }
+            px[i] = a << 24 | red << 16 | green << 8 | blue;
+        }
+        b.setPixels(px, 0, FRAME_W, 0, 0, FRAME_W, FRAME_H);
+        return b;
     }
 
     /**

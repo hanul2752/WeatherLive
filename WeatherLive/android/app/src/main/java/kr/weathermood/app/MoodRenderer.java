@@ -733,8 +733,8 @@ final class MoodRenderer {
     void drawWallpaper(Canvas canvas, int w, int h, boolean z) {
         String effect = effectNow();
         // Petals and leaves are solid things: see-through, the sky showed through and dulled their
-        // colours.
-        if ("petals".equals(effect) || "leaves".equals(effect)) {
+        // colours. The storm's clouds are solid, too: see-through they lost their dark parts.
+        if ("petals".equals(effect) || "leaves".equals(effect) || "thunder".equals(effect)) {
             render(canvas, w, h, z);
             return;
         }

@@ -421,8 +421,13 @@ final class ClipPlayer {
         melt.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
     }
 
-    /** The picture files hold the colours above and, as grey, the cover below (a quarter of the size). */
+    /**
+     * The picture files hold the colours above and, as grey, the cover below (a quarter of the size),
+     * COVER_GAP black rows apart.
+     */
     private boolean coverBelow;
+
+    static final int COVER_GAP = 16;
 
     void coverBelow() {
         coverBelow = true;
@@ -442,7 +447,7 @@ final class ClipPlayer {
                             0f, 1f, 0f, 0f, 0f
                         }));
         p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        c.drawBitmap(both, 0f, -height, p);
+        c.drawBitmap(both, 0f, -height - COVER_GAP, p);
         both.recycle();
         return b;
     }
@@ -667,7 +672,7 @@ final class ClipPlayer {
                 () -> {
                     try (InputStream in = assets.open(String.format(Locale.ROOT, pattern, index))) {
                         Bitmap b = BitmapFactory.decodeStream(in);
-                        if (coverBelow && b != null && b.getHeight() == height * 2) {
+                        if (coverBelow && b != null && b.getHeight() == height * 2 + COVER_GAP) {
                             b = covered(b);
                         }
                         if (b == null || b.getWidth() != width || b.getHeight() != height) {

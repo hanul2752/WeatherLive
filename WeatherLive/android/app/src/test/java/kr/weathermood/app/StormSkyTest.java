@@ -88,7 +88,8 @@ public class StormSkyTest {
         Bitmap a = BitmapFactory.decodeStream(assets.open(String.format("storm/%03d.webp", i)));
         Bitmap b = BitmapFactory.decodeStream(assets.open(String.format("storm/%03d.webp", j)));
         float sum = 0f;
-        for (int y = 0; y < a.getHeight(); y += 7) {
+        // The lower half says how much each cloud covers.
+        for (int y = a.getHeight() / 2 + 8; y < a.getHeight(); y += 7) {
             for (int x = 0; x < a.getWidth(); x += 7) {
                 sum += Math.abs(Color.green(a.getPixel(x, y)) - Color.green(b.getPixel(x, y)));
             }
@@ -157,6 +158,27 @@ public class StormSkyTest {
             }
         }
         assertTrue("flash " + best, best > 0.7f);
+    }
+
+    /** 배경화면은 투명한 층에 먼저 그린다: 번개 빛이 하늘을 어둡게 하면 안 된다. */
+    @Test
+    public void lightNeverDarkensTheLayer() throws Exception {
+        for (int w : new int[] {400, 933}) {
+            StormSky sky = new StormSky();
+            Bitmap b = Bitmap.createBitmap(w, 866, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            float best = 0f;
+            for (int i = 0; i < 80; i++) {
+                b.eraseColor(0);
+                sky.clouds(assets, c, w, 866, 0.3f, i < 20 ? 0f : (i - 20) * 0.033f, 1f, 1f);
+                int before = Color.alpha(b.getPixel(2, 285));
+                sky.lightning(assets, c, 866, 1f);
+                Thread.sleep(40);
+                best = Math.max(best, sky.flash());
+                assertEquals(w + " at " + i, before, Color.alpha(b.getPixel(2, 285)), 6);
+            }
+            assertTrue("flash " + best, best > 0.7f);
+        }
     }
 
     private Bitmap sky(int w, int h, float share, float t) throws Exception {

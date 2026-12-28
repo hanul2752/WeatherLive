@@ -61,18 +61,19 @@ def look(n):
     o=np.load('k5/%04d.npy'%(n+100)).astype(np.float32);y=np.arange(FHH)[:,None]/FHH;al=(1-ss(.90,1.,y))*(1-o[1])
     c=o[0]/np.maximum(1-o[1],.04);c=np.clip((c-.12)/.54,0,1.3)**1.1;return o,((.022+.52*c)[...,None]*TINT).clip(0,1),al.astype(np.float32)
 def pack(D):
+    GAP=np.zeros((16,766,3)) # keeps the two halves from bleeding into each other when compressed
     os.makedirs(D,exist_ok=True);size=0
     for n in range(LEN*RATE):
         _,c,a=look(n);k=n-(LEN-FOLD)*RATE
         if k>=0:
             f=(k+1)/(FOLD*RATE+1);_,c2,a2=look(n-LEN*RATE);b=a*(1-f)+a2*f;c=(c*(a*(1-f))[...,None]+c2*(a2*f)[...,None])/np.maximum(b,1e-4)[...,None];a=b
-        m=Image.fromarray((np.concatenate([c,np.repeat(a[...,None],3,2)]).clip(0,1)*255+.5).astype(np.uint8));p=D+'/%03d.webp'%n;m.save(p,quality=76,method=6);size+=os.path.getsize(p)
+        m=Image.fromarray((np.concatenate([c,GAP,np.repeat(a[...,None],3,2)]).clip(0,1)*255+.5).astype(np.uint8));p=D+'/%03d.webp'%n;m.save(p,quality=76,method=6);size+=os.path.getsize(p)
     print('frames MB',size/1e6);size=0;meta=[]
     for s,a in enumerate(STR):
         k0=int(np.floor((a[0]-BEGIN)*RATE+1e-3));meta.append((round((a[0]-BEGIN),3),a[2],a[3],int(a[7] is None),a[4]))
         for k in range(LIT+1):
             o,c,al=look(k0+k);e=o[3]*11.;e=e/(1+.42*e)*(.35+1.3*np.clip((o[0]-.10)/.5,0,1)**.7);L=(1-np.exp(-e[...,None]*VIO))*al[...,None];hide=(1-gf(o[2],1.).clip(0,1))*al
-            m=Image.fromarray((np.concatenate([L,np.repeat(hide[...,None],3,2)]).clip(0,1)*255+.5).astype(np.uint8));p=D+'/s%d%d.webp'%(s,k);m.save(p,quality=70,method=4);size+=os.path.getsize(p)
+            m=Image.fromarray((np.concatenate([L,GAP,np.repeat(hide[...,None],3,2)]).clip(0,1)*255+.5).astype(np.uint8));p=D+'/s%d%d.webp'%(s,k);m.save(p,quality=70,method=4);size+=os.path.getsize(p)
     print('strikes MB',size/1e6);print(meta)
 if __name__=='__main__':
     if sys.argv[1]=='vapour':
