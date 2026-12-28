@@ -10,7 +10,15 @@ import android.os.Build;
 final class RainGlassRenderer {
     private Bitmap background;
     private int[] bg;
+    /** The pane starts anew when it has not rained for this long (scene seconds). */
+    private static final float DRY = 2.0f;
+
+    /** Scene time runs 50/45 times as fast as a clock at the usual speed setting (50%). */
+    private static final float PACE = 0.9f;
+
     private RainGlassShader gpu;
+    private GlassDrops pane;
+    private float paneTime;
     private boolean gpuBad;
     private Bitmap gpuBg;
     private int gpuH;
@@ -86,19 +94,36 @@ final class RainGlassRenderer {
                     this.gpu.setBackground(this.gpuBg);
                 }
             }
-            this.gpu.draw(
-                    canvas,
+            advancePane(
                     width,
                     f,
                     f2,
-                    Math.min(1.0f, f3),
                     (Math.max(0.0f, Math.min(1.0f, (i - 6) / 14.0f)) * 0.85f) + 0.15f);
+            this.gpu.draw(canvas, this.pane, Math.min(1.0f, f3));
             return true;
         } catch (RuntimeException e) {
             this.gpuBad = true;
             this.backgroundDirty = true;
             return false;
         }
+    }
+
+    /** Lets it rain on the pane up to scene time t. A new pane (or a new screen size) starts dry. */
+    void advancePane(float width, float height, float t, float amount) {
+        if (this.pane == null
+                || Math.abs(this.pane.width - width) > 1.0f
+                || Math.abs(this.pane.height - height) > 1.0f
+                || t < this.paneTime
+                || t - this.paneTime > DRY) {
+            this.pane = new GlassDrops(width, height, System.nanoTime());
+        } else {
+            this.pane.advance((t - this.paneTime) * PACE, amount);
+        }
+        this.paneTime = t;
+    }
+
+    GlassDrops pane() {
+        return this.pane;
     }
 
     /** width x f: the area in scene units (width 400 on a phone, more on a wide screen so drops keep their size). */
@@ -180,6 +205,7 @@ final class RainGlassRenderer {
         }
         release();
         this.sim = null;
+        this.pane = null;
         this.photo = null;
         this.output = null;
         this.bg = null;

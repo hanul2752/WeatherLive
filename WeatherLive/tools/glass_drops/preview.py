@@ -1,10 +1,14 @@
-"""Preview of the landing-raindrops mock-up. Draws what GlassDrops.java dumped with the shaders here.
+"""Preview of the raindrops on the window: the app's GlassDrops (movement) and RainGlassShader (look).
 
-  preview.py <dump.txt|now> <photo> <out_dir> <first> <count> <width px> [--zoom x,y,w] [--now-from sec]
-  dump.txt : from `java GlassDrops <height> <amount> <seed> <from s> <seconds> <fps> <dump.txt>`
-  now      : the shader the app has now, for comparison (30 frames per second)
+The phone runs the shaders on the GPU; Robolectric cannot. Skia, the engine Android uses, compiles
+the same shader strings here.
+
+  javac -d /tmp/gd ../../android/app/src/main/java/kr/weathermood/app/GlassDrops.java Dump.java
+  java -cp /tmp/gd kr.weathermood.app.Dump <height 870> <amount .39> <seed> <from s> <seconds> <fps> <dump.txt>
+  python3 preview.py <dump.txt> <photo> <out_dir> <first> <count> <width px> [--zoom x,y,w] [--fps 30]
+
 Writes JPEG frames 0000.jpg... The rain streaks behind the drops are a port of MoodRenderer.wind().
-Needs skia-python, numpy, pillow (see ../glass_preview/glass_preview.py).
+Needs skia-python, numpy, pillow (Linux may also need: apt-get install -y libegl1).
 """
 import argparse, math, os, random, re
 import numpy as np, skia
@@ -13,21 +17,18 @@ from PIL import Image
 ap = argparse.ArgumentParser()
 for n in ('dump', 'photo', 'out'): ap.add_argument(n)
 for n in ('first', 'count', 'width'): ap.add_argument(n, type=int)
-ap.add_argument('--zoom'); ap.add_argument('--now-from', type=float, default=60)
-ap.add_argument('--amount', type=float, default=.39)   # the app's value at 50% rain
+ap.add_argument('--zoom'); ap.add_argument('--fps', type=float, default=30)
 a = ap.parse_args()
 
 here = os.path.dirname(os.path.abspath(__file__))
 java = open(os.path.join(here, '../../android/app/src/main/java/kr/weathermood/app/RainGlassShader.java'), encoding='utf-8').read()
-m = re.search(r'private static final String SRC =\s*(.*?);\n', java, re.S)
-SRC = ''.join(bytes(x, 'utf-8').decode('unicode_escape') for x in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)))
+def text(name):
+    m = re.search(r'static final String %s =\s*(.*?);\n\n' % name, java, re.S)
+    return ''.join(bytes(x, 'utf-8').decode('unicode_escape') for x in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)))
 def effect(src):
     r = skia.RuntimeEffect.MakeForShader(src)
     return getattr(r, 'effect', r)
-def cut(start, end): return SRC[SRC.index(start):SRC.index(end)]
-HEAD = ('uniform shader blurTex;uniform float2 blurScale;uniform float3 skyCol;\n'
-        + cut('float S(', 'float3 N13') + cut('float3 blur(', '// Normalised') + cut('half4 dropAt', '// Drop of one layer'))
-DROP, TRAIL, NOW = (effect(s) for s in (HEAD + open(here + '/drop.agsl').read(), HEAD + open(here + '/trail.agsl').read(), SRC))
+DROP, TRAIL = (effect(text('COMMON') + text(n)) for n in ('DROP', 'TRAIL'))   # raises on compile errors
 
 HEIGHT = 870.
 x0, y0, zw = [float(v) for v in a.zoom.split(',')] if a.zoom else (0., 0., 400.)
@@ -63,7 +64,7 @@ def streaks(c, t):
 def new_glass(c, rows):
     rows = [[float(v) for v in r.split()] for r in rows if r]
     for r in rows:
-        x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into, splash = r[:17]
+        x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into = r[:16]
         if runs:
             u = common(TRAIL); u.setUniform('P', [px, py, slope, bend]); u.setUniform('Q', [y, max(v, 60.), r0, gone])
             c.drawRect(skia.Rect(min(x, px) - 25, py - 5, max(x, px) + 25, y), skia.Paint(Shader=u.makeShader()))
@@ -75,16 +76,15 @@ def new_glass(c, rows):
             if big not in partner or r[2] > partner[big][2]: partner[big] = r
     merged = {id(q) for q in partner.values()}
     for r in sorted(rows, key=lambda r: r[2]):
-        x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into, splash = r[:17]
+        x, y, rad, fl, tr, el, age, runs, v, px, py, slope, bend, r0, gone, into = r[:16]
         if gone > 0: continue
         if age < 0:                                   # flying in: a short streak ending on the glass
-            if not splash: continue
             s = max(0., min(1., 1 + age / .08)); l = 46 * (1 - s) + 16; d = (1 - s) * 60
             p = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeCap=skia.Paint.kRound_Cap, StrokeWidth=r0 * .5,
                            Color=(int(150 * (.35 + .65 * s)) << 24) | 0xDCE8EE, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 1.1))
             c.drawLine(x + (d + l) * .06, y - d - l, x + d * .06, y - d, p); continue
         if id(r) in merged: continue                  # drawn as one body with the bead it joins
-        seeds = r[17:]
+        seeds = r[16:]
         part = partner.get(id(r))
         u = common(DROP); u.setUniform('D', [x, y, rad]); u.setUniform('N', seeds[:3]); u.setUniform('M', seeds[3:])
         u.setUniform('E', [min(1., max(0., (r0 - 1.6) / 7.)), .9 * el, fl, tr])
@@ -93,18 +93,14 @@ def new_glass(c, rows):
         c.drawRect(skia.Rect(x - g, y - g - rad, x + g, y + g), skia.Paint(Shader=u.makeShader()))
 
 os.makedirs(a.out, exist_ok=True)
-frames = None if a.dump == 'now' else [f.strip().split('\n') for f in open(a.dump).read().split('F\n')[1:]]
+frames = [f.strip().split('\n') for f in open(a.dump).read().split('F\n')[1:]]
 for i in range(a.first, a.first + a.count):
     surf = skia.Surface(W, H); c = surf.getCanvas(); c.drawImage(back, 0, 0)
     c.scale(K, K); c.translate(-x0, -y0)
-    t = i / 30.
+    t = i / a.fps
     c.saveLayerAlpha(None, 179)                        # MoodRenderer draws the whole rain effect at 179/255
     streaks(c, t)
-    if frames is None:
-        u = common(NOW); T = a.now_from + t
-        u.setUniform('R', [400., HEIGHT]); u.setUniform('T', T * (.8 * a.amount + .6)); u.setUniform('A', a.amount)
-        c.drawRect(skia.Rect(0, 0, 400, HEIGHT), skia.Paint(Shader=u.makeShader()))
-    else: new_glass(c, frames[i])
+    new_glass(c, frames[i])
     c.restore()
     px = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)
     Image.fromarray(px[..., :3]).save('%s/%04d.jpg' % (a.out, i), quality=93)
