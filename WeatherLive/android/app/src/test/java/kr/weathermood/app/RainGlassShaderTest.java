@@ -75,6 +75,9 @@ public class RainGlassShaderTest {
                         screen.getPixel(
                                 Math.round(d.x * scale), Math.round((d.y - d.r * 0.7f) * scale));
                 assertTrue("dark top of the bead", Color.green(top) < 100);
+                int middle = screen.getPixel(Math.round(d.x * scale), Math.round(d.y * scale));
+                int g = Color.green(middle);
+                assertTrue("no black band across the middle, " + g, g > 40);
                 beads++;
             }
         }

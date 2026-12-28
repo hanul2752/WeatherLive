@@ -1,7 +1,7 @@
 {
-  "versionCode": 204,
-  "versionName": "1.8.22",
-  "apk": "WeatherLive-1.8.22.apk",
-  "sha256": "10d16d894db6eee0414ffeeb4c2105376e156e750b8d23845a243e15099cc84b",
-  "notes": "흐림·비·눈·천둥번개의 구름이 화면 위쪽 30%에만 보여요. 내 사진이 더 잘 보여요."
+  "versionCode": 205,
+  "versionName": "1.8.23",
+  "apk": "WeatherLive-1.8.23.apk",
+  "sha256": "58fd24d7a6429ce7f88a69bdf58e932080cf79f3546dc6066871f38bf034f0fe",
+  "notes": "천둥번개의 구름과 번개를 새로 만들었어요. 창문에 빗방울이 부딪혀 맺히고, 흘러내리는 물방울에 합쳐져요. 앱 안 날씨 화면의 구름은 예전 모습으로 돌아왔어요."
 }
