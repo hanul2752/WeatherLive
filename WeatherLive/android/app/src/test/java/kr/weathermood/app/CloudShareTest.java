@@ -32,22 +32,6 @@ public class CloudShareTest {
         overcast(933, 704, true);
     }
 
-    /** 번개는 구름(흐린 날과 같은 구름) 안에서 시작한다. */
-    @Test
-    public void lightningLeavesTheClouds() {
-        StormLight light = new StormLight();
-        assertTrue(light.layerEdge(StormLight.LAYERS - 1, 1000f) < 300f);
-        light.tallClouds = true;
-        assertTrue(light.layerEdge(StormLight.LAYERS - 1, 1000f) < 600f);
-    }
-
-    /** 천둥번개의 구름은 흐린 날 구름과 같은 그림이다. */
-    @Test
-    public void stormShowsTheOvercastClouds() throws Exception {
-        assertTrue(clouds(400, 866, false, false).sameAs(clouds(400, 866, false, true)));
-        assertTrue(clouds(400, 866, true, false).sameAs(clouds(400, 866, true, true)));
-    }
-
     /** 번개가 구름을 비출 때 구름 띠 아래에 가로줄이 생기면 안 된다(1.8.22 뒤 시안에서 생겼던 오류). */
     @Test
     public void lightningLeavesNoStraightEdge() throws Exception {

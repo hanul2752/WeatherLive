@@ -40,7 +40,16 @@ final class StormLight {
 
     private static final float TALL_CLOUD_FADE = 0.3f;
 
-    /** The storm shows the same clouds as 흐림 (user's choice); false brings back its own three layers. */
+    /** The storm has its own drawn sky (user's choice, {@link StormSky}); false brings back what follows. */
+    private static final boolean STORM_SKY = true;
+
+    private final StormSky stormSky = new StormSky();
+
+    private boolean ownSky(boolean storm) {
+        return storm && STORM_SKY && !stormSky.missing();
+    }
+
+    /** The storm shows the same clouds as 흐림; false brings back its own three layers. */
     private static final boolean STORM_USES_OVERCAST = true;
 
     /** Where lightning leaves the overcast clouds: under their dark base, as a part of the band. */
@@ -154,6 +163,10 @@ final class StormLight {
             float f,
             boolean storm) {
         this.assets = assets;
+        if (ownSky(storm)) {
+            stormSky.clouds(assets, canvas, width, height, stormShare(), t, f, solid(f));
+            return;
+        }
         if (storm && !STORM_USES_OVERCAST) {
             // The storm deck ends at stormShare(); its base is where lightning leaves it.
             float h = height * stormShare();
@@ -238,6 +251,11 @@ final class StormLight {
      */
     void lightning(Canvas canvas, Paint paint, float height, float t, float f) {
         if (f <= 0.001f) {
+            return;
+        }
+        if (ownSky(true)) {
+            stormSky.lightning(assets, canvas, height, f);
+            flash = stormSky.flash();
             return;
         }
         float sky = 0f;
