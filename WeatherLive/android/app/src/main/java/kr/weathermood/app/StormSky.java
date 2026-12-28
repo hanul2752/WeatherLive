@@ -251,11 +251,7 @@ final class StormSky {
             Strike now = null;
             for (Strike s : Strike.values()) {
                 // Pictures side by side take turns, so a wide screen is not struck more often.
-                boolean mine =
-                        panels.length == 1
-                                || (int) (hash(lap * 7 + s.ordinal(), index)
-                                                * panels.length)
-                                        == 0;
+                boolean mine = (lap + s.ordinal() + index) % panels.length == 0;
                 if (mine && sec > s.start - 0.8f && sec < s.start + s.lasts * 2f) {
                     now = s;
                 }
@@ -582,10 +578,5 @@ final class StormSky {
                             0f, 1f, 0f, 0f, 0f
                         }));
         IN_FRONT.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
-    }
-
-    private static float hash(int i, int k) {
-        double v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-        return (float) (v - Math.floor(v));
     }
 }
