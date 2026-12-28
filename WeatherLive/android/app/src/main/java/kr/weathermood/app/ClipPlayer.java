@@ -259,6 +259,22 @@ final class ClipPlayer {
         litPaint.setShader(null);
     }
 
+    /** {@link #drawLit}, fading out at the bottom exactly like the clip itself (no straight edge). */
+    void drawLitFaded(
+            Canvas canvas,
+            RectF dest,
+            Rect crop,
+            float x,
+            float y,
+            float rx,
+            float ry,
+            float alpha) {
+        int save = canvas.saveLayer(dest, screen);
+        drawLit(canvas, dest, crop, x, y, rx, ry, alpha);
+        canvas.drawRect(dest.left - 2f, dest.top - 2f, dest.right + 2f, dest.bottom + 2f, fade);
+        canvas.restoreToCount(save);
+    }
+
     private final Paint cutPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     /** Erases what is under the clouds of the frame now shown (as solid as they are drawn). */
@@ -392,6 +408,55 @@ final class ClipPlayer {
 
     private boolean trim = true;
 
+    /** The sheet the clip begins with. */
+    private int first;
+
+    /** Set for see-through clips: frames melt into the next one without growing denser in between. */
+    private Paint melt;
+
+    /** Begins at {@code sheet}, and turns every frame evenly into the next (for see-through clips). */
+    void dissolve(int sheet) {
+        first = sheet;
+        melt = new Paint(Paint.FILTER_BITMAP_FLAG);
+        melt.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+    }
+
+    /**
+     * The picture files hold the colours above and, as grey, the cover below (a quarter of the size),
+     * COVER_GAP black rows apart.
+     */
+    private boolean coverBelow;
+
+    static final int COVER_GAP = 16;
+
+    void coverBelow() {
+        coverBelow = true;
+    }
+
+    private Bitmap covered(Bitmap both) {
+        Bitmap b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawBitmap(both, 0f, 0f, null);
+        Paint p = new Paint();
+        p.setColorFilter(
+                new ColorMatrixColorFilter(
+                        new float[] {
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 0f, 0f, 0f, 0f,
+                            0f, 1f, 0f, 0f, 0f
+                        }));
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        c.drawBitmap(both, 0f, -height - COVER_GAP, p);
+        both.recycle();
+        return b;
+    }
+
+    /** The frame now shown and how far it has turned into the next one; -1 before the first. */
+    float at() {
+        return current == null ? -1f : (current.index * tiles + position);
+    }
+
     void setGrade(float[] m) {
         float[] g = m.clone();
         g[15] = 0f;
@@ -433,7 +498,7 @@ final class ClipPlayer {
         }
         Sheet arrived = ready;
         if (arrived != null) {
-            if (current == null && arrived.index == 0) {
+            if (current == null && arrived.index == first) {
                 current = arrived;
                 ready = null;
             } else if (loopSheet > 0
@@ -446,7 +511,7 @@ final class ClipPlayer {
             }
         }
         if (current == null) {
-            request(assets, 0);
+            request(assets, first);
             lastT = t;
             return true;
         }
@@ -511,10 +576,18 @@ final class ClipPlayer {
         int save =
                 canvas.saveLayer(
                         dest.left - 1f, dest.top - 1f, dest.right + 1f, dest.bottom + 1f, null);
-        drawTile(canvas, current.bitmap, tile, dest, crop, alpha * (1f - blend));
+        Bitmap after = melt == null ? null : following(tile);
+        if (after != null) {
+            float frac = position - (float) Math.floor(position);
+            drawTile(canvas, current.bitmap, tile, dest, crop, alpha * (1f - frac));
+            int to = tile + 1 < tiles ? tile + 1 : 0;
+            drawTile(canvas, after, to, dest, crop, 1f, melt, alpha * frac);
+        } else {
+            drawTile(canvas, current.bitmap, tile, dest, crop, alpha * (1f - blend));
+        }
         if (blend > 0f) {
             drawTile(canvas, partner.bitmap, tile, dest, crop, alpha * blend);
-        } else {
+        } else if (melt == null) {
             // Played slowly, frames are blended into the next one so motion stays smooth.
             float frac = position - (float) Math.floor(position);
             if (frac > 0.02f) {
@@ -543,6 +616,16 @@ final class ClipPlayer {
         canvas.drawRect(dest.left - 2f, dest.top - 2f, dest.right + 2f, dest.bottom + 2f, fade);
         canvas.restoreToCount(save);
         return true;
+    }
+
+    /** The sheet holding the frame after {@code tile}, if it is decoded already. */
+    private Bitmap following(int tile) {
+        if (tile + 1 < tiles) {
+            return current.bitmap;
+        }
+        Sheet r = ready;
+        int want = current.index == sheets - 1 ? loopSheet : current.index + 1;
+        return r != null && r.index == want ? r.bitmap : null;
     }
 
     private void drawTile(
@@ -589,6 +672,9 @@ final class ClipPlayer {
                 () -> {
                     try (InputStream in = assets.open(String.format(Locale.ROOT, pattern, index))) {
                         Bitmap b = BitmapFactory.decodeStream(in);
+                        if (coverBelow && b != null && b.getHeight() == height * 2 + COVER_GAP) {
+                            b = covered(b);
+                        }
                         if (b == null || b.getWidth() != width || b.getHeight() != height) {
                             unavailable = true;
                             return;

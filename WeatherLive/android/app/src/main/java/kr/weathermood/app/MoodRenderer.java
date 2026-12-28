@@ -365,6 +365,11 @@ final class MoodRenderer {
                 this.context.getAssets(), canvas, this.paint, this.sceneHeight, this.t, f, false);
     }
 
+    /** The app's weather screen shows tall clouds; everywhere else they stay in the top 30%. */
+    void setTallClouds(boolean tall) {
+        this.stormLight.tallClouds = tall;
+    }
+
     int frameDelay(int i) {
         return this.quality.delay(i);
     }
@@ -728,8 +733,8 @@ final class MoodRenderer {
     void drawWallpaper(Canvas canvas, int w, int h, boolean z) {
         String effect = effectNow();
         // Petals and leaves are solid things: see-through, the sky showed through and dulled their
-        // colours.
-        if ("petals".equals(effect) || "leaves".equals(effect)) {
+        // colours. The storm's clouds are solid, too: see-through they lost their dark parts.
+        if ("petals".equals(effect) || "leaves".equals(effect) || "thunder".equals(effect)) {
             render(canvas, w, h, z);
             return;
         }
@@ -1000,9 +1005,11 @@ final class MoodRenderer {
                 // Downpour: slanting sheets of rain, lit up by the lightning.
                 downpour(canvas, f, 140 + Math.round(amount * 2.2f), this.stormLight.flash());
                 if (Float.isInfinite(this.retireCutoff)) {
-                    // Drops on the glass are nearest of all: drawn last.
+                    // Drops on the glass are nearest of all: drawn last, as see-through as before.
                     glassRain(
-                            canvas, -f * 0.8f, EffectDensity.glass(Math.round(effectValue * 0.8f)));
+                            canvas,
+                            -f * 0.56f,
+                            EffectDensity.glass(Math.round(effectValue * 0.8f)));
                 }
                 break;
             default:

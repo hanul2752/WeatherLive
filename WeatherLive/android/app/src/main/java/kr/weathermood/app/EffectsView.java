@@ -67,6 +67,10 @@ final class EffectsView extends View {
         }
     }
 
+    void setTallClouds(boolean tall) {
+        this.renderer.setTallClouds(tall);
+    }
+
     void battery(Intent intent) {
         int intExtra = intent.getIntExtra("scale", 100);
         this.lowBattery = intExtra > 0 && (intent.getIntExtra("level", 100) * 100) / intExtra <= 15;

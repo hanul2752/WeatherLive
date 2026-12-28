@@ -27,15 +27,50 @@ final class StormLight {
                     new float[] {0f, 0.55f, 1f},
                     Shader.TileMode.CLAMP);
 
-    /** Every cloud (흐림·눈·비·천둥번개) stays in this top part of the screen (user's choice). */
+    /** On the wallpaper every cloud (흐림·눈·비·천둥번개) stays in this top part (user's choice). */
     static final float CLOUD_SHARE = 0.3f;
+
+    /** On the app's own weather screen the clouds stay tall (user's choice): overcast, storm. */
+    static final float TALL_CLOUD_SHARE = 0.6f;
+
+    static final float TALL_STORM_SHARE = 0.4f;
 
     /** The lower part of the overcast clip that fades into the photo. */
     private static final float CLOUD_FADE = 0.45f;
 
+    private static final float TALL_CLOUD_FADE = 0.3f;
+
+    /** The storm has its own drawn sky (user's choice, {@link StormSky}); false brings back what follows. */
+    private static final boolean STORM_SKY = true;
+
+    private final StormSky stormSky = new StormSky();
+
+    private boolean ownSky(boolean storm) {
+        return storm && STORM_SKY && !stormSky.missing();
+    }
+
+    /** The storm shows the same clouds as 흐림; false brings back its own three layers. */
+    private static final boolean STORM_USES_OVERCAST = true;
+
+    /** Where lightning leaves the overcast clouds: under their dark base, as a part of the band. */
+    private static final float OVERCAST_BASE = 0.75f;
+
+    /** True on the app's weather screen, false on the wallpaper and its previews. */
+    boolean tallClouds;
+
+    private float cloudShare() {
+        return tallClouds ? TALL_CLOUD_SHARE : CLOUD_SHARE;
+    }
+
+    /** How far down the storm's dark sky (and its own cloud layers) reach. */
+    private float stormShare() {
+        return tallClouds ? TALL_STORM_SHARE : CLOUD_SHARE;
+    }
+
     private static Shader tint;
     private static float tintHeight = -1f;
     private static boolean tintStorm;
+    private static float tintShare;
 
     /** Scene width in units (400 on a phone, more on a wide screen); set by the renderer each frame. */
     float width = 400f;
@@ -51,7 +86,8 @@ final class StormLight {
 
     /** Dims and cools the photo; storms are darker (deep navy) at the top. Shadows drift slowly. */
     void overcast(Canvas canvas, Paint paint, float height, float t, float f, boolean storm) {
-        if (tint == null || tintHeight != height || tintStorm != storm) {
+        float share = stormShare();
+        if (tint == null || tintHeight != height || tintStorm != storm || tintShare != share) {
             tint =
                     storm
                             ? new LinearGradient(
@@ -60,7 +96,7 @@ final class StormLight {
                                     0f,
                                     height,
                                     new int[] {0xC40C1016, 0xAC10151C, 0x4410141A, 0x2410141A},
-                                    new float[] {0f, CLOUD_SHARE, CLOUD_SHARE + 0.15f, 1f},
+                                    new float[] {0f, share, share + 0.15f, 1f},
                                     Shader.TileMode.CLAMP)
                             : new LinearGradient(
                                     0f,
@@ -72,6 +108,7 @@ final class StormLight {
                                     Shader.TileMode.CLAMP);
             tintHeight = height;
             tintStorm = storm;
+            tintShare = share;
         }
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFFFFFFFF);
@@ -97,13 +134,13 @@ final class StormLight {
         paint.setShader(null);
     }
 
-    /** Larger clouds for a tall band; not drawn since every cloud became small (CLOUD_SHARE). */
+    /** Larger clouds for a tall, narrow band ({@link #tallClouds} on a phone). */
     private final ClipPlayer greyClip =
             new ClipPlayer(
                     "sky/%03d.webp",
                     285, 1, 16f, 0, 1080, 1192, (sheet, tile, out) -> out.set(0, 0, 1080, 1192));
 
-    /** The same overcast footage cut wide and sharper: used on every screen. */
+    /** The same overcast footage cut wide and sharper: for wide screens and short bands. */
     private final ClipPlayer greyWide =
             new ClipPlayer(
                     "skyw/%03d.webp",
@@ -126,20 +163,35 @@ final class StormLight {
             float f,
             boolean storm) {
         this.assets = assets;
-        if (storm) {
-            // The storm deck ends at CLOUD_SHARE; its base is where lightning leaves it.
-            float h = height * CLOUD_SHARE;
+        if (ownSky(storm)) {
+            stormSky.clouds(assets, canvas, width, height, stormShare(), t, f, solid(f));
+            return;
+        }
+        if (storm && !STORM_USES_OVERCAST) {
+            // The storm deck ends at stormShare(); its base is where lightning leaves it.
+            float h = height * stormShare();
             dest.set(0f, 0f, width, h);
             skyCrop(h, 1540, 2160);
             // The cloud layers are drawn with the lightning (see lightning()).
         } else {
-            // Always the wide clip: small clouds, so the whole sky fits in the short band.
-            float h = height * CLOUD_SHARE;
+            float h = height * cloudShare();
+            float fade = tallClouds ? TALL_CLOUD_FADE : CLOUD_FADE;
             dest.set(0f, 0f, width, h);
-            skyCrop(h, 2560, 1360);
-            greyWide.draw(assets, canvas, t, dest, CLOUD_FADE, crop, solid(f));
+            if (tallClouds && width / h <= 400f / 330f) {
+                skyCrop(h, 1080, 1192);
+                shown = greyClip;
+                greyClip.draw(assets, canvas, t, dest, fade, crop, solid(f));
+            } else {
+                // The wide clip: small clouds, so the whole sky fits in a short band.
+                skyCrop(h, 2560, 1360);
+                shown = greyWide;
+                greyWide.draw(assets, canvas, t, dest, fade, crop, solid(f));
+            }
         }
     }
+
+    /** The overcast clip drawn last by {@link #clip}, in {@link #dest} and {@link #crop}. */
+    private ClipPlayer shown;
 
     /** Clouds stay nearly solid at usual transparency settings (0.575 -> 0.92) yet still fade in and out smoothly. */
     private static float solid(float f) {
@@ -201,6 +253,11 @@ final class StormLight {
         if (f <= 0.001f) {
             return;
         }
+        if (ownSky(true)) {
+            stormSky.lightning(assets, canvas, height, f);
+            flash = stormSky.flash();
+            return;
+        }
         float sky = 0f;
         int active = 0;
         for (int ch = 0; ch < 2; ch++) {
@@ -228,7 +285,28 @@ final class StormLight {
         // layers behind it catch its light from the front (they brighten and
         // show their texture); the layers in front hide it, so their lumpy
         // undersides stand out dark against the flash.
-        for (int layer = 0; layer < LAYERS; layer++) {
+        if (STORM_USES_OVERCAST) {
+            // The clouds are already drawn (clip()); each strike lights them, then shows.
+            for (int k = 0; k < active; k++) {
+                Bolt bolt = act[k];
+                float r = 230f * bolt.scale * Math.min(1f, height / 800f);
+                if (shown != null) {
+                    shown.drawLitFaded(
+                            canvas,
+                            dest,
+                            crop,
+                            bolt.topX,
+                            bolt.topY,
+                            r * 1.3f,
+                            r * 0.8f,
+                            0.6f * bolt.b);
+                }
+                if (bolt.depth < LAYERS) {
+                    drawBolt(canvas, paint, bolt, bolt.b, bolt.grow, height, t);
+                }
+            }
+        }
+        for (int layer = 0; layer < LAYERS && !STORM_USES_OVERCAST; layer++) {
             for (int k = 0; k < active; k++) {
                 if (act[k].depth == layer) {
                     drawBolt(canvas, paint, act[k], act[k].b, act[k].grow, height, t);
@@ -492,10 +570,8 @@ final class StormLight {
     static final int LAYERS = 3;
 
     /** Underside height (fraction of screen), size, drift speed, gap between copies, x shift, mirrored. */
-    // Undersides stay in the top CLOUD_SHARE of the screen (back, middle, front layer).
-    private static final float[] L_EDGE = {
-        CLOUD_SHARE * 0.675f, CLOUD_SHARE * 0.85f, CLOUD_SHARE, CLOUD_SHARE, CLOUD_SHARE
-    };
+    // Undersides as a part of stormShare() (back, middle, front layer).
+    private static final float[] L_EDGE = {0.675f, 0.85f, 1f, 1f, 1f};
 
     private static final float[] L_SCALE = {0.42f, 0.5f, 0.58f, 0.68f, 0.78f};
     private static final float[] L_SPEED = {0.9f, 1.4f, 2.0f, 2.8f, 3.6f};
@@ -575,15 +651,18 @@ final class StormLight {
         frontLitPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));
     }
 
-    static float layerEdge(int layer, float height) {
-        return height * L_EDGE[Math.max(0, Math.min(LAYERS - 1, layer))];
+    float layerEdge(int layer, float height) {
+        if (STORM_USES_OVERCAST) {
+            return height * cloudShare() * OVERCAST_BASE;
+        }
+        return height * stormShare() * L_EDGE[Math.max(0, Math.min(LAYERS - 1, layer))];
     }
 
     private void tileLayer(
             Canvas canvas, android.graphics.Bitmap b, Paint p, float height, float t, int layer) {
         float w = BASE_W * L_SCALE[layer];
         float h = BASE_H * L_SCALE[layer];
-        float top = height * L_EDGE[layer] - h * 0.72f;
+        float top = layerEdge(layer, height) - h * 0.72f;
         float step = w + L_GAP[layer];
         float x0 = -(((t * L_SPEED[layer] + L_SHIFT[layer]) % step) + step) % step;
         for (float x = x0; x < width; x += step) {
@@ -705,6 +784,12 @@ final class StormLight {
      * it shows only through their gaps and under their base, shaped by them.
      */
     private void cutFlash(Canvas canvas, int front, float height, float t) {
+        if (STORM_USES_OVERCAST) {
+            if (front < LAYERS && shown != null) {
+                shown.cutByCloud(canvas, dest, crop, 0f, 0f, width, dest.bottom, 0.85f);
+            }
+            return;
+        }
         for (int layer = front; layer < LAYERS; layer++) {
             for (int b = 0; b < bands(); b++) {
                 float tb = t + b * 23f;
@@ -890,7 +975,7 @@ final class StormLight {
     }
 
     /** A jagged channel (midpoint displacement) with forks that fork again. */
-    private static void build(Bolt bolt, int id, float height, float width) {
+    private void build(Bolt bolt, int id, float height, float width) {
         bolt.id = id;
         bolt.height = height;
         bolt.width = width;

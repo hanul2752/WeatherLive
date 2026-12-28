@@ -15,32 +15,62 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-/** 구름은 화면 위 30%에만 보인다(접은 화면·펼친 화면 모두). */
+/** 배경화면 구름은 위 30%에만, 앱 안 날씨 화면 구름은 예전처럼 위 60%까지 보인다(접은·펼친 화면). */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CloudShareTest {
     @Test
     public void overcastOnPhone() throws Exception {
-        overcast(400, 866);
+        overcast(400, 866, false);
+        overcast(400, 866, true);
     }
 
     @Test
     public void overcastUnfolded() throws Exception {
-        overcast(933, 704);
+        overcast(933, 704, false);
+        overcast(933, 704, true);
     }
 
+    /** 번개가 구름을 비출 때 구름 띠 아래에 가로줄이 생기면 안 된다(1.8.22 뒤 시안에서 생겼던 오류). */
     @Test
-    public void stormUndersides() {
-        for (int layer = 0; layer < StormLight.LAYERS; layer++) {
-            assertTrue(StormLight.layerEdge(layer, 1000f) <= 1000f * StormLight.CLOUD_SHARE + 0.01f);
+    public void lightningLeavesNoStraightEdge() throws Exception {
+        int w = 400, h = 866;
+        android.content.res.AssetManager assets = RuntimeEnvironment.getApplication().getAssets();
+        StormLight light = new StormLight();
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        int edge = Math.round(h * StormLight.CLOUD_SHARE);
+        int strikes = 0;
+        for (int i = 0; i < 200; i++) {
+            float t = 1f + i * 0.1f;
+            b.eraseColor(0xFF405060);
+            light.clip(assets, c, new Paint(), h, t, 1f, true);
+            light.lightning(c, new Paint(), h, t, 1f);
+            Thread.sleep(i < 20 ? 30 : 3);
+            if (light.flash() < 0.2f) {
+                continue;
+            }
+            strikes++;
+            float step = Math.abs(rowLight(b, edge + 3) - rowLight(b, edge - 3));
+            assertTrue("t=" + t + " step " + step, step < 6f);
         }
+        assertTrue("some strikes were seen", strikes > 5);
     }
 
-    private static void overcast(int w, int h) throws Exception {
-        assertEquals(0.3f, StormLight.CLOUD_SHARE, 0f);
+    private static float rowLight(Bitmap b, int y) {
+        float sum = 0f;
+        for (int x = 0; x < b.getWidth(); x++) {
+            int p = b.getPixel(x, y);
+            sum += (Color.red(p) + Color.green(p) + Color.blue(p)) / 3f;
+        }
+        return sum / b.getWidth();
+    }
+
+    private static Bitmap clouds(int w, int h, boolean tall, boolean storm) throws Exception {
         StormLight light = new StormLight();
         light.width = w;
+        light.tallClouds = tall;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         // The first frame is decoded on another thread: wait for it.
@@ -54,12 +84,19 @@ public class CloudShareTest {
                     h,
                     1f,
                     1f,
-                    false);
+                    storm);
         }
+        return b;
+    }
+
+    private static void overcast(int w, int h, boolean tall) throws Exception {
+        float share = tall ? 0.6f : 0.3f;
+        Bitmap b = clouds(w, h, tall, false);
         assertEquals("clouds fill the top", w, covered(b, h / 10));
-        assertTrue("still seen at 20%", covered(b, h / 5) > w / 2);
-        for (int y = Math.round(h * StormLight.CLOUD_SHARE) + 3; y < h; y++) {
-            assertEquals("nothing below 30%, row " + y, 0, covered(b, y));
+        int seen = Math.round(h * share * 2f / 3f);
+        assertTrue("still seen at two thirds", covered(b, seen) > w / 2);
+        for (int y = Math.round(h * share) + 3; y < h; y++) {
+            assertEquals("nothing below, row " + y, 0, covered(b, y));
         }
     }
 
