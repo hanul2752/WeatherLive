@@ -1,7 +1,7 @@
 {
-  "versionCode": 205,
-  "versionName": "1.8.23",
-  "apk": "WeatherLive-1.8.23.apk",
-  "sha256": "58fd24d7a6429ce7f88a69bdf58e932080cf79f3546dc6066871f38bf034f0fe",
-  "notes": "천둥번개의 구름과 번개를 새로 만들었어요. 창문에 빗방울이 부딪혀 맺히고, 흘러내리는 물방울에 합쳐져요. 앱 안 날씨 화면의 구름은 예전 모습으로 돌아왔어요."
+  "versionCode": 206,
+  "versionName": "1.8.24",
+  "apk": "WeatherLive-1.8.24.apk",
+  "sha256": "f6be014ae751a3488e7d9d9200c6942c818af7742410d0fa00b9a6f6230a42cc",
+  "notes": "천둥번개 때 구름 아래의 내 사진이 거의 원본 밝기로 보여요."
 }

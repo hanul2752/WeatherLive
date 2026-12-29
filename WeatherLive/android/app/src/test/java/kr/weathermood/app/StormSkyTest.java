@@ -180,7 +180,7 @@ public class StormSkyTest {
                 sum += light(b, y);
             }
             float left = sum / 433f / 200f;
-            assertTrue(w + ": " + left, left > 0.78f && left < 0.95f);
+            assertTrue(w + ": " + left, left > 0.88f && left < 0.99f);
         }
     }
 

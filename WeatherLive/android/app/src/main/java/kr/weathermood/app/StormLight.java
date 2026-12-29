@@ -85,10 +85,10 @@ final class StormLight {
     }
 
     /**
-     * How strongly a storm shades the photo below its clouds: 0.7 looks as it did when the wallpaper
-     * drew the whole storm at 70%.
+     * How strongly a storm shades the photo below its clouds. 0.3 keeps about 92% of its light
+     * (user's choice); 0.7 looks as 1.8.22 did, about 85%.
      */
-    private static final float STORM_SHADE = 0.7f;
+    private static final float STORM_SHADE = 0.3f;
 
     private static int storm(int alpha) {
         return Math.round(alpha * STORM_SHADE) << 24 | 0x10141A;
