@@ -53,6 +53,12 @@ final class StormSky {
     /** The photo is dimmed under a storm (approved with the film). */
     private static final int DIM = 0x73;
 
+    /** The same further down, where the faces in the photo are: the clouds' shade ends below them. */
+    private static final int DIM_BELOW = 0x00;
+
+    /** How far below the clouds the shade ends, as a part of the screen. */
+    private static final float DIM_FADE = 0.12f;
+
     /** Frames of light kept for each strike. */
     private static final int LIT = 10;
 
@@ -115,10 +121,32 @@ final class StormSky {
             float f,
             float solid) {
         place(width, height * share);
-        canvas.drawColor(Math.round(DIM * Math.max(0f, Math.min(1f, f))) << 24);
+        dim(canvas, width, height, share, f);
         for (Panel p : panels) {
             p.clouds(assets, canvas, t * PACE, solid);
         }
+    }
+
+    private final Paint shade = new Paint();
+    private float shadeHeight = -1f;
+    private float shadeShare = -1f;
+
+    private void dim(Canvas canvas, float width, float height, float share, float f) {
+        if (shadeHeight != height || shadeShare != share) {
+            shadeHeight = height;
+            shadeShare = share;
+            shade.setShader(
+                    new LinearGradient(
+                            0f,
+                            0f,
+                            0f,
+                            height,
+                            new int[] {DIM << 24, DIM << 24, DIM_BELOW << 24, DIM_BELOW << 24},
+                            new float[] {0f, share, share + DIM_FADE, 1f},
+                            Shader.TileMode.CLAMP));
+        }
+        shade.setAlpha(Math.round(255f * Math.max(0f, Math.min(1f, f))));
+        canvas.drawRect(0f, 0f, width, height, shade);
     }
 
     /** The light on the clouds and the channels, over {@link #clouds}. */
