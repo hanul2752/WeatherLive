@@ -1,0 +1,21 @@
+package kr.weathermood.app;
+import android.graphics.*; import android.widget.*; import android.view.View;
+import org.junit.Test; import org.junit.runner.RunWith; import org.robolectric.*; import org.robolectric.annotation.*;
+import java.io.FileOutputStream; import java.time.LocalDate; import java.util.*;
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class TmpWeekTest { @Test public void week() throws Exception {
+  android.content.Context c=RuntimeEnvironment.getApplication();
+  LocalDate today=LocalDate.of(2026,12,7); List<WeeklyDays.Day> days=new ArrayList<>();
+  String[][] sky={{"비","비"},{"비","비"},{"비","흐림"},{"흐림","구름많음"},{"맑음","맑음"}};
+  double[][] t={{10,12},{7,8},{4,8},{-1,6},{-3,5}};
+  for(int i=0;i<5;i++){ WeeklyDays.Day d=new WeeklyDays.Day(); d.date=today.plusDays(i+1); d.amText=sky[i][0]; d.pmText=sky[i][1];
+    d.amIcon=WeeklyRepository.icon(d.amText); d.pmIcon=WeeklyRepository.icon(d.pmText); d.amPop=60; d.pmPop=i<3?60:20; d.min=t[i][0]; d.max=t[i][1];
+    if(i<3){ d.amAmount=i==0?"12":"1↓"; d.pmAmount="5"; d.amHumidity="85%"; d.pmHumidity="80%"; d.amWind=i==1?"11.2m/s":"4.5m/s"; d.pmWind="4.3m/s"; d.amDirection="남서"; d.pmDirection="서"; }
+    days.add(d);}
+  LinearLayout card=new LinearLayout(c); card.setOrientation(LinearLayout.VERTICAL); card.setBackgroundColor(0xFF1B2533); card.setPadding(12,30,12,30);
+  LinearLayout table=new LinearLayout(c); table.addView(new WeeklyChartView(c,true));
+  HorizontalScrollView hs=new HorizontalScrollView(c); WeeklyChartView ch=new WeeklyChartView(c); ch.setDays(days,today); hs.addView(ch);
+  table.addView(hs,new LinearLayout.LayoutParams(0,-2,1f)); card.addView(table);
+  int w=1233; card.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+  card.layout(0,0,w,card.getMeasuredHeight()); Bitmap b=Bitmap.createBitmap(w,card.getMeasuredHeight(),Bitmap.Config.ARGB_8888); card.draw(new Canvas(b));
+  try(FileOutputStream f=new FileOutputStream(System.getenv("WEEK_OUT"))){b.compress(Bitmap.CompressFormat.PNG,100,f);} } }
