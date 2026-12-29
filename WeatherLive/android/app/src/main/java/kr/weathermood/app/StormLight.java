@@ -84,6 +84,16 @@ final class StormLight {
         return (width - bands() * 400f) * 0.5f + b * 400f;
     }
 
+    /**
+     * How strongly a storm shades the photo below its clouds: 0.7 looks as it did when the wallpaper
+     * drew the whole storm at 70%.
+     */
+    private static final float STORM_SHADE = 0.7f;
+
+    private static int storm(int alpha) {
+        return Math.round(alpha * STORM_SHADE) << 24 | 0x10141A;
+    }
+
     /** Dims and cools the photo; storms are darker (deep navy) at the top. Shadows drift slowly. */
     void overcast(Canvas canvas, Paint paint, float height, float t, float f, boolean storm) {
         float share = stormShare();
@@ -95,7 +105,7 @@ final class StormLight {
                                     0f,
                                     0f,
                                     height,
-                                    new int[] {0xC40C1016, 0xAC10151C, 0x4410141A, 0x2410141A},
+                                    new int[] {0xC40C1016, 0xAC10151C, storm(0x44), storm(0x24)},
                                     new float[] {0f, share, share + 0.15f, 1f},
                                     Shader.TileMode.CLAMP)
                             : new LinearGradient(
@@ -122,7 +132,7 @@ final class StormLight {
             float span = width + 2f * r;
             float x = wrap(hash(i, 3) * span + t * speed, span) - r;
             float y = height * (0.08f + 0.84f * hash(i, 4));
-            float a = (storm ? 0.22f : 0.16f) * (0.6f + 0.4f * hash(i, 5));
+            float a = (storm ? 0.22f * STORM_SHADE : 0.16f) * (0.6f + 0.4f * hash(i, 5));
             canvas.save();
             canvas.translate(x, y);
             canvas.scale(r, r * (0.45f + 0.2f * hash(i, 6)));

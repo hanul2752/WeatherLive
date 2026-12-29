@@ -40,14 +40,17 @@ public class StormSkyTest {
 
     private void look(int w, int h, float share, String name) throws Exception {
         Bitmap b = sky(w, h, share, 2f);
-        int dimmed = b.getPixel(w / 2, h - 5);
+        // The same shade without the clouds.
+        Bitmap shade = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        shade.eraseColor(SKY);
+        new StormSky().clouds(assets, new Canvas(shade), w, h, share, 0f, 1f, 0f);
         int most = 0;
         for (int y = 0; y < h * share; y++) {
-            most = Math.max(most, differing(b, y, dimmed));
+            most = Math.max(most, differing(b, y, shade.getPixel(0, y)));
         }
         assertTrue(name + ": clouds are seen, " + most, most > w / 2);
         for (int y = Math.round(h * share * 1.13f) + 2; y < h; y++) {
-            assertEquals(name + ": nothing below, row " + y, 0, differing(b, y, dimmed));
+            assertEquals(name + ": nothing below, row " + y, 0, differing(b, y, shade.getPixel(0, y)));
         }
         for (int y = Math.round(h * share * 0.8f); y < h * share * 1.13f; y++) {
             float step = Math.abs(light(b, y) - light(b, y + 1));
@@ -158,6 +161,27 @@ public class StormSkyTest {
             }
         }
         assertTrue("flash " + best, best > 0.7f);
+    }
+
+    /** 구름 아래 사진(가족 얼굴)은 밝게 남는다: 어둡게 하는 처리가 겹치면 안 된다(1.8.23에서 절반 아래로 어두워짐). */
+    @Test
+    public void thePhotoBelowTheCloudsStaysBright() {
+        for (int w : new int[] {400, 933}) {
+            StormLight storm = new StormLight();
+            storm.width = w;
+            Bitmap b = Bitmap.createBitmap(w, 866, Bitmap.Config.ARGB_8888);
+            b.eraseColor(0xFFC8C8C8);
+            Canvas c = new Canvas(b);
+            android.graphics.Paint p = new android.graphics.Paint();
+            storm.overcast(c, p, 866, 5f, 1f, true);
+            storm.clip(assets, c, p, 866, 5f, 1f, true);
+            float sum = 0f;
+            for (int y = 433; y < 866; y++) {
+                sum += light(b, y);
+            }
+            float left = sum / 433f / 200f;
+            assertTrue(w + ": " + left, left > 0.78f && left < 0.95f);
+        }
     }
 
     /** 배경화면은 투명한 층에 먼저 그린다: 번개 빛이 하늘을 어둡게 하면 안 된다. */
