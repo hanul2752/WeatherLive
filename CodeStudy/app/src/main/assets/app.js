@@ -11,6 +11,7 @@ const questionOf = (id) => { const [l, q] = id.split("-").map(Number); return LE
 // ───────── ② 기본 동작 구간 ─────────
 let state = load();
 let view = "home";
+let picked = null; // 첫 화면 카드에 올린 강의. 없으면 이어서 할 강의
 const missed = new Set(); // 이번에 틀린 문제
 
 function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
@@ -28,105 +29,160 @@ function button(text, onClick, className) {
   return node;
 }
 
+function group(className, ...children) {
+  const node = el("div", undefined, className);
+  node.append(...children);
+  return node;
+}
+
+const bottom = (...children) => group("bottom", ...children);
+const segments = (filled, total) => group("seg", ...Array.from({ length: total }, (_, n) => el("i", undefined, n < filled ? "on" : "")));
+
 function show(name, ...nodes) {
   view = name;
-  document.getElementById("screen").replaceChildren(...nodes);
+  const screen = document.getElementById("screen");
+  screen.replaceChildren(...nodes);
+  screen.style.animation = "none"; // 화면이 바뀔 때마다 넘김 효과를 다시 시작
+  void screen.offsetWidth;
+  screen.style.animation = "";
   window.scrollTo(0, 0);
 }
 
 function home() {
   const ids = lessonsOf(state.level);
-  const done = ids.filter((i) => state.done.includes(i)).length;
-  const nodes = [el("h1", "코딩 첫걸음"), el("p", `${LEVELS[state.level]}편 · 완료 ${done} / ${ids.length}`)];
   const next = ids.find((i) => !state.done.includes(i));
-  if (next !== undefined) nodes.push(button("이어서 공부하기", () => openLesson(next), "main"));
-  ids.forEach((i) => {
-    const mark = state.done.includes(i) ? "✅" : isOpen(i) ? "▶" : "🔒";
-    const item = button(`${mark} ${numberOf(i)}. ${LESSONS[i].title}`, () => openLesson(i));
-    item.disabled = !isOpen(i);
-    nodes.push(item);
-  });
-  if (state.wrong.length) nodes.push(button(`틀린 문제 다시 풀기 (${state.wrong.length})`, review, "main"));
-  nodes.push(button("⚙ 설정", settings));
+  const current = picked ?? next ?? ids[0];
+  const [name, about] = LESSONS[current].title.split(": ");
+  const started = ids.some((i) => state.done.includes(i));
+  const label = state.done.includes(current) ? "다시 보기" : started ? "이어서 공부하기" : "시작하기";
+
+  const card = group("card grad",
+    el("p", `${LEVELS[state.level]} · ${numberOf(current)}번째`, "small"),
+    el("h2", name, name.length > 6 ? "big long" : "big"),
+    el("p", about || "", "lead"),
+    button(label, () => openLesson(current)));
+
+  const dots = group("dots", ...ids.map((i) => {
+    const dot = button("", () => { picked = i; home(); }, i === current ? "on" : state.done.includes(i) ? "done" : "");
+    dot.setAttribute("aria-label", `${numberOf(i)}. ${LESSONS[i].title}`);
+    dot.disabled = !isOpen(i);
+    return dot;
+  }));
+
+  const nodes = [group("top", el("h1", "오늘의 학습"), button("⚙ 설정", settings, "plain")), group("stack", card), dots];
+  if (state.wrong.length) nodes.push(button(`↻ 틀린 문제 다시 풀기 (${state.wrong.length})`, review, "plain"));
   show("home", ...nodes);
 }
 
 function settings() {
   const choices = Object.entries(LEVELS).map(([level, name]) => button(
     `${level === state.level ? "● " : "○ "}${name}편`,
-    () => { state.level = level; save(); home(); }));
-  show("settings", el("h1", "설정"), el("p", "공부할 단계를 고르세요."), ...choices, button("목록으로", home));
+    () => { state.level = level; picked = null; save(); home(); },
+    level === state.level ? "main" : ""));
+  show("settings", el("h1", "설정"), el("p", "공부할 단계를 고르세요."), ...choices, bottom(button("목록으로", home, "plain")));
 }
 
-function openLesson(i) {
+// 설명은 카드 두 장: ① 코드와 결과, ② 예제 읽기
+function openLesson(i, page = 0) {
   const lesson = LESSONS[i];
-  const box = el("div", undefined, "box");
-  box.append(el("p", lesson.text), el("pre", lesson.example));
-  box.firstChild.style.whiteSpace = "pre-line";
+  const [intro, reading] = lesson.text.split("\n\n");
   const ids = lesson.quiz.map((_, q) => `${i}-${q}`);
-  show("lesson", el("h1", `${numberOf(i)}. ${lesson.title}`), box,
-    button("문제 풀기", () => solve(ids, () => finishLesson(i)), "main"),
-    button("목록으로", home));
+  const card = page === 0
+    ? group("card", el("p", "이렇게 쓰면", "small"), el("pre", lesson.example), el("p", "↓", "arrow"),
+        group("later", el("p", "이렇게 보여요", "small"), el("p", lesson.output, "screen")), el("p", intro, "say later"))
+    : group("card", el("pre", lesson.example), el("p", reading, "say"));
+  const next = page === 0
+    ? button("다음", () => openLesson(i, 1), "main")
+    : button("문제 풀기", () => solve(ids, () => finishLesson(i)), "main");
+  show("lesson", segments(page + 1, 2), el("h1", `${numberOf(i)}. ${lesson.title}`), card,
+    bottom(next, button("목록으로", home, "plain")));
 }
 
 // ids의 문제를 차례로 낸다. 틀리면 맞힐 때까지 같은 문제를 다시 낸다.
-function solve(ids, onFinish) {
-  if (!ids.length) return onFinish();
-  const [id, ...rest] = ids;
+function solve(ids, onFinish, at = 0) {
+  if (at === ids.length) return onFinish();
+  const id = ids[at];
   const question = questionOf(id);
-  const result = el("p");
-  const next = button("다음", () => solve(rest, onFinish), "main");
+  const result = el("p", "", "result");
+  const next = button("다음", () => solve(ids, onFinish, at + 1), "main");
   next.hidden = true;
+  const check = button("확인", undefined, "main");
+  check.disabled = true;
 
   const grade = (correct) => {
     result.textContent = correct ? "정답입니다!" : "다시 생각해 보세요.";
-    result.className = correct ? "right" : "wrong";
+    result.className = correct ? "result right" : "result wrong";
     if (!correct) missed.add(id);
     if (!correct && !state.wrong.includes(id)) state.wrong.push(id);
     save();
     next.hidden = !correct;
+    check.hidden = correct;
     return correct;
   };
 
-  const box = el("div", undefined, "box");
-  box.append(el("p", question.q));
-  if (question.code) box.append(el("pre", question.code));
-  const answers = question.type === "order" ? orderAnswers(question, grade) : choiceAnswers(question, grade);
-  show("quiz", box, ...answers, result, next, button("목록으로", home));
+  const card = group("card", el("p", question.q));
+  const blank = el("mark", "?");
+  if (question.code) {
+    const code = el("pre");
+    const [before, after] = question.code.split("____");
+    code.append(before, ...(after === undefined ? [] : [blank, after]));
+    card.append(code);
+  }
+  const answers = question.type === "order" ? orderAnswers(question, grade, check) : choiceAnswers(question, grade, check, blank);
+  show("quiz", segments(at + 1, ids.length), card, ...answers, result,
+    bottom(check, next, button("목록으로", home, "plain")));
 }
 
-function choiceAnswers(question, grade) {
+// 보기를 고른 뒤 확인을 누른다.
+function choiceAnswers(question, grade, check, blank) {
+  let selected = null;
   const items = question.choices.map((choice, n) => button(choice, () => {
-    if (grade(n === question.answer)) items.forEach((b) => (b.disabled = true));
-  }, "code"));
-  return items;
+    selected = n;
+    items.forEach((b, m) => (b.className = m === n ? "on" : ""));
+    blank.textContent = choice;
+    check.disabled = false;
+  }));
+  check.onclick = () => {
+    if (grade(selected === question.answer)) items.forEach((b) => (b.disabled = true));
+  };
+  const short = question.choices.every((c) => c.length <= 7 && !c.includes("\n"));
+  return [group(short ? "keys" : "keys column", ...items)];
 }
 
-function orderAnswers(question, grade) {
-  const picked = [];
+// 줄을 순서대로 누른 뒤 확인을 누른다.
+function orderAnswers(question, grade, check) {
+  const order = [];
   const answer = el("pre");
   const items = shuffle(question.lines).map((line) => {
     const item = button(line, () => {
       item.disabled = true;
-      picked.push(line);
-      answer.textContent = picked.join("\n");
-      if (picked.length === question.lines.length) grade(picked.join("\n") === question.lines.join("\n"));
-    }, "code");
+      order.push(line);
+      answer.textContent = order.join("\n");
+      check.disabled = order.length !== question.lines.length;
+    });
     return item;
   });
   const reset = button("다시 놓기", () => {
-    if (items.every((b) => b.disabled) && answer.textContent === question.lines.join("\n")) return;
-    picked.length = 0;
+    order.length = 0;
     answer.textContent = "";
+    check.disabled = true;
     items.forEach((b) => (b.disabled = false));
-  });
-  return [answer, ...items, reset];
+  }, "plain");
+  check.onclick = () => {
+    if (grade(order.join("\n") === question.lines.join("\n"))) reset.disabled = true;
+  };
+  return [answer, group("keys column", ...items), reset];
 }
 
 function finishLesson(i) {
   if (!state.done.includes(i)) state.done.push(i);
+  picked = null;
   save();
-  show("finish", el("h1", "강의 완료 🎉"), button("목록으로", home, "main"));
+  const done = group("card grad center", el("div", "✓", "check"), el("h2", "잘했어요!"),
+    el("p", `‘${LESSONS[i].title.split(": ")[0]}’ 배우기 완료`), el("p", LESSONS[i].output, "screen later"));
+  const next = lessonsOf(state.level).find((n) => !state.done.includes(n));
+  const go = next === undefined ? [] : [button("다음 카드", () => openLesson(next), "main")];
+  show("finish", segments(1, 1), done, bottom(...go, button("목록으로", home, "plain")));
 }
 
 // 복습에서 한 번에 맞힌 문제만 목록에서 뺀다.

@@ -8,7 +8,9 @@ const { chromium } = require("playwright");
 
 const page_url = "file://" + path.join(__dirname, "../app/src/main/assets/index.html");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "codestudy-"));
-const run = (code) => execFileSync("python3", ["-c", code], { input: "20\n", cwd: work }).toString().trim();
+// 입력한 값도 화면처럼 보이게 한다.
+const ECHO = "import builtins\n_read = builtins.input\ndef input(p=''):\n    v = _read(); print(p + v); return v\n";
+const run = (code, typed = "20") => execFileSync("python3", ["-c", code], { input: typed + "\n", cwd: work }).toString().trim();
 
 (async () => {
   const browser = await chromium.launch();
@@ -20,7 +22,8 @@ const run = (code) => execFileSync("python3", ["-c", code], { input: "20\n", cwd
 
   // 문제 정답이 실제 파이썬 결과와 같은지 확인
   for (const lesson of lessons) {
-    run(lesson.example);
+    assert.strictEqual(run(lesson.typed ? ECHO + lesson.example : lesson.example, lesson.typed), lesson.output, lesson.title);
+    assert.strictEqual(lesson.text.split("\n\n").length, 2, lesson.title);
     for (const q of lesson.quiz) {
       if (q.type === "order") run(q.lines.join("\n"));
       if (q.type === "output") assert.strictEqual(run(q.code), q.choices[q.answer], q.code);
@@ -33,30 +36,43 @@ const run = (code) => execFileSync("python3", ["-c", code], { input: "20\n", cwd
   const answer = async (q) => {
     if (q.type === "order") for (const line of q.lines) await press(line);
     else await press(q.choices[q.answer]);
+    await click("확인");
     await click("다음");
   };
+  const dot = (n) => page.getByRole("button", { name: new RegExp(`^${n}\\. `) });
+  const study = async (n) => {
+    await dot(n).click();
+    await page.locator(".grad button").click();
+    await click("다음");
+    await click("문제 풀기");
+  };
+  const wrong = async (q) => { await press(q.choices[(q.answer + 1) % q.choices.length]); await click("확인"); };
   const wrongCount = () => page.evaluate(() => state.wrong.length);
 
-  assert(await page.getByRole("button", { name: /2\. / }).isDisabled(), "2강은 잠겨 있어야 함");
+  assert(await dot(2).isDisabled(), "2강은 잠겨 있어야 함");
+  const shot = (name) => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}-${name}.png` });
+  await page.waitForTimeout(900); await shot("home");
 
-  await click("이어서 공부하기");
+  await click("시작하기");
   assert.strictEqual(await page.locator("h1").textContent(), `1. ${lessons[0].title}`);
+  await page.waitForTimeout(1200); await shot("lesson");
   await click("목록으로");
 
   // 1강: 첫 문제를 일부러 틀린 뒤 완료
-  await page.getByRole("button", { name: /1\. / }).click();
-  await click("문제 풀기");
-  await press(lessons[0].quiz[0].choices[0]);
+  await study(1);
+  await wrong(lessons[0].quiz[0]);
   assert.strictEqual(await wrongCount(), 1);
+  await page.waitForTimeout(400); await shot("quiz");
   for (const q of lessons[0].quiz) await answer(q);
+  await page.waitForTimeout(1200); await shot("finish");
   await click("목록으로");
 
   // 복습에서 또 틀리면 남고, 한 번에 맞히면 빠진다
-  await click("틀린 문제 다시 풀기 (1)");
-  await press(lessons[0].quiz[0].choices[0]);
+  await click("↻ 틀린 문제 다시 풀기 (1)");
+  await wrong(lessons[0].quiz[0]);
   await answer(lessons[0].quiz[0]);
   assert.strictEqual(await wrongCount(), 1);
-  await click("틀린 문제 다시 풀기 (1)");
+  await click("↻ 틀린 문제 다시 풀기 (1)");
   await answer(lessons[0].quiz[0]);
   assert.strictEqual(await wrongCount(), 0);
 
@@ -66,10 +82,9 @@ const run = (code) => execFileSync("python3", ["-c", code], { input: "20\n", cwd
     await click("⚙ 설정");
     await page.getByRole("button", { name: new RegExp(`${name}편`) }).click();
     const own = lessons.filter((l) => l.level === level);
-    if (level !== "basic") assert(await page.getByRole("button", { name: /2\. / }).isDisabled(), `${name} 2강은 잠겨 있어야 함`);
+    if (level !== "basic") assert(await dot(2).isDisabled(), `${name} 2강은 잠겨 있어야 함`);
     for (let n = level === "basic" ? 1 : 0; n < own.length; n++) {
-      await page.getByRole("button", { name: new RegExp(` ${n + 1}\\. `) }).click();
-      await click("문제 풀기");
+      await study(n + 1);
       for (const q of own[n].quiz) await answer(q);
       await click("목록으로");
     }
@@ -82,7 +97,6 @@ const run = (code) => execFileSync("python3", ["-c", code], { input: "20\n", cwd
   assert.strictEqual(await page.evaluate(() => goBack()), false);
   await click("⚙ 설정");
   assert.strictEqual(await page.evaluate(() => goBack()), true);
-  await page.screenshot({ path: process.env.SHOT || "/dev/null", type: "png" });
 
   // 단계 정보가 없는 예전 저장 자료
   await page.evaluate(() => localStorage.setItem("codestudy", JSON.stringify({ done: [0], wrong: [] })));

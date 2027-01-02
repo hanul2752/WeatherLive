@@ -1,13 +1,52 @@
-* { box-sizing: border-box; }
-body { margin: 0; background: #f3f4f6; color: #111827; font-family: sans-serif; line-height: 1.6; }
-main { max-width: 480px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 22px; }
-.box { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-pre { background: #111827; color: #f9fafb; border-radius: 8px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
-button { display: block; width: 100%; margin-bottom: 8px; padding: 14px; border: 1px solid #d1d5db; border-radius: 12px;
-  background: #fff; color: inherit; font: inherit; text-align: left; white-space: pre-wrap; }
-button.main { background: #2563eb; border-color: #2563eb; color: #fff; text-align: center; }
-button.code { font-family: monospace; }
-button:disabled { opacity: .45; }
-.right { color: #15803d; font-weight: bold; }
-.wrong { color: #b91c1c; font-weight: bold; }
+/* 색과 모양. 버튼과 카드는 여기의 모양만 쓴다. */
+:root { --bg: #0b1020; --card: #1e293b; --deep: #0f172a; --text: #e2e8f0; --sub: #94a3b8; --point: #2dd4bf; --on-point: #042f2e; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: sans-serif; line-height: 1.6; word-break: keep-all; overflow-x: hidden; }
+main { max-width: 480px; min-height: 100vh; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; animation: slide .25s ease-out; }
+button { border: 0; border-radius: 18px; padding: 15px; background: var(--card); color: inherit; font: inherit; font-weight: 700; }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .35; }
+.main { background: var(--point); color: var(--on-point); font-size: 18px; }
+.plain { background: none; color: var(--sub); font-weight: 400; }
+.bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 20px; }
+.card { background: var(--card); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.grad { background: linear-gradient(160deg, #2dd4bf, #6366f1); color: #fff; }
+.stack { position: relative; padding-top: 22px; }
+.stack::before, .stack::after { content: ""; position: absolute; border-radius: 28px; height: 60px; }
+.stack::before { top: 0; left: 30px; right: 30px; background: var(--card); }
+.stack::after { top: 10px; left: 15px; right: 15px; background: #334155; }
+.stack .card { position: relative; z-index: 1; min-height: 390px; }
+.big { font: 700 56px/1.2 monospace; margin-top: 28px; }
+.big.long { font-size: 36px; }
+.lead { font-size: 20px; }
+.stack .card button { margin-top: auto; background: #fff; color: #1e1b4b; font-size: 18px; }
+.small { font-size: 14px; opacity: .75; }
+.dots { display: flex; justify-content: center; flex-wrap: wrap; }
+.dots button { background: none; padding: 10px 5px; }
+.dots button::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 12px; background: #334155; }
+.dots button.done::before { background: #0f766e; }
+.dots button.on::before { width: 28px; background: var(--point); }
+.seg { display: flex; gap: 6px; }
+.seg i { flex: 1; height: 7px; border-radius: 7px; background: var(--card); }
+.seg i.on { background: var(--point); }
+pre { background: var(--deep); border-radius: 16px; padding: 18px; font: 18px/1.8 monospace; white-space: pre-wrap; word-break: break-all; }
+.screen { background: #fff; color: #111; border-radius: 16px; padding: 16px; font-size: 22px; text-align: center; white-space: pre-wrap; }
+.arrow { text-align: center; color: var(--point); font-size: 26px; animation: appear .3s .35s both; }
+.later { animation: appear .4s .6s both; }
+.say { white-space: pre-line; }
+mark { background: none; color: var(--point); border: 2px dashed var(--point); border-radius: 8px; padding: 0 10px; }
+.keys { display: flex; gap: 10px; }
+.keys.column { flex-direction: column; }
+.keys button { flex: 1; font: 20px monospace; white-space: pre-wrap; border-bottom: 5px solid #000; }
+.keys button.on { background: var(--point); color: var(--on-point); }
+.result { text-align: center; font-weight: bold; min-height: 26px; }
+.right { color: var(--point); }
+.wrong { color: #fca5a5; }
+.center { text-align: center; align-items: center; min-height: 420px; justify-content: center; }
+.center .screen { align-self: stretch; }
+.check { width: 90px; height: 90px; border-radius: 50%; background: #fff; color: #0d9488; font-size: 50px; display: grid; place-items: center; }
+@keyframes slide { from { opacity: 0; transform: translateX(32px); } }
+@keyframes appear { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
