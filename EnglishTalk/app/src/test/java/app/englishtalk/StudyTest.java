@@ -2,6 +2,9 @@ package app.englishtalk;
 
 import static org.junit.Assert.*;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -33,6 +36,25 @@ public class StudyTest {
     @Test public void expressionsAreUnique() {
         Set<String> seen = new HashSet<>();
         for (Expression e : Expressions.ALL) assertTrue(e.english, seen.add(e.english));
+    }
+
+    private static ZonedDateTime seoul(int day, int hour, int minute) {
+        return ZonedDateTime.of(2027, 1, day, hour, minute, 0, 0, ZoneId.of("Asia/Seoul"));
+    }
+
+    @Test public void nextReminderFollowsTheFourTimes() {
+        assertEquals(seoul(2, 9, 0), Study.nextReminder(seoul(2, 7, 30)));
+        assertEquals(seoul(2, 12, 30), Study.nextReminder(seoul(2, 9, 0)));
+        assertEquals(seoul(2, 18, 30), Study.nextReminder(seoul(2, 12, 30)));
+        assertEquals(seoul(2, 22, 0), Study.nextReminder(seoul(2, 18, 30)));
+        assertEquals(seoul(3, 9, 0), Study.nextReminder(seoul(2, 22, 0)));
+    }
+
+    @Test public void remindsOnlyWhenNotStudiedToday() {
+        LocalDate today = LocalDate.of(2027, 1, 2);
+        assertTrue(Study.needsReminder("", today));
+        assertTrue(Study.needsReminder("2027-01-01", today));
+        assertFalse(Study.needsReminder("2027-01-02", today));
     }
 
     @Test public void reviewShowsOnlyMarked() {

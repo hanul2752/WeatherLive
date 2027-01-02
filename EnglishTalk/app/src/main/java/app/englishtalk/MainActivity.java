@@ -1,10 +1,13 @@
 package app.englishtalk;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -72,6 +75,12 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> ttsReady = status == TextToSpeech.SUCCESS
                 && tts.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE);
         render();
+        Reminder.schedule(this);
+        // ③ 예외: Android 13 이상은 알림 허용을 물어야 함
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
+        }
     }
 
     @Override
@@ -118,7 +127,11 @@ public class MainActivity extends Activity {
         listenButton = button(actions, "발음 듣기", v -> listen());
         speakButton = button(actions, "말하기", v -> speak());
         repeatButton = button(row(root), "듣고 따라하기 " + REPEATS + "번", v -> repeat());
-        revealButton = button(row(root), "정답 보기", v -> { revealed = true; render(); });
+        revealButton = button(row(root), "정답 보기", v -> {
+            Reminder.markStudied(this);
+            revealed = true;
+            render();
+        });
 
         LinearLayout review = row(root);
         againButton = button(review, "다시 볼게요", v -> mark(true));
@@ -187,6 +200,7 @@ public class MainActivity extends Activity {
     }
 
     private void move(int step) {
+        Reminder.markStudied(this);
         show(index + step);
     }
 
@@ -200,6 +214,7 @@ public class MainActivity extends Activity {
     }
 
     private void mark(boolean again) {
+        Reminder.markStudied(this);
         String key = cards.get(index).english;
         if (again) marks.add(key); else marks.remove(key);
         prefs.edit().putStringSet(KEY_MARKS, new HashSet<>(marks)).apply();
@@ -212,12 +227,14 @@ public class MainActivity extends Activity {
 
     private void listen() {
         if (!canListen()) return;
+        Reminder.markStudied(this);
         tts.speak(cards.get(index).english, TextToSpeech.QUEUE_FLUSH, null, "card");
     }
 
     /** 문장을 들려주고, 따라 말할 만큼 쉬기를 반복 */
     private void repeat() {
         if (!canListen()) return;
+        Reminder.markStudied(this);
         String sentence = cards.get(index).english;
         tts.stop();
         for (int i = 0; i < REPEATS; i++) {
@@ -251,6 +268,7 @@ public class MainActivity extends Activity {
         if (request != SPEECH_REQUEST || code != RESULT_OK || data == null || cards.isEmpty()) return;
         List<String> heard = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (heard == null || heard.isEmpty()) return;
+        Reminder.markStudied(this);
         boolean correct = Study.matches(cards.get(index).english, heard);
         result = (correct ? "정확해요! " : "다시 해볼까요? ") + "인식: " + heard.get(0);
         revealed = true;

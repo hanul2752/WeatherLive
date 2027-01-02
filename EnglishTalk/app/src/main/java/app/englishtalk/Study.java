@@ -1,5 +1,8 @@
 package app.englishtalk;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -9,6 +12,8 @@ import java.util.Set;
 final class Study {
     // ① 원칙
     static final int REVIEW = 0; // 날짜 대신 '복습'을 고른 상태
+    static final LocalTime[] REMINDER_TIMES = { // 이른 시각부터
+            LocalTime.of(9, 0), LocalTime.of(12, 30), LocalTime.of(18, 30), LocalTime.of(22, 0)};
 
     // ② 기본 동작
     static List<Expression> cards(int level, int day, Set<String> reviewMarks) {
@@ -23,6 +28,20 @@ final class Study {
     /** 따라 말할 시간: 단어 수에 비례 */
     static long pauseMillis(String sentence) {
         return 1000L + 450L * sentence.split(" ").length;
+    }
+
+    /** 지금 이후의 가장 가까운 알림 시각 */
+    static ZonedDateTime nextReminder(ZonedDateTime now) {
+        for (LocalTime time : REMINDER_TIMES) {
+            ZonedDateTime at = now.with(time);
+            if (at.isAfter(now)) return at;
+        }
+        return now.plusDays(1).with(REMINDER_TIMES[0]);
+    }
+
+    /** 오늘 한 번도 공부하지 않았을 때만 알림 */
+    static boolean needsReminder(String lastStudied, LocalDate today) {
+        return !today.toString().equals(lastStudied);
     }
 
     static int lastDay() {
