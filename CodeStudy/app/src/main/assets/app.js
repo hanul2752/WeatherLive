@@ -82,19 +82,19 @@ function settings() {
   show("settings", el("h1", "설정"), el("p", "공부할 단계를 고르세요."), ...choices, bottom(button("목록으로", home, "plain")));
 }
 
-// 설명은 카드 두 장: ① 코드와 결과, ② 예제 읽기
+// 설명은 빈 줄마다 카드 한 장: ① 코드와 결과, ② 알아두기, ③ 예제 읽기
 function openLesson(i, page = 0) {
   const lesson = LESSONS[i];
-  const [intro, reading] = lesson.text.split("\n\n");
+  const pages = lesson.text.split("\n\n");
   const ids = lesson.quiz.map((_, q) => `${i}-${q}`);
   const card = page === 0
     ? group("card", el("p", "이렇게 쓰면", "small"), el("pre", lesson.example), el("p", "↓", "arrow"),
-        group("later", el("p", "이렇게 보여요", "small"), el("p", lesson.output, "screen")), el("p", intro, "say later"))
-    : group("card", el("pre", lesson.example), el("p", reading, "say"));
-  const next = page === 0
-    ? button("다음", () => openLesson(i, 1), "main")
+        group("later", el("p", "이렇게 보여요", "small"), el("p", lesson.output, "screen")), el("p", pages[0], "say later"))
+    : group("card", el("pre", lesson.example), el("p", pages[page], "say"));
+  const next = page < pages.length - 1
+    ? button("다음", () => openLesson(i, page + 1), "main")
     : button("문제 풀기", () => solve(ids, () => finishLesson(i)), "main");
-  show("lesson", segments(page + 1, 2), el("h1", `${numberOf(i)}. ${lesson.title}`), card,
+  show("lesson", segments(page + 1, pages.length), el("h1", `${numberOf(i)}. ${lesson.title}`), card,
     bottom(next, button("목록으로", home, "plain")));
 }
 

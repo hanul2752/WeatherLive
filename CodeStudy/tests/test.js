@@ -23,7 +23,9 @@ const run = (code, typed = "20") => execFileSync("python3", ["-c", code], { inpu
   // 문제 정답이 실제 파이썬 결과와 같은지 확인
   for (const lesson of lessons) {
     assert.strictEqual(run(lesson.typed ? ECHO + lesson.example : lesson.example, lesson.typed), lesson.output, lesson.title);
-    assert.strictEqual(lesson.text.split("\n\n").length, 2, lesson.title);
+    const pages = lesson.text.split("\n\n");
+    assert.strictEqual(pages.length, 3, lesson.title);
+    assert(pages[0].length <= 50, `첫 카드 설명은 짧아야 함: ${lesson.title}`);
     for (const q of lesson.quiz) {
       if (q.type === "order") run(q.lines.join("\n"));
       if (q.type === "output") assert.strictEqual(run(q.code), q.choices[q.answer], q.code);
@@ -44,6 +46,7 @@ const run = (code, typed = "20") => execFileSync("python3", ["-c", code], { inpu
     await dot(n).click();
     await page.locator(".grad button").click();
     await click("다음");
+    await click("다음");
     await click("문제 풀기");
   };
   const wrong = async (q) => { await press(q.choices[(q.answer + 1) % q.choices.length]); await click("확인"); };
@@ -56,6 +59,8 @@ const run = (code, typed = "20") => execFileSync("python3", ["-c", code], { inpu
   await click("시작하기");
   assert.strictEqual(await page.locator("h1").textContent(), `1. ${lessons[0].title}`);
   await page.waitForTimeout(1200); await shot("lesson");
+  await click("다음");
+  await page.waitForTimeout(400); await shot("quiz2");
   await click("목록으로");
 
   // 1강: 첫 문제를 일부러 틀린 뒤 완료
