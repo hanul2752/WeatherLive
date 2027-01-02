@@ -1,8 +1,11 @@
 // ───────── ① 원칙 구간: 바뀌지 않는 기준 ─────────
-// 강의는 순서대로 열린다. 문제를 모두 맞히면 완료, 틀린 문제는 복습에 모인다.
+// 초급·중급·고급은 설정에서 자유롭게 고르고, 한 단계 안의 강의는 순서대로 열린다.
+// 문제를 모두 맞히면 완료, 틀린 문제는 복습에 모인다.
 const SAVE_KEY = "codestudy";
 
-const isOpen = (i) => i === 0 || state.done.includes(i - 1) || state.done.includes(i);
+const lessonsOf = (level) => LESSONS.map((_, i) => i).filter((i) => LESSONS[i].level === level);
+const numberOf = (i) => lessonsOf(LESSONS[i].level).indexOf(i) + 1;
+const isOpen = (i) => numberOf(i) === 1 || state.done.includes(i - 1) || state.done.includes(i);
 const questionOf = (id) => { const [l, q] = id.split("-").map(Number); return LESSONS[l].quiz[q]; };
 
 // ───────── ② 기본 동작 구간 ─────────
@@ -32,15 +35,27 @@ function show(name, ...nodes) {
 }
 
 function home() {
-  const nodes = [el("h1", "코딩 첫걸음"), el("p", `완료 ${state.done.length} / ${LESSONS.length}`)];
-  LESSONS.forEach((lesson, i) => {
+  const ids = lessonsOf(state.level);
+  const done = ids.filter((i) => state.done.includes(i)).length;
+  const nodes = [el("h1", "코딩 첫걸음"), el("p", `${LEVELS[state.level]}편 · 완료 ${done} / ${ids.length}`)];
+  const next = ids.find((i) => !state.done.includes(i));
+  if (next !== undefined) nodes.push(button("이어서 공부하기", () => openLesson(next), "main"));
+  ids.forEach((i) => {
     const mark = state.done.includes(i) ? "✅" : isOpen(i) ? "▶" : "🔒";
-    const item = button(`${mark} ${i + 1}. ${lesson.title}`, () => openLesson(i));
+    const item = button(`${mark} ${numberOf(i)}. ${LESSONS[i].title}`, () => openLesson(i));
     item.disabled = !isOpen(i);
     nodes.push(item);
   });
   if (state.wrong.length) nodes.push(button(`틀린 문제 다시 풀기 (${state.wrong.length})`, review, "main"));
+  nodes.push(button("⚙ 설정", settings));
   show("home", ...nodes);
+}
+
+function settings() {
+  const choices = Object.entries(LEVELS).map(([level, name]) => button(
+    `${level === state.level ? "● " : "○ "}${name}편`,
+    () => { state.level = level; save(); home(); }));
+  show("settings", el("h1", "설정"), el("p", "공부할 단계를 고르세요."), ...choices, button("목록으로", home));
 }
 
 function openLesson(i) {
@@ -49,7 +64,7 @@ function openLesson(i) {
   box.append(el("p", lesson.text), el("pre", lesson.example));
   box.firstChild.style.whiteSpace = "pre-line";
   const ids = lesson.quiz.map((_, q) => `${i}-${q}`);
-  show("lesson", el("h1", `${i + 1}. ${lesson.title}`), box,
+  show("lesson", el("h1", `${numberOf(i)}. ${lesson.title}`), box,
     button("문제 풀기", () => solve(ids, () => finishLesson(i)), "main"),
     button("목록으로", home));
 }
@@ -130,13 +145,15 @@ function review() {
 }
 
 // ───────── ③ 예외 구간 ─────────
-// 저장 자료가 없거나 깨졌으면 처음부터 시작한다.
+// 저장 자료가 없거나 깨졌으면 처음부터 시작한다. 단계 정보가 없는 예전 저장은 초급으로 본다.
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (Array.isArray(saved.done) && Array.isArray(saved.wrong)) return saved;
+    if (Array.isArray(saved.done) && Array.isArray(saved.wrong)) {
+      return { ...saved, level: LEVELS[saved.level] ? saved.level : "basic" };
+    }
   } catch (e) { /* 아래 기본값 사용 */ }
-  return { done: [], wrong: [] };
+  return { level: "basic", done: [], wrong: [] };
 }
 
 // 섞은 결과가 정답 순서와 같으면 한 칸 밀어 준다.
